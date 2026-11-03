@@ -1,11 +1,12 @@
 using MedicalHub.Application.Comun;
+using MedicalHub.Domain.Horas;
 using MedicalHub.Domain.Planificacion;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicalHub.Application.Planificacion;
 
 /// <summary>Consulta de turnos para las vistas de calendario (día, semana, mes, agenda) y para «mi planificación».</summary>
-public sealed class CalendarioServicio(IAppDbContext db, IContextoActual contexto)
+public sealed class CalendarioServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, Horas.TurnosExtraServicio turnosExtra)
 {
     public const int MaxDiasConsulta = 100;
 
@@ -48,6 +49,29 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         return await ComponerAsync(turnos.OrderBy(t => t.InicioUtc), profesionalId, ct);
     }
 
+    /// <summary>
+    /// Turnos del profesional conectado en el rango (cuadrantes publicados), clasificados en completos, medios y dobles.
+    /// «Realizado» = el turno ya terminó.
+    /// </summary>
+    public async Task<IReadOnlyList<TurnoHistorialDto>> MiHistorialAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
+    {
+        var turnos = await MiPlanificacionAsync(desde, hasta, ct);
+        var extras = await turnosExtra.MisAsync(desde, hasta, ct);
+        var ahora = reloj.GetUtcNow();
+
+        // Doble turno: se cuentan los turnos planificados y los extra no rechazados (un extra de más de 3 h es turno completo).
+        var clases = ClasificadorTurnos.Clasificar(
+            turnos.Select(t => (t.Id, t.Fecha, ClasificadorTurnos.EsMedioTurno(t.DuracionHoras)))
+                .Concat(extras.Where(x => x.Estado != EstadoTurnoExtra.Rechazado).Select(x => (x.Id, x.Fecha, x.EsMedioTurno))));
+
+        var filas = turnos.Select(t => new TurnoHistorialDto(t.Id, t.Fecha, t.InicioLocal, t.FinLocal, t.CruzaMedianoche, t.DuracionHoras,
+                t.Centro, t.Servicio, t.TipoTurno, t.EsGuardia, clases[t.Id], t.FinUtc <= ahora, false, null, null, null))
+            .Concat(extras.Select(x => new TurnoHistorialDto(x.Id, x.Fecha, x.InicioLocal, x.FinLocal, x.CruzaMedianoche, x.Horas,
+                x.Centro, x.Servicio, "Turno extra", false,
+                clases.TryGetValue(x.Id, out var c) ? c : x.EsMedioTurno ? ClaseTurno.Medio : ClaseTurno.Completo,
+                x.Estado == EstadoTurnoExtra.Aprobado, true, x.Estado, x.Importe, x.Origen)));
+        return filas.OrderBy(f => f.Fecha).ThenBy(f => f.InicioLocal).ToList();
+    }
     /// <summary>Todos los turnos de un cuadrante (para instantáneas de versión y exportaciones).</summary>
     public Task<IReadOnlyList<TurnoDto>> TurnosDeCuadranteAsync(Guid cuadranteId, CancellationToken ct)
         => ComponerAsync(db.Turnos.Where(t => t.CuadranteId == cuadranteId).OrderBy(t => t.InicioUtc), null, ct);

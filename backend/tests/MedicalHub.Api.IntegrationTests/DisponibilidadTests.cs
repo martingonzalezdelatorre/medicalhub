@@ -310,4 +310,70 @@ public class DisponibilidadTests(FabricaApi fabrica)
         Assert.Equal("Aprobada", r.GetProperty("estado").GetString());
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.AsignarAsync(await e.NecesidadAsync("2026-11-04", e.Manana), prof)).StatusCode);
     }
+
+    // ── Un solo hospital por turno ──
+
+    private async Task<(Escenario e, HttpClient cliente, Guid centroB, Guid mananaB, Guid tardeB)> ConSegundoHospitalAsync()
+    {
+        var e = await Escenario.CrearAsync(fabrica);
+        var centroB = await Planif.CrearCentroAsync(e.C);
+        var servicioB = await Planif.CrearServicioAsync(e.C, centroB, [e.Adjunto, e.Residente], [e.Competencia]);
+        async Task<Guid> Tipo(string nombre, string ini, string fin) => (await Planif.LeerAsync<IdDto>(await e.C.PostAsJsonAsync(
+            $"/api/servicios/{servicioB}/tipos-turno", new { nombre, horaInicio = ini, horaFin = fin, esGuardia = false }), HttpStatusCode.Created)).Id;
+        var mananaB = await Tipo("Mañana B", "08:00", "15:00");
+        var tardeB = await Tipo("Tarde B", "15:00", "22:00");
+
+        var pwd = AyudaSesion.ContrasenaValida("pu");
+        var usuario = await Ayudas.CrearUsuarioAsync(e.Fabrica, e.Admin, "ProfesionalSanitario", contrasena: pwd);
+        await Planif.CrearProfesionalAsync(e.C, Planif.Profesional(e.Adjunto,
+            competencias: [new { competenciaId = e.Competencia, vigenteHasta = (string?)null }], servicios: [e.Servicio, servicioB], usuarioId: usuario.Id));
+        var cliente = (await AyudaSesion.LoginAsync(e.Fabrica.CreateClient(), usuario.Email, pwd)).Cliente(e.Fabrica);
+        return (e, cliente, centroB, mananaB, tardeB);
+    }
+
+    private static Task<HttpResponseMessage> DeclararSemanaAsync(HttpClient c, Guid centro, Guid? tipoTurno)
+        => c.PostAsJsonAsync("/api/mi-disponibilidad", new { tipo = "Disponible", desde = "2026-11-02", hasta = "2026-11-08", centroId = centro, tipoTurnoId = tipoTurno });
+
+    [Fact]
+    public async Task Quien_declara_un_turno_en_un_hospital_no_puede_pedir_el_mismo_turno_en_otro()
+    {
+        var (e, cliente, centroB, mananaB, _) = await ConSegundoHospitalAsync();
+        Assert.Equal(HttpStatusCode.Created, (await DeclararSemanaAsync(cliente, e.Centro, e.Manana)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await DeclararSemanaAsync(cliente, centroB, mananaB)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DeclararSemanaAsync(cliente, centroB, null)).StatusCode);   // «cualquier turno» también choca
+    }
+
+    [Fact]
+    public async Task La_tarde_en_otro_hospital_empieza_una_hora_despues_de_terminar_la_manana()
+    {
+        var (e, cliente, centroB, _, tardeB) = await ConSegundoHospitalAsync();
+        Assert.Equal(HttpStatusCode.Created, (await DeclararSemanaAsync(cliente, e.Centro, e.Manana)).StatusCode);   // 08:00–15:00 en el hospital A
+
+        var tarde = await Planif.LeerAsync<JsonElement>(await DeclararSemanaAsync(cliente, centroB, tardeB), HttpStatusCode.Created);   // tarde 15:00–22:00 en el B
+        Assert.Equal("16:00:00", tarde.GetProperty("horaDesde").GetString());
+    }
+
+    [Fact]
+    public async Task La_tarde_declarada_antes_no_deja_declarar_despues_la_manana_en_otro_hospital()
+    {
+        var (e, cliente, centroB, _, tardeB) = await ConSegundoHospitalAsync();
+        Assert.Equal(HttpStatusCode.Created, (await DeclararSemanaAsync(cliente, centroB, tardeB)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DeclararSemanaAsync(cliente, e.Centro, e.Manana)).StatusCode);   // acaba a las 15:00 y la tarde ya empieza a esa hora
+    }
+
+    [Fact]
+    public async Task Otra_semana_o_un_bloqueo_no_impiden_declarar_en_otro_hospital()
+    {
+        var (e, cliente, centroB, mananaB, _) = await ConSegundoHospitalAsync();
+        Assert.Equal(HttpStatusCode.Created, (await DeclararSemanaAsync(cliente, e.Centro, e.Manana)).StatusCode);
+
+        var otraSemana = await Planif.LeerAsync<JsonElement>(await cliente.PostAsJsonAsync("/api/mi-disponibilidad",
+            new { tipo = "Disponible", desde = "2026-11-09", hasta = "2026-11-15", centroId = centroB, tipoTurnoId = mananaB }), HttpStatusCode.Created);
+        Assert.Equal(JsonValueKind.Null, otraSemana.GetProperty("horaDesde").ValueKind);
+
+        // Un bloqueo no es disponibilidad: no choca con la del otro hospital
+        Assert.Equal(HttpStatusCode.Created, (await cliente.PostAsJsonAsync("/api/mi-disponibilidad",
+            new { tipo = "Bloqueo", desde = "2026-11-02", hasta = "2026-11-08", centroId = centroB, tipoTurnoId = mananaB })).StatusCode);
+    }
 }

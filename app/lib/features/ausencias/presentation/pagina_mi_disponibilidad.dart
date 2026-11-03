@@ -77,8 +77,9 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text(t.ofertasTitulo, style: Theme.of(context).textTheme.titleMedium),
-          EstadoAsincrono(
+          _Seccion(
+            titulo: t.ofertasTitulo,
+            hijo: EstadoAsincrono(
             valor: ofertas,
             alReintentar: () => ref.invalidate(misOfertasProvider),
             constructor: (lista) => lista.isEmpty
@@ -136,10 +137,12 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
                         ),
                     ],
                   ),
+            ),
           ),
           const SizedBox(height: 16),
-          Text(t.misAusencias, style: Theme.of(context).textTheme.titleMedium),
-          EstadoAsincrono(
+          _Seccion(
+            titulo: t.misAusencias,
+            hijo: EstadoAsincrono(
             valor: ausencias,
             alReintentar: () => ref.invalidate(misAusenciasProvider),
             constructor: (lista) => lista.isEmpty
@@ -182,13 +185,12 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
                         ),
                     ],
                   ),
+            ),
           ),
           const SizedBox(height: 16),
-          Text(
-            t.misDeclaraciones,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          EstadoAsincrono(
+          _Seccion(
+            titulo: t.misDeclaraciones,
+            hijo: EstadoAsincrono(
             valor: declaraciones,
             alReintentar: () => ref.invalidate(miDisponibilidadProvider),
             constructor: (lista) => lista.isEmpty
@@ -252,10 +254,12 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
                         ),
                     ],
                   ),
+            ),
           ),
           const SizedBox(height: 16),
-          Text(t.misHoras, style: Theme.of(context).textTheme.titleMedium),
-          EstadoAsincrono(
+          _Seccion(
+            titulo: t.misHoras,
+            hijo: EstadoAsincrono(
             valor: horas,
             alReintentar: () => ref.invalidate(misHorasProvider),
             constructor: (lista) => lista.isEmpty
@@ -279,9 +283,32 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
                         ),
                     ],
                   ),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Bloque con título que se puede plegar; arranca desplegado.
+class _Seccion extends StatelessWidget {
+  const _Seccion({required this.titulo, required this.hijo});
+
+  final String titulo;
+  final Widget hijo;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      initiallyExpanded: true,
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      childrenPadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+      children: [hijo],
     );
   }
 }

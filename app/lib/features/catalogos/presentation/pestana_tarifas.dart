@@ -10,6 +10,7 @@ import '../../../shared/widgets/utilidades_ui.dart';
 import '../../estructura/data/estructura_repositorio.dart';
 import '../data/catalogos_repositorio.dart';
 import '../data/tarifas_repositorio.dart';
+import 'tarifas_hora.dart';
 
 /// Coste por turno de cada perfil, servicio a servicio.
 class PestanaTarifas extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _EstadoPestanaTarifas extends ConsumerState<PestanaTarifas> {
           final servicio = lista.where((s) => s.id == _servicioId).firstOrNull;
           return ContenidoCentrado(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
+              if (cats.isNotEmpty) ...[TarifasHora(perfiles: cats), const SizedBox(height: 20)],
               Text(t.tarifasAyuda, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(

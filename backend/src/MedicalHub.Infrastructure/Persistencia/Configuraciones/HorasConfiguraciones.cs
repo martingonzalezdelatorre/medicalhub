@@ -31,6 +31,7 @@ internal sealed class FichajeConfiguracion : IEntityTypeConfiguration<Fichaje>
         b.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);
         b.Ignore(x => x.EstaAbierto);
         b.Ignore(x => x.FueraDeZona);
+        b.Ignore(x => x.EsTurnoExtra);
         b.HasOne<Asignacion>().WithMany().HasForeignKey(x => x.AsignacionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Profesional>().WithMany().HasForeignKey(x => x.ProfesionalId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.OrganizacionId, x.ProfesionalId, x.InicioUtc });
@@ -59,5 +60,28 @@ internal sealed class AjusteHorasConfiguracion : IEntityTypeConfiguration<Ajuste
         b.Property(x => x.Motivo).HasMaxLength(AjusteHoras.MaxMotivo).IsRequired();
         b.HasOne<RegistroHoras>().WithMany().HasForeignKey(x => x.RegistroHorasId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.RegistroHorasId);
+    }
+}
+
+internal sealed class TurnoExtraConfiguracion : IEntityTypeConfiguration<TurnoExtra>
+{
+    public void Configure(EntityTypeBuilder<TurnoExtra> b)
+    {
+        b.ToTable("TurnosExtra");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Origen).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Motivo).HasMaxLength(TurnoExtra.MaxMotivo);
+        b.Property(x => x.MotivoResolucion).HasMaxLength(TurnoExtra.MaxMotivo);
+        b.Ignore(x => x.Minutos);
+        b.Ignore(x => x.Horas);
+        b.Ignore(x => x.EsMedioTurno);
+        b.HasOne<Profesional>().WithMany().HasForeignKey(x => x.ProfesionalId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MedicalHub.Domain.Estructura.Servicio>().WithMany().HasForeignKey(x => x.ServicioId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Fichaje>().WithMany().HasForeignKey(x => x.FichajeId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.OrganizacionId, x.ProfesionalId, x.InicioUtc });
+        b.HasIndex(x => new { x.OrganizacionId, x.Estado });
+        b.HasIndex(x => x.FichajeId).IsUnique().HasFilter("[FichajeId] IS NOT NULL");
     }
 }

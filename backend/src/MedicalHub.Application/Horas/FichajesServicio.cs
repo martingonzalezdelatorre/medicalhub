@@ -33,10 +33,23 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
             if (await db.Fichajes.AnyAsync(f => f.ProfesionalId == profesionalId && (f.Estado == EstadoFichaje.EnCurso || f.Estado == EstadoFichaje.EnPausa), token))
                 throw new ExcepcionConflicto("Ya tiene una jornada abierta. Ciérrela antes de volver a fichar la entrada.");
 
-            var candidata = await BuscarFichableAsync(profesionalId, ahora, token)
-                ?? throw new ExcepcionConflicto("No tiene ningún turno asignado en este momento sobre el que fichar.");
-            var dentro = CalculadoraGeovalla.EstaDentro(candidata.Latitud, candidata.Longitud, candidata.RadioMetros, ubicacion);
-            var fichaje = new Fichaje(org, candidata.AsignacionId, profesionalId, ahora, ubicacion, dentro is null ? null : !dentro);
+            var candidata = await BuscarFichableAsync(profesionalId, ahora, token);
+            if (candidata is null && !s.TurnoExtra)
+                throw new ExcepcionConflicto("No tiene ningún turno asignado en este momento sobre el que fichar. Puede fichar como turno extra.");
+
+            Fichaje fichaje;
+            if (candidata is not null)
+            {
+                var dentro = CalculadoraGeovalla.EstaDentro(candidata.Latitud, candidata.Longitud, candidata.RadioMetros, ubicacion);
+                fichaje = new Fichaje(org, candidata.AsignacionId, profesionalId, ahora, ubicacion, dentro is null ? null : !dentro);
+            }
+            else
+            {
+                var servicioId = await db.ResolverServicioExtraAsync(profesionalId, ahora, token);
+                var centro = await CentroDeServicioAsync(servicioId, token);
+                var dentro = CalculadoraGeovalla.EstaDentro(centro?.Latitud, centro?.Longitud, centro?.RadioMetros, ubicacion);
+                fichaje = Fichaje.ParaTurnoExtra(org, servicioId, profesionalId, ahora, ubicacion, dentro is null ? null : !dentro);
+            }
             db.Fichajes.Add(fichaje);
             await db.SaveChangesAsync(token);
             return fichaje.Id;
@@ -81,14 +94,31 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
                 throw new ExcepcionConflicto("La jornada llevaba abierta más de 24 horas y se ha descartado. Solicite a la coordinación el registro de sus horas.");
             }
 
-            var centro = await CentroDeAsync(f.AsignacionId, token);
+            var centro = f.AsignacionId is { } asignacionId ? await CentroDeAsync(asignacionId, token) : await CentroDeServicioAsync(f.ServicioId!.Value, token);
             var dentro = CalculadoraGeovalla.EstaDentro(centro?.Latitud, centro?.Longitud, centro?.RadioMetros, ubicacion);
             f.Cerrar(ahora, ubicacion, dentro is null ? null : !dentro);
+
+            if (f.AsignacionId is null)
+            {
+                // Jornada sin turno planificado: queda como turno extra pendiente de aprobación (no genera horas hasta entonces).
+                // Una jornada de menos de 15 minutos es un fichaje accidental: se cierra sin generar turno.
+                if ((ahora - f.InicioUtc).TotalMinutes - f.MinutosPausa(ahora) < TurnoExtra.MinMinutos)
+                {
+                    await db.SaveChangesAsync(token);
+                    return f.Id;
+                }
+                var zona = centro?.ZonaHoraria ?? "Europe/Madrid";
+                var extra = new TurnoExtra(org, f.ProfesionalId, f.ServicioId!.Value, DateOnly.FromDateTime(CalculadoraHorario.ALocal(zona, f.InicioUtc)),
+                    f.InicioUtc, ahora, f.MinutosPausa(ahora), OrigenTurnoExtra.Fichaje, null, f.Id, uid, ahora);
+                db.TurnosExtra.Add(extra);
+                await db.SaveChangesAsync(token);
+                return f.Id;
+            }
 
             var registro = await db.RegistrosHoras.FirstOrDefaultAsync(r => r.AsignacionId == f.AsignacionId, token);
             if (registro is null)
             {
-                registro = new RegistroHoras(org, f.AsignacionId, f.ProfesionalId, f.InicioUtc, ahora, uid, ahora);
+                registro = new RegistroHoras(org, f.AsignacionId.Value, f.ProfesionalId, f.InicioUtc, ahora, uid, ahora);
                 db.RegistrosHoras.Add(registro);
             }
             else registro.Actualizar(f.InicioUtc, ahora, uid, ahora);
@@ -143,16 +173,61 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
         var d = new DateTimeOffset(desde.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var h = new DateTimeOffset(hasta.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var servicios = AlcancePlanificacion.Servicios(db, contexto);
-        return await (from f in db.Fichajes.AsNoTracking()
-                      where f.InicioUtc >= d && f.InicioUtc < h && (f.EntradaFueraDeZona == true || f.SalidaFueraDeZona == true)
-                      join a in db.Asignaciones on f.AsignacionId equals a.Id
-                      join t in db.Turnos on a.TurnoId equals t.Id
-                      join s in servicios on t.ServicioId equals s.Id
-                      join c in db.Centros on s.CentroId equals c.Id
-                      join p in db.Profesionales on f.ProfesionalId equals p.Id
-                      orderby f.InicioUtc descending
-                      select new FichajeFueraDeZonaDto(f.Id, p.Id, p.Nombre + " " + p.Apellidos, s.Nombre, c.Nombre, f.InicioUtc, f.FinUtc,
-                          f.EntradaFueraDeZona, f.SalidaFueraDeZona)).Take(HorasServicio.MaxLineas).ToListAsync(ct);
+        var planificados = await (from f in db.Fichajes.AsNoTracking()
+                                  where f.InicioUtc >= d && f.InicioUtc < h && (f.EntradaFueraDeZona == true || f.SalidaFueraDeZona == true)
+                                  join a in db.Asignaciones on f.AsignacionId equals a.Id
+                                  join t in db.Turnos on a.TurnoId equals t.Id
+                                  join s in servicios on t.ServicioId equals s.Id
+                                  join c in db.Centros on s.CentroId equals c.Id
+                                  join p in db.Profesionales on f.ProfesionalId equals p.Id
+                                  orderby f.InicioUtc descending
+                                  select new FichajeFueraDeZonaDto(f.Id, p.Id, p.Nombre + " " + p.Apellidos, s.Nombre, c.Nombre, f.InicioUtc, f.FinUtc,
+                                      f.EntradaFueraDeZona, f.SalidaFueraDeZona)).Take(HorasServicio.MaxLineas).ToListAsync(ct);
+        var extra = await (from f in db.Fichajes.AsNoTracking()
+                           where f.InicioUtc >= d && f.InicioUtc < h && (f.EntradaFueraDeZona == true || f.SalidaFueraDeZona == true)
+                           join s in servicios on f.ServicioId equals s.Id
+                           join c in db.Centros on s.CentroId equals c.Id
+                           join p in db.Profesionales on f.ProfesionalId equals p.Id
+                           orderby f.InicioUtc descending
+                           select new FichajeFueraDeZonaDto(f.Id, p.Id, p.Nombre + " " + p.Apellidos, s.Nombre, c.Nombre, f.InicioUtc, f.FinUtc,
+                               f.EntradaFueraDeZona, f.SalidaFueraDeZona)).Take(HorasServicio.MaxLineas).ToListAsync(ct);
+        return planificados.Concat(extra).OrderByDescending(x => x.InicioUtc).Take(HorasServicio.MaxLineas).ToList();
+    }
+
+    /// <summary>
+    /// Listado de fichajes del personal con su geolocalización. Administración y RR. HH. ven toda la sociedad; el responsable de hospital
+    /// solo los de los centros de los que es responsable (<see cref="AlcancePlanificacion"/>).
+    /// </summary>
+    public async Task<IReadOnlyList<FichajePersonalDto>> ListarAsync(DateOnly desde, DateOnly hasta, Guid? centroId, CancellationToken ct)
+    {
+        contexto.ExigirOrganizacion();
+        HorasServicio.ValidarRango(desde, hasta);
+        var d = new DateTimeOffset(desde.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var h = new DateTimeOffset(hasta.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var servicios = AlcancePlanificacion.Servicios(db, contexto);
+        if (centroId is { } cid) servicios = servicios.Where(s => s.CentroId == cid);
+
+        var planificados = await (from f in db.Fichajes.AsNoTracking()
+                                  where f.InicioUtc >= d && f.InicioUtc < h && f.Estado != EstadoFichaje.Descartado
+                                  join a in db.Asignaciones on f.AsignacionId equals a.Id
+                                  join t in db.Turnos on a.TurnoId equals t.Id
+                                  join s in servicios on t.ServicioId equals s.Id
+                                  join c in db.Centros on s.CentroId equals c.Id
+                                  join p in db.Profesionales on f.ProfesionalId equals p.Id
+                                  orderby f.InicioUtc descending
+                                  select new FichajePersonalDto(f.Id, p.Id, p.Nombre + " " + p.Apellidos, s.Nombre, c.Nombre, false, f.Estado, f.InicioUtc, f.FinUtc,
+                                      f.EntradaFueraDeZona, f.SalidaFueraDeZona, f.EntradaLatitud, f.EntradaLongitud, f.EntradaPrecisionMetros,
+                                      f.SalidaLatitud, f.SalidaLongitud, f.SalidaPrecisionMetros, c.Latitud, c.Longitud, c.RadioMetros)).Take(HorasServicio.MaxLineas).ToListAsync(ct);
+        var extra = await (from f in db.Fichajes.AsNoTracking()
+                           where f.InicioUtc >= d && f.InicioUtc < h && f.Estado != EstadoFichaje.Descartado
+                           join s in servicios on f.ServicioId equals s.Id
+                           join c in db.Centros on s.CentroId equals c.Id
+                           join p in db.Profesionales on f.ProfesionalId equals p.Id
+                           orderby f.InicioUtc descending
+                           select new FichajePersonalDto(f.Id, p.Id, p.Nombre + " " + p.Apellidos, s.Nombre, c.Nombre, true, f.Estado, f.InicioUtc, f.FinUtc,
+                               f.EntradaFueraDeZona, f.SalidaFueraDeZona, f.EntradaLatitud, f.EntradaLongitud, f.EntradaPrecisionMetros,
+                               f.SalidaLatitud, f.SalidaLongitud, f.SalidaPrecisionMetros, c.Latitud, c.Longitud, c.RadioMetros)).Take(HorasServicio.MaxLineas).ToListAsync(ct);
+        return planificados.Concat(extra).OrderByDescending(x => x.InicioUtc).Take(HorasServicio.MaxLineas).ToList();
     }
 
     // ───────────── Internos ─────────────
@@ -182,6 +257,12 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
                   where a.Id == asignacionId
                   join t in db.Turnos on a.TurnoId equals t.Id
                   join s in db.Servicios on t.ServicioId equals s.Id
+                  join c in db.Centros on s.CentroId equals c.Id
+                  select c).AsNoTracking().FirstOrDefaultAsync(ct);
+
+    private async Task<Centro?> CentroDeServicioAsync(Guid servicioId, CancellationToken ct)
+        => await (from s in db.Servicios
+                  where s.Id == servicioId
                   join c in db.Centros on s.CentroId equals c.Id
                   select c).AsNoTracking().FirstOrDefaultAsync(ct);
 
@@ -228,7 +309,13 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
         if (fichajes.Count == 0) return [];
         var ids = fichajes.Select(f => f.Id).ToList();
         var conPausas = await db.Fichajes.AsNoTracking().Include(f => f.Pausas).Where(f => ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id, ct);
-        var asigIds = fichajes.Select(f => f.AsignacionId).Distinct().ToList();
+        var asigIds = fichajes.Where(f => f.AsignacionId != null).Select(f => f.AsignacionId!.Value).Distinct().ToList();
+        var servIds = fichajes.Where(f => f.ServicioId != null).Select(f => f.ServicioId!.Value).Distinct().ToList();
+        var deExtra = await (from s in db.Servicios.AsNoTracking()
+                             where servIds.Contains(s.Id)
+                             join c in db.Centros on s.CentroId equals c.Id
+                             select new { s.Id, Servicio = s.Nombre, Centro = c.Nombre, Geovalla = c.Latitud != null && c.Longitud != null && c.RadioMetros != null })
+            .ToDictionaryAsync(x => x.Id, ct);
         var info = await (from a in db.Asignaciones.AsNoTracking()
                           where asigIds.Contains(a.Id)
                           join t in db.Turnos on a.TurnoId equals t.Id
@@ -241,12 +328,16 @@ public sealed class FichajesServicio(IAppDbContext db, IContextoActual contexto,
         return fichajes.Select(f =>
         {
             var p = conPausas[f.Id];
-            info.TryGetValue(f.AsignacionId, out var i);
-            var turno = i is null ? "" : $"{i.Tipo} {CalculadoraHorario.ALocal(i.ZonaHoraria, i.InicioUtc):HH\\:mm}–{CalculadoraHorario.ALocal(i.ZonaHoraria, i.FinUtc):HH\\:mm} · {i.Servicio}";
-            return new FichajeDto(f.Id, f.AsignacionId, f.Estado, turno, i?.Centro ?? "", i?.Geovalla ?? false, f.InicioUtc, f.FinUtc,
+            var i = f.AsignacionId is { } aid && info.TryGetValue(aid, out var x) ? x : null;
+            var e = f.ServicioId is { } sid && deExtra.TryGetValue(sid, out var y) ? y : null;
+            var turno = i is not null
+                ? $"{i.Tipo} {CalculadoraHorario.ALocal(i.ZonaHoraria, i.InicioUtc):HH\\:mm}–{CalculadoraHorario.ALocal(i.ZonaHoraria, i.FinUtc):HH\\:mm} · {i.Servicio}"
+                : e is not null ? $"Turno extra · {e.Servicio}" : "";
+            return new FichajeDto(f.Id, f.AsignacionId, f.EsTurnoExtra, f.Estado, turno, i?.Centro ?? e?.Centro ?? "", i?.Geovalla ?? e?.Geovalla ?? false, f.InicioUtc, f.FinUtc,
                 p.MinutosPausa(ahora), p.MinutosTrabajados(ahora), f.EntradaFueraDeZona, f.SalidaFueraDeZona, f.EntradaLatitud is null,
                 f.Estado == EstadoFichaje.Cerrado ? f.SalidaLatitud is null : null,
-                p.Pausas.OrderBy(x => x.InicioUtc).Select(x => new PausaFichajeDto(x.InicioUtc, x.FinUtc)).ToList());
+                p.Pausas.OrderBy(x => x.InicioUtc).Select(x => new PausaFichajeDto(x.InicioUtc, x.FinUtc)).ToList(),
+                f.EntradaLatitud, f.EntradaLongitud, f.SalidaLatitud, f.SalidaLongitud);
         }).ToList();
     }
 }

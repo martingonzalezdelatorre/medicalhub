@@ -73,7 +73,11 @@ public sealed class Fichaje : EntidadDeOrganizacion, IAuditable
 {
     private readonly List<PausaFichaje> _pausas = [];
 
-    public Guid AsignacionId { get; private set; }
+    /// <summary>null = jornada de turno extra (sin turno planificado): al cerrarla genera un <see cref="TurnoExtra"/> pendiente.</summary>
+    public Guid? AsignacionId { get; private set; }
+    /// <summary>Servicio de una jornada de turno extra (para localizar el centro y su geovalla).</summary>
+    public Guid? ServicioId { get; private set; }
+    public bool EsTurnoExtra => AsignacionId is null;
     public Guid ProfesionalId { get; private set; }
     public EstadoFichaje Estado { get; private set; } = EstadoFichaje.EnCurso;
     public DateTimeOffset InicioUtc { get; private set; }
@@ -96,10 +100,17 @@ public sealed class Fichaje : EntidadDeOrganizacion, IAuditable
 
     private Fichaje() { }
 
+    public static Fichaje ParaTurnoExtra(Guid organizacionId, Guid servicioId, Guid profesionalId, DateTimeOffset ahora, Ubicacion? ubicacion, bool? fueraDeZona)
+        => new(organizacionId, null, servicioId, profesionalId, ahora, ubicacion, fueraDeZona);
+
     public Fichaje(Guid organizacionId, Guid asignacionId, Guid profesionalId, DateTimeOffset ahora, Ubicacion? ubicacion, bool? fueraDeZona)
+        : this(organizacionId, asignacionId, null, profesionalId, ahora, ubicacion, fueraDeZona) { }
+
+    private Fichaje(Guid organizacionId, Guid? asignacionId, Guid? servicioId, Guid profesionalId, DateTimeOffset ahora, Ubicacion? ubicacion, bool? fueraDeZona)
         : base(organizacionId)
     {
         AsignacionId = asignacionId;
+        ServicioId = servicioId;
         ProfesionalId = profesionalId;
         InicioUtc = ahora.ToUniversalTime();
         (EntradaLatitud, EntradaLongitud, EntradaPrecisionMetros) = (ubicacion?.Latitud, ubicacion?.Longitud, ubicacion?.PrecisionMetros);

@@ -1,4 +1,5 @@
 using MedicalHub.Domain.Estructura;
+using MedicalHub.Domain.Planificacion;
 
 namespace MedicalHub.Application.Planificacion;
 
@@ -8,8 +9,9 @@ public sealed record SolicitudCatalogo(string Nombre, string? Descripcion);
 
 // ── Centros ──
 public sealed record CentroDto(Guid Id, string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, bool Activo,
-    IReadOnlyList<Guid> ResponsablesIds);
-public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria);
+    IReadOnlyList<Guid> ResponsablesIds, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
+/// <summary>Latitud, longitud y radio (geovalla) van juntos o ninguno; sin ellos el centro queda sin geovalla.</summary>
+public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
 public sealed record SolicitudResponsables(IReadOnlyList<Guid> UsuariosIds);
 
 // ── Servicios ──
@@ -42,3 +44,8 @@ public sealed record SolicitudProfesional(Guid? UsuarioId, string Nombre, string
     IReadOnlyList<CompetenciaProfesionalDto>? Competencias, IReadOnlyList<Guid>? ServiciosIds);
 public sealed record FiltroProfesionales(bool? Activo, Guid? CategoriaId, Guid? ServicioId, string? Texto);
 public sealed record CambioHistorialDto(DateTimeOffset Fecha, string? Usuario, string Entidad, string Accion, string? Cambios);
+
+// ── Mi historial de turnos ──
+public sealed record TurnoHistorialDto(Guid TurnoId, DateOnly Fecha, string InicioLocal, string FinLocal, bool CruzaMedianoche,
+    double DuracionHoras, string Centro, string Servicio, string TipoTurno, bool EsGuardia, ClaseTurno Clase, bool Realizado,
+    bool EsExtra, MedicalHub.Domain.Horas.EstadoTurnoExtra? EstadoExtra, decimal? Importe, MedicalHub.Domain.Horas.OrigenTurnoExtra? OrigenExtra);

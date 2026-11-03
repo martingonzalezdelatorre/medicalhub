@@ -15,6 +15,8 @@ enum Rol {
   responsableCentro,
   @JsonValue('RecursosHumanos')
   recursosHumanos,
+  @JsonValue('ResponsableHospital')
+  responsableHospital,
 }
 
 @JsonSerializable()

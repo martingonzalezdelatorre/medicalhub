@@ -36,6 +36,7 @@ public sealed class MedicalHubDbContext(
     public DbSet<TipoTurno> TiposTurno => Set<TipoTurno>();
     public DbSet<RequisitoCobertura> RequisitosCobertura => Set<RequisitoCobertura>();
     public DbSet<TarifaTurno> TarifasTurno => Set<TarifaTurno>();
+    public DbSet<TarifaHora> TarifasHora => Set<TarifaHora>();
     public DbSet<Profesional> Profesionales => Set<Profesional>();
     public DbSet<Cuadrante> Cuadrantes => Set<Cuadrante>();
     public DbSet<Turno> Turnos => Set<Turno>();
@@ -53,6 +54,7 @@ public sealed class MedicalHubDbContext(
     public DbSet<RegistroHoras> RegistrosHoras => Set<RegistroHoras>();
     public DbSet<AjusteHoras> AjustesHoras => Set<AjusteHoras>();
     public DbSet<Fichaje> Fichajes => Set<Fichaje>();
+    public DbSet<TurnoExtra> TurnosExtra => Set<TurnoExtra>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
 
     /// <summary>

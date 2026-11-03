@@ -26,7 +26,7 @@ public sealed record ResultadoAusenciaDto(AusenciaDto Ausencia, IReadOnlyList<Tu
 // ── Disponibilidad ──
 public sealed record DisponibilidadDto(Guid Id, Guid ProfesionalId, string Profesional, TipoDisponibilidad Tipo, DateOnly Desde, DateOnly Hasta,
     int Dias, Guid? TipoTurnoId, string? TipoTurno, string? Comentario, EstadoDisponibilidad Estado, DateTimeOffset FechaDeclaracion,
-    string? MotivoDecision, Guid? CentroId = null, string? Centro = null, int? TurnosAsignados = null);
+    string? MotivoDecision, Guid? CentroId = null, string? Centro = null, int? TurnosAsignados = null, TimeOnly? HoraDesde = null);
 
 /// <summary>Varios bloques (hospital · días · turno) declarados a la vez: se guardan todos o ninguno.</summary>
 public sealed record SolicitudDisponibilidadLote(IReadOnlyList<SolicitudDisponibilidad> Bloques);

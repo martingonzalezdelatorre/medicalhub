@@ -31,6 +31,9 @@ class CentroDto {
     required this.zonaHoraria,
     required this.activo,
     required this.responsablesIds,
+    this.latitud,
+    this.longitud,
+    this.radioMetros,
   });
 
   factory CentroDto.fromJson(Map<String, dynamic> json) => _$CentroDtoFromJson(json);
@@ -42,6 +45,11 @@ class CentroDto {
   final String zonaHoraria;
   final bool activo;
   final List<String> responsablesIds;
+  final double? latitud;
+  final double? longitud;
+  final int? radioMetros;
+
+  bool get tieneGeovalla => latitud != null && longitud != null && radioMetros != null;
 }
 
 @JsonSerializable(createToJson: false)

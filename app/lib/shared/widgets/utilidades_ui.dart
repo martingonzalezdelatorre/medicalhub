@@ -12,6 +12,7 @@ String etiquetaRol(AppLocalizations t, Rol rol) => switch (rol) {
       Rol.profesionalSanitario => t.rolProfesionalSanitario,
       Rol.responsableCentro => t.rolResponsableCentro,
       Rol.recursosHumanos => t.rolRecursosHumanos,
+      Rol.responsableHospital => t.rolResponsableHospital,
     };
 
 /// Mensaje comprensible para el usuario a partir de un fallo de la API.

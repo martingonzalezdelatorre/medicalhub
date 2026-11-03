@@ -1054,6 +1054,12 @@ abstract class AppLocalizations {
   /// **'Mi planificación'**
   String get menuMiPlanificacion;
 
+  /// No description provided for @menuMisTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis turnos'**
+  String get menuMisTurnos;
+
   /// No description provided for @menuMas.
   ///
   /// In es, this message translates to:
@@ -2680,6 +2686,30 @@ abstract class AppLocalizations {
   /// **'Fichar entrada'**
   String get fichajeEntrada;
 
+  /// No description provided for @fichajeEntradaExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichar turno extra'**
+  String get fichajeEntradaExtra;
+
+  /// No description provided for @fichajeSinTurnoExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Si se queda trabajando fuera de su turno, fiche como turno extra: quedará pendiente de aprobación y, al salir, se computará según su duración.'**
+  String get fichajeSinTurnoExtra;
+
+  /// No description provided for @rolResponsableHospital.
+  ///
+  /// In es, this message translates to:
+  /// **'Responsable de hospital'**
+  String get rolResponsableHospital;
+
+  /// No description provided for @menuTurnosExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos extra'**
+  String get menuTurnosExtra;
+
   /// No description provided for @fichajePausa.
   ///
   /// In es, this message translates to:
@@ -2751,6 +2781,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Fuera de zona'**
   String get fichajeFueraDeZonaEtiqueta;
+
+  /// No description provided for @fichajeUbicacionEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada: {coordenadas}'**
+  String fichajeUbicacionEntrada(String coordenadas);
+
+  /// No description provided for @fichajeUbicacionSalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Salida: {coordenadas}'**
+  String fichajeUbicacionSalida(String coordenadas);
+
+  /// No description provided for @fichajeCoordenadasCopiadas.
+  ///
+  /// In es, this message translates to:
+  /// **'Coordenadas copiadas'**
+  String get fichajeCoordenadasCopiadas;
 }
 
 class _AppLocalizationsDelegate

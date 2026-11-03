@@ -29,6 +29,7 @@ public interface IAppDbContext
     DbSet<TipoTurno> TiposTurno { get; }
     DbSet<RequisitoCobertura> RequisitosCobertura { get; }
     DbSet<TarifaTurno> TarifasTurno { get; }
+    DbSet<TarifaHora> TarifasHora { get; }
     DbSet<Profesional> Profesionales { get; }
     DbSet<Cuadrante> Cuadrantes { get; }
     DbSet<Turno> Turnos { get; }
@@ -46,6 +47,7 @@ public interface IAppDbContext
     DbSet<RegistroHoras> RegistrosHoras { get; }
     DbSet<AjusteHoras> AjustesHoras { get; }
     DbSet<Fichaje> Fichajes { get; }
+    DbSet<TurnoExtra> TurnosExtra { get; }
     DbSet<Notificacion> Notificaciones { get; }
     DbSet<T> Set<T>() where T : class;
 

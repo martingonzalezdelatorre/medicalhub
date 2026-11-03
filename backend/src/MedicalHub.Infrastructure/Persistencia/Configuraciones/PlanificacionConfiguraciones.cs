@@ -178,3 +178,16 @@ internal sealed class ProfesionalConfiguracion :IEntityTypeConfiguration<Profesi
         b.Navigation(x => x.ServiciosAutorizados).HasField("_servicios").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
+
+internal sealed class TarifaHoraConfiguracion : IEntityTypeConfiguration<TarifaHora>
+{
+    public void Configure(EntityTypeBuilder<TarifaHora> b)
+    {
+        b.ToTable("TarifasHora");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.ImportePorHora).HasPrecision(10, 2);
+        b.HasOne<CategoriaProfesional>().WithMany().HasForeignKey(x => x.CategoriaProfesionalId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.OrganizacionId, x.CategoriaProfesionalId }).IsUnique();
+    }
+}

@@ -36,6 +36,9 @@ class ShellNavegacion extends ConsumerWidget {
       if (gestion) _Destino('/cobertura', Icons.groups_2_outlined, t.menuCobertura),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/fichaje', Icons.fingerprint, t.menuFichaje),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mi-planificacion', Icons.event_available_outlined, t.menuMiPlanificacion),
+      if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mis-turnos', Icons.fact_check_outlined, t.menuMisTurnos),
+      if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/fichajes-personal', Icons.share_location_outlined, 'Fichajes del personal'),
+      if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/turnos-extra', Icons.more_time_outlined, t.menuTurnosExtra),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mi-disponibilidad', Icons.beach_access_outlined, t.menuMiDisponibilidad),
       if (lectura) _Destino('/cuadrantes', Icons.view_timeline_outlined, t.menuCuadrantes),
       if (lectura) _Destino('/profesionales', Icons.badge_outlined, t.menuProfesionales),
@@ -99,8 +102,11 @@ class ShellNavegacion extends ConsumerWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         foregroundColor: Colors.white,
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF0B6E8A),
+        surfaceTintColor: Colors.transparent,
         shape: const Border(),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
         titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
         flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: TemaApp.degradadoBarra)),
         leading: esDetalle
@@ -108,7 +114,12 @@ class ShellNavegacion extends ConsumerWidget {
             : (conCajon
                 ? Builder(builder: (c) => IconButton(tooltip: t.menuMas, icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(c).openDrawer()))
                 : null),
-        title: Text(enNotificaciones ? t.notificaciones : destinos[indice].etiqueta),
+        title: Text(
+          enNotificaciones ? t.notificaciones : destinos[indice].etiqueta,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.white),
+        ),
         actions: [
           CampanaNotificaciones(ubicacion: ubicacion),
           if (!conLateral) _MenuUsuario(perfil: perfil),

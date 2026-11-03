@@ -519,6 +519,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get menuMiPlanificacion => 'Mi planificación';
 
   @override
+  String get menuMisTurnos => 'Mis turnos';
+
+  @override
   String get menuMas => 'Más';
 
   @override
@@ -1459,6 +1462,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fichajeEntrada => 'Fichar entrada';
 
   @override
+  String get fichajeEntradaExtra => 'Fichar turno extra';
+
+  @override
+  String get fichajeSinTurnoExtra =>
+      'Si se queda trabajando fuera de su turno, fiche como turno extra: quedará pendiente de aprobación y, al salir, se computará según su duración.';
+
+  @override
+  String get rolResponsableHospital => 'Responsable de hospital';
+
+  @override
+  String get menuTurnosExtra => 'Turnos extra';
+
+  @override
   String get fichajePausa => 'Pausa';
 
   @override
@@ -1497,4 +1513,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fichajeFueraDeZonaEtiqueta => 'Fuera de zona';
+
+  @override
+  String fichajeUbicacionEntrada(String coordenadas) {
+    return 'Entrada: $coordenadas';
+  }
+
+  @override
+  String fichajeUbicacionSalida(String coordenadas) {
+    return 'Salida: $coordenadas';
+  }
+
+  @override
+  String get fichajeCoordenadasCopiadas => 'Coordenadas copiadas';
 }

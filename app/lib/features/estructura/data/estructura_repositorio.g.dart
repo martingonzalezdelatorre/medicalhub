@@ -16,6 +16,9 @@ CentroDto _$CentroDtoFromJson(Map<String, dynamic> json) => CentroDto(
   responsablesIds: (json['responsablesIds'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  latitud: (json['latitud'] as num?)?.toDouble(),
+  longitud: (json['longitud'] as num?)?.toDouble(),
+  radioMetros: (json['radioMetros'] as num?)?.toInt(),
 );
 
 const _$TipoCentroEnumMap = {

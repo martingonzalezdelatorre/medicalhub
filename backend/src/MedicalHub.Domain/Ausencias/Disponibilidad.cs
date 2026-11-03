@@ -31,6 +31,8 @@ public sealed class Disponibilidad : EntidadDeOrganizacion, IAuditable
     public Guid? TipoTurnoId { get; private set; }
     /// <summary>Si se indica, solo afecta a los turnos de los servicios de ese hospital (centro).</summary>
     public Guid? CentroId { get; private set; }
+    /// <summary>Si se indica, la disponibilidad en ese turno empieza a esta hora (en lugar de al inicio del turno): el profesional viene de otro hospital.</summary>
+    public TimeOnly? HoraDesde { get; private set; }
     public string? Comentario { get; private set; }
     public EstadoDisponibilidad Estado { get; private set; } = EstadoDisponibilidad.Declarada;
     public Guid DeclaradaPorUsuarioId { get; private set; }
@@ -65,6 +67,8 @@ public sealed class Disponibilidad : EntidadDeOrganizacion, IAuditable
         => Desde <= fin && inicio <= Hasta
            && (Dias & DiasSemana.Bit(inicio.DayOfWeek)) != 0
            && (TipoTurnoId is null || TipoTurnoId == tipoTurnoId);
+
+    public void AjustarHoraDesde(TimeOnly? hora) => HoraDesde = hora;
 
     public void Aprobar(Guid usuarioId, DateTimeOffset ahora, string? motivo) => Decidir(EstadoDisponibilidad.Aprobada, usuarioId, ahora, motivo);
 

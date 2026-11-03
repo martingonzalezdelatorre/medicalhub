@@ -100,6 +100,7 @@ class _EstadoDialogoNuevoUsuario extends ConsumerState<_DialogoNuevoUsuario> {
     Rol.profesionalSanitario,
     Rol.responsableCentro,
     Rol.recursosHumanos,
+    Rol.responsableHospital,
   ];
 
   final _formulario = GlobalKey<FormState>();
@@ -157,6 +158,7 @@ class _EstadoDialogoNuevoUsuario extends ConsumerState<_DialogoNuevoUsuario> {
         Rol.profesionalSanitario => 'ProfesionalSanitario',
         Rol.responsableCentro => 'ResponsableCentro',
         Rol.recursosHumanos => 'RecursosHumanos',
+        Rol.responsableHospital => 'ResponsableHospital',
       };
 
   @override

@@ -219,6 +219,7 @@
   },
   "menuCuadrantes": "Cuadrantes",
   "menuMiPlanificacion": "Mi planificación",
+  "menuMisTurnos": "Mis turnos",
   "menuMas": "Más",
   "eliminar": "Eliminar",
   "crear": "Crear",
@@ -707,6 +708,10 @@
   "fichajeTrabajado": "Trabajado: {tiempo}",
   "fichajePausas": "Pausas: {tiempo}",
   "fichajeEntrada": "Fichar entrada",
+  "fichajeEntradaExtra": "Fichar turno extra",
+  "fichajeSinTurnoExtra": "Si se queda trabajando fuera de su turno, fiche como turno extra: quedará pendiente de aprobación y, al salir, se computará según su duración.",
+  "rolResponsableHospital": "Responsable de hospital",
+  "menuTurnosExtra": "Turnos extra",
   "fichajePausa": "Pausa",
   "fichajeReanudar": "Reanudar",
   "fichajeSalida": "Fichar salida",
@@ -719,6 +724,11 @@
   "fichajeHistorial": "Mis fichajes recientes",
   "fichajeSinHistorial": "Aún no hay fichajes en los últimos 7 días.",
   "fichajeFueraDeZonaEtiqueta": "Fuera de zona",
+  "fichajeUbicacionEntrada": "Entrada: {coordenadas}",
+  "@fichajeUbicacionEntrada": {"placeholders": {"coordenadas": {"type": "String"}}},
+  "fichajeUbicacionSalida": "Salida: {coordenadas}",
+  "@fichajeUbicacionSalida": {"placeholders": {"coordenadas": {"type": "String"}}},
+  "fichajeCoordenadasCopiadas": "Coordenadas copiadas",
   "@fichajeTurnoActual": {
     "placeholders": {
       "turno": {

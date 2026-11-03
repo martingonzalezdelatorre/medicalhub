@@ -15,6 +15,9 @@ import '../../features/planificacion/data/planificacion_repositorio.dart' show f
 import '../../features/reglas/presentation/pagina_reglas.dart';
 import '../../features/ausencias/presentation/pagina_ausencias.dart';
 import '../../features/fichaje/presentation/pagina_fichaje.dart';
+import '../../features/fichaje/presentation/pagina_fichajes_personal.dart';
+import '../../features/mis_turnos/presentation/pagina_mis_turnos.dart';
+import '../../features/turnos_extra/presentation/pagina_turnos_extra.dart';
 import '../../features/informes/presentation/pagina_informes.dart';
 import '../../features/ausencias/presentation/pagina_declarar_disponibilidad.dart';
 import '../../features/ausencias/presentation/pagina_mi_disponibilidad.dart';
@@ -52,6 +55,9 @@ String? redireccionar(EstadoAuth auth, String ubicacion) {
   if (en('/ausencias') && !(admin || perfil.tieneRol(Rol.coordinadorMedico))) return '/';
   if (en('/mi-disponibilidad') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
   if (en('/fichaje') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
+  if (en('/mis-turnos') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
+  if (en('/turnos-extra') && !(admin || rrhh || perfil.tieneRol(Rol.responsableHospital))) return '/';
+  if (en('/fichajes-personal') && !(admin || rrhh || perfil.tieneRol(Rol.responsableHospital))) return '/';
   if (en('/organizaciones') && !perfil.tieneRol(Rol.administradorPlataforma)) return '/';
   return null;
 }
@@ -96,6 +102,9 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: '/fichaje', builder: (_, _) => const PaginaFichaje()),
+          GoRoute(path: '/fichajes-personal', builder: (_, _) => const PaginaFichajesPersonal()),
+          GoRoute(path: '/mis-turnos', builder: (_, _) => const PaginaMisTurnos()),
+          GoRoute(path: '/turnos-extra', builder: (_, _) => const PaginaTurnosExtra()),
           GoRoute(path: '/notificaciones', builder: (_, _) => const PaginaNotificaciones()),
           GoRoute(path: '/informes', builder: (_, _) => const PaginaInformes()),
           GoRoute(

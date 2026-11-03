@@ -33,7 +33,8 @@ class PausaFichajeDto {
 class FichajeDto {
   const FichajeDto({
     required this.id,
-    required this.asignacionId,
+    this.asignacionId,
+    this.esTurnoExtra = false,
     required this.estado,
     required this.turno,
     required this.centro,
@@ -47,11 +48,17 @@ class FichajeDto {
     this.entradaSinUbicacion = false,
     this.salidaSinUbicacion,
     this.pausas = const [],
+    this.entradaLatitud,
+    this.entradaLongitud,
+    this.salidaLatitud,
+    this.salidaLongitud,
   });
   factory FichajeDto.fromJson(Map<String, dynamic> json) => _$FichajeDtoFromJson(json);
 
   final String id;
-  final String asignacionId;
+  final String? asignacionId;
+  /// Jornada sin turno planificado: al salir genera un turno extra pendiente de aprobación.
+  final bool esTurnoExtra;
   final EstadoFichaje estado;
   final String turno;
   final String centro;
@@ -65,6 +72,10 @@ class FichajeDto {
   final bool entradaSinUbicacion;
   final bool? salidaSinUbicacion;
   final List<PausaFichajeDto> pausas;
+  final double? entradaLatitud;
+  final double? entradaLongitud;
+  final double? salidaLatitud;
+  final double? salidaLongitud;
 
   bool get abierto => estado == EstadoFichaje.enCurso || estado == EstadoFichaje.enPausa;
   bool get fueraDeZona => entradaFueraDeZona == true || salidaFueraDeZona == true;
@@ -88,6 +99,23 @@ class FichajeDto {
       pausa += (p.finUtc ?? ahora.toUtc()).difference(p.inicioUtc).inMinutes;
     }
     return pausa;
+  }
+
+  /// Segundos de pausa acumulados (incluida la pausa en curso) para el contador en vivo.
+  int pausaSegundosA(DateTime ahora) {
+    if (!abierto) return minutosPausa * 60;
+    var pausa = 0;
+    for (final p in pausas) {
+      pausa += (p.finUtc ?? ahora.toUtc()).difference(p.inicioUtc).inSeconds;
+    }
+    return pausa;
+  }
+
+  /// Segundos trabajados (descontadas las pausas) para el contador en vivo.
+  int trabajadosSegundosA(DateTime ahora) {
+    if (!abierto) return minutosTrabajados * 60;
+    final v = ahora.toUtc().difference(inicioUtc).inSeconds - pausaSegundosA(ahora);
+    return v < 0 ? 0 : v;
   }
 }
 
@@ -120,7 +148,7 @@ class FichajeRepositorio {
   Future<EstadoFichajeDto> estado() =>
       protegerApi(() async => EstadoFichajeDto.fromJson((await _dio.get<Map<String, dynamic>>('/api/fichajes/estado')).data!));
 
-  Future<FichajeDto> entrada(UbicacionDispositivo? u) => _fichar('entrada', u);
+  Future<FichajeDto> entrada(UbicacionDispositivo? u, {bool turnoExtra = false}) => _fichar('entrada', u, turnoExtra: turnoExtra);
 
   Future<FichajeDto> salida(UbicacionDispositivo? u) => _fichar('salida', u);
 
@@ -133,9 +161,9 @@ class FichajeRepositorio {
         return [for (final j in r.data!) FichajeDto.fromJson(j as Map<String, dynamic>)];
       });
 
-  Future<FichajeDto> _fichar(String accion, UbicacionDispositivo? u) => protegerApi(() async => FichajeDto.fromJson((await _dio.post<Map<String, dynamic>>(
+  Future<FichajeDto> _fichar(String accion, UbicacionDispositivo? u, {bool turnoExtra = false}) => protegerApi(() async => FichajeDto.fromJson((await _dio.post<Map<String, dynamic>>(
         '/api/fichajes/$accion',
-        data: {'latitud': u?.latitud, 'longitud': u?.longitud, 'precisionMetros': u?.precisionMetros},
+        data: {'latitud': u?.latitud, 'longitud': u?.longitud, 'precisionMetros': u?.precisionMetros, if (turnoExtra) 'turnoExtra': true},
       ))
           .data!));
 

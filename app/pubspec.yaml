@@ -45,6 +45,8 @@ dependencies:
   qr_flutter: ^4.1.0
   web: ^1.1.1
   geolocator: ^14.1.2
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

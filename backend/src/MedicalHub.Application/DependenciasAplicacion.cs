@@ -35,6 +35,8 @@ public static class DependenciasAplicacion
         servicios.AddScoped<OfertasServicio>();
         servicios.AddScoped<HorasServicio>();
         servicios.AddScoped<FichajesServicio>();
+        servicios.AddScoped<TurnosExtraServicio>();
+        servicios.AddScoped<TarifasHoraServicio>();
         servicios.AddScoped<InformesServicio>();
         servicios.AddScoped<DashboardServicio>();
         servicios.AddScoped<Retencion.RetencionServicio>();

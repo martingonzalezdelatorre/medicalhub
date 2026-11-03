@@ -170,13 +170,92 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
         for (var i = 0; i < nuevas.Count; i++)
         {
             var n = nuevas[i];
-            foreach (var o in existentes)
-                if (Solapan(n, o, horarios, mismaEleccion: false))
+            int? recorte = null;
+
+            void Comparar(Disponibilidad o, bool mismaEleccion)
+            {
+                if (EntreHospitales(n, o))
+                {
+                    var (conflicto, desde) = CruceEntreHospitales(n, o, horarios);
+                    if (conflicto) throw OtroHospital(n, o);
+                    if (desde is { } d) recorte = Math.Max(recorte ?? 0, d);
+                }
+                else if (Solapan(n, o, horarios, mismaEleccion))
                     throw Ocupado(n, o);
-            for (var j = 0; j < i; j++)
-                if (Solapan(n, nuevas[j], horarios, mismaEleccion: true))
-                    throw Ocupado(n, nuevas[j]);
+            }
+
+            foreach (var o in existentes) Comparar(o, mismaEleccion: false);
+            for (var j = 0; j < i; j++) Comparar(nuevas[j], mismaEleccion: true);
+
+            if (recorte is { } r) n.AjustarHoraDesde(TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(r % 1440)));
         }
+    }
+
+    private static ExcepcionValidacion OtroHospital(Disponibilidad n, Disponibilidad o)
+    {
+        var ini = n.Desde > o.Desde ? n.Desde : o.Desde;
+        return new ExcepcionValidacion(new Dictionary<string, string[]>
+        {
+            ["bloques"] = [$"Ya tiene declarada disponibilidad en otro hospital para ese turno a partir del {ini:dd/MM/yyyy}: no puede estar en dos hospitales a la vez. "
+                           + $"Un turno posterior solo se admite si empieza al menos {MargenEntreHospitalesMin / 60} h después de terminar el anterior (o se ajusta su inicio a esa hora)."],
+        });
+    }
+
+    /// <summary>Margen mínimo entre el fin de un turno y el inicio de otro cuando son en hospitales distintos.</summary>
+    public const int MargenEntreHospitalesMin = 60;
+
+    private static bool EntreHospitales(Disponibilidad a, Disponibilidad b)
+        => a.Tipo == TipoDisponibilidad.Disponible && b.Tipo == TipoDisponibilidad.Disponible
+           && a.CentroId is { } ca && b.CentroId is { } cb && ca != cb;
+
+    private static bool HayDiaComun(Disponibilidad a, Disponibilidad b)
+    {
+        var ini = a.Desde > b.Desde ? a.Desde : b.Desde;
+        var fin = a.Hasta < b.Hasta ? a.Hasta : b.Hasta;
+        for (var f = ini; f <= fin; f = f.AddDays(1))
+        {
+            var bit = DiasSemana.Bit(f.DayOfWeek);
+            if ((a.Dias & bit) != 0 && (b.Dias & bit) != 0) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Dos hospitales distintos, mismos días: el turno nuevo no puede coincidir con el ya declarado ni empezar a menos de una hora de su fin.
+    /// Si el nuevo es posterior pero demasiado pegado, su disponibilidad se recorta para empezar una hora después del fin del anterior
+    /// (siempre que quede algo del turno); si es anterior o igual, o «cualquier turno», es un conflicto.
+    /// </summary>
+    private static (bool Conflicto, int? DesdeMin) CruceEntreHospitales(Disponibilidad n, Disponibilidad o, Dictionary<Guid, (TimeOnly Inicio, TimeOnly Fin)> horarios)
+    {
+        if (!HayDiaComun(n, o)) return (false, null);
+        if (n.TipoTurnoId is not { } tn || o.TipoTurnoId is not { } to) return (true, null);
+
+        var (nIni, nFin) = Franja(horarios[tn], n.HoraDesde);
+        var (oIni, oFin) = Franja(horarios[to], o.HoraDesde);
+        int? desde = null;
+        foreach (var desfase in new[] { -1440, 0, 1440 })
+        {
+            var (eIni, eFin) = (oIni + desfase, oFin + desfase);
+            if (!(eIni < nFin + MargenEntreHospitalesMin && nIni < eFin + MargenEntreHospitalesMin)) continue;
+            if (eIni >= nIni) return (true, null);
+            var d = eFin + MargenEntreHospitalesMin;
+            if (d >= nFin) return (true, null);
+            desde = Math.Max(desde ?? 0, d);
+        }
+        return (false, desde);
+    }
+
+    private static (int Ini, int Fin) Franja((TimeOnly Inicio, TimeOnly Fin) h, TimeOnly? desde)
+    {
+        var ini = h.Inicio.Hour * 60 + h.Inicio.Minute;
+        var fin = h.Fin.Hour * 60 + h.Fin.Minute;
+        if (fin <= ini) fin += 1440;
+        if (desde is { } d)
+        {
+            var m = d.Hour * 60 + d.Minute;
+            ini = m < ini ? m + 1440 : m;
+        }
+        return (ini, fin);
     }
 
     private static ExcepcionValidacion Ocupado(Disponibilidad n, Disponibilidad o)
@@ -191,16 +270,7 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
     private static bool Solapan(Disponibilidad a, Disponibilidad b, Dictionary<Guid, (TimeOnly Inicio, TimeOnly Fin)> horarios, bool mismaEleccion)
     {
         if (a.CentroId is { } ca && b.CentroId is { } cb && ca != cb) return false;
-
-        var ini = a.Desde > b.Desde ? a.Desde : b.Desde;
-        var fin = a.Hasta < b.Hasta ? a.Hasta : b.Hasta;
-        var hayDia = false;
-        for (var f = ini; f <= fin; f = f.AddDays(1))
-        {
-            var bit = DiasSemana.Bit(f.DayOfWeek);
-            if ((a.Dias & bit) != 0 && (b.Dias & bit) != 0) { hayDia = true; break; }
-        }
-        if (!hayDia) return false;
+        if (!HayDiaComun(a, b)) return false;
 
         if (a.TipoTurnoId is not { } ta || b.TipoTurnoId is not { } tb)
             return !(mismaEleccion && a.TipoTurnoId is null && b.TipoTurnoId is null && a.CentroId != b.CentroId);
@@ -249,6 +319,6 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
 
         return lista.Select(d => new DisponibilidadDto(d.Id, d.ProfesionalId, profesionales.GetValueOrDefault(d.ProfesionalId, "—"), d.Tipo, d.Desde, d.Hasta,
             d.Dias, d.TipoTurnoId, d.TipoTurnoId is { } t ? tipos.GetValueOrDefault(t) : null, d.Comentario, d.Estado, d.FechaDeclaracion, d.MotivoDecision,
-            d.CentroId, d.CentroId is { } c ? centros.GetValueOrDefault(c) : null)).ToList();
+            d.CentroId, d.CentroId is { } c ? centros.GetValueOrDefault(c) : null, HoraDesde: d.HoraDesde)).ToList();
     }
 }

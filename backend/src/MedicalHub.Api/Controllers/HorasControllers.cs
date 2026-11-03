@@ -73,6 +73,12 @@ public sealed class FichajesController(FichajesServicio servicio) : ControllerBa
     public async Task<ActionResult<IReadOnlyList<FichajeDto>>> Mios([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, CancellationToken ct)
         => Ok(await servicio.MisFichajesAsync(desde, hasta, ct));
 
+    /// <summary>Listado de fichajes del personal con su geolocalización (administración, RR. HH. y responsable de hospital, este solo en sus centros).</summary>
+    [HttpGet("api/fichajes")]
+    [Authorize(Politicas.ConsultaFichajes)]
+    public async Task<ActionResult<IReadOnlyList<FichajePersonalDto>>> Listar([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, [FromQuery] Guid? centroId, CancellationToken ct)
+        => Ok(await servicio.ListarAsync(desde, hasta, centroId, ct));
+
     /// <summary>Fichajes con entrada o salida fuera de la geovalla del centro, para su revisión.</summary>
     [HttpGet("api/fichajes/fuera-de-zona")]
     [Authorize(Politicas.LecturaSociedad)]

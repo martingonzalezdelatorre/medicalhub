@@ -133,6 +133,12 @@ public sealed class TurnosController(CalendarioServicio calendario, TurnosServic
     public async Task<ActionResult<IReadOnlyList<TurnoDto>>> MiPlanificacion([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, CancellationToken ct)
         => Ok(await calendario.MiPlanificacionAsync(desde, hasta, ct));
 
+    /// <summary>Turnos hechos y pendientes del propio profesional (máx. 100 días), con clase (completo, medio, doble) y resumen.</summary>
+    [HttpGet("api/mis-turnos")]
+    [Authorize(Politicas.UsuarioSociedad)]
+    public async Task<ActionResult<IReadOnlyList<TurnoHistorialDto>>> MisTurnos([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, CancellationToken ct)
+        => Ok(await calendario.MiHistorialAsync(desde, hasta, ct));
+
     [HttpDelete("api/turnos/{id:guid}")]
     [Authorize(Politicas.GestionPlanificacion)]
     public async Task<IActionResult> Eliminar(Guid id, CancellationToken ct)

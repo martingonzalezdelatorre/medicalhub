@@ -16,7 +16,8 @@ PausaFichajeDto _$PausaFichajeDtoFromJson(Map<String, dynamic> json) =>
 
 FichajeDto _$FichajeDtoFromJson(Map<String, dynamic> json) => FichajeDto(
   id: json['id'] as String,
-  asignacionId: json['asignacionId'] as String,
+  asignacionId: json['asignacionId'] as String?,
+  esTurnoExtra: json['esTurnoExtra'] as bool? ?? false,
   estado: $enumDecode(_$EstadoFichajeEnumMap, json['estado']),
   turno: json['turno'] as String,
   centro: json['centro'] as String,
@@ -36,6 +37,10 @@ FichajeDto _$FichajeDtoFromJson(Map<String, dynamic> json) => FichajeDto(
           ?.map((e) => PausaFichajeDto.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  entradaLatitud: (json['entradaLatitud'] as num?)?.toDouble(),
+  entradaLongitud: (json['entradaLongitud'] as num?)?.toDouble(),
+  salidaLatitud: (json['salidaLatitud'] as num?)?.toDouble(),
+  salidaLongitud: (json['salidaLongitud'] as num?)?.toDouble(),
 );
 
 const _$EstadoFichajeEnumMap = {

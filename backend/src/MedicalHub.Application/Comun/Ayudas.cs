@@ -10,9 +10,9 @@ public static class AyudasAplicacion
     public static Guid ExigirOrganizacion(this IContextoActual contexto)
         => contexto.OrganizacionId ?? throw new ExcepcionProhibido("Esta operación requiere pertenecer a una sociedad.");
 
-    /// <summary>Un responsable de centro (sin ser administrador ni coordinador) solo ve sus centros.</summary>
+    /// <summary>Un responsable de centro u hospital (sin ser administrador ni coordinador) solo ve sus centros.</summary>
     public static bool EsAlcanceRestringido(this IContextoActual c)
-        => c.TieneRol(Rol.ResponsableCentro) && !c.TieneRol(Rol.AdministradorSociedad) && !c.TieneRol(Rol.CoordinadorMedico);
+        => (c.TieneRol(Rol.ResponsableCentro) || c.TieneRol(Rol.ResponsableHospital)) && !c.TieneRol(Rol.AdministradorSociedad) && !c.TieneRol(Rol.CoordinadorMedico) && !c.TieneRol(Rol.RecursosHumanos);
 
     /// <summary>Comprueba que todos los ids existen en la organización (la consulta ya viene filtrada por sociedad).</summary>
     public static async Task ExigirExistentesAsync<T>(this IQueryable<T> consulta, IEnumerable<Guid>? ids, string campo,
