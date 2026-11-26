@@ -35,6 +35,24 @@ En producción, defínalas una vez y **retírelas** después. En desarrollo pued
 | `DataProtection__RutaClaves` | — | Ruta persistente del anillo de claves (necesaria en producción; si se pierde, hay que reiniciar el MFA de los usuarios). |
 | `Base__MigrarAlIniciar` | false (true en Desarrollo) | |
 
+## Contraseña olvidada
+Flujo público (sin sesión) con dos endpoints y dos pantallas («¿Ha olvidado su contraseña?» en el login):
+1. `POST /api/autenticacion/olvide-contrasena {email}` → **204 siempre**, exista o no la cuenta, esté activa o no. Si procede, envía un correo con un enlace `…/#/restablecer?token=…` y el mismo código en texto (para móvil/escritorio, donde se pega en la pantalla). El token son 256 bits aleatorios; en la base de datos solo se guarda su hash (`TokensRestablecimiento`). Vale 60 min y un solo uso; pedir otro invalida el anterior; máximo 3 correos por cuenta y hora; limitado además por IP (mismo límite que el login).
+2. `POST /api/autenticacion/restablecer-contrasena {token, contrasenaNueva}` → 204, o 400 si el enlace no es válido/caducó/ya se usó. La contraseña pasa por la política habitual (≥ 12 caracteres…) y, si se rechaza, el enlace **no** se gasta. Al cambiarla se **cierran todas las sesiones**, se **levanta el bloqueo** por intentos fallidos y se envía un aviso de cambio al correo. **El MFA se mantiene**: recuperar la contraseña no salta el segundo factor (quien pierda también el autenticador necesita que un administrador reinicie su MFA).
+3. Eventos de seguridad: `RestablecimientoSolicitado` (con el motivo real si no se envió: cuenta inexistente/inactiva/límite) y `ContrasenaRestablecida`. Los tokens caducados se purgan con la retención de tokens de refresco.
+
+### Correo (`Correo__*`)
+| Clave | Por defecto | Nota |
+|---|---|---|
+| `Host` / `Puerto` / `UsarSsl` | — / 587 / true | Servidor SMTP. **Sin `Host` no se envía nada**: en Desarrollo el mensaje (con el enlace) se escribe en el log de la API; en otros entornos solo se registra un error y el usuario no recibe correo. |
+| `Usuario` / `Contrasena` | — | Credenciales SMTP: variable de entorno o user-secrets, nunca en el repositorio. |
+| `Remitente` / `NombreRemitente` | no-responder@medicalhub.local / MedicalHub | |
+| `UrlBaseApp` | — | Dirección pública de la web (p. ej. `https://app.midominio.es`). Sin ella el correo lleva solo el código. |
+
+Opciones en `Seguridad__`: `MinutosTokenRestablecimiento` (60), `MaxRestablecimientosPorHora` (3).
+
+**Limitaciones conocidas:** el correo se envía dentro de la petición (si el SMTP tarda, la respuesta tarda más solo para cuentas que existen, lo que permitiría deducirlo por tiempos; el límite por IP lo dificulta, y una cola/outbox lo eliminaría). No hay plantilla HTML ni traducción: el texto es plano y en español. El enlace funciona en la web; en móvil/escritorio se usa el código.
+
 ## Decisiones y desviaciones respecto a la Fase 1
 - **Token de refresco en el cuerpo de la respuesta**, no en cookie `HttpOnly`, para usar el mismo flujo en web, móvil y escritorio. En web se guarda con `flutter_secure_storage` (almacenamiento del navegador): es más expuesto a XSS que una cookie. Mitigaciones: rotación con detección de reutilización, expiración corta del acceso y revocación al cambiar contraseña. Si se prefiere cookie en web, es un cambio acotado (E8, junto a la revisión de seguridad).
 - **Application referencia EF Core** (interfaz `IAppDbContext`) para evitar una capa de repositorios sin valor añadido.
@@ -42,7 +60,7 @@ En producción, defínalas una vez y **retírelas** después. En desarrollo pued
 - Roles asignables en una sociedad: todos salvo `AdministradorPlataforma`. `RecursosHumanos` gestiona catálogos (perfiles), tipos de turno y tarifas, y lee centros y servicios; exige MFA. El alcance de `ResponsableCentro` por centro llega con los centros (E2).
 
 ## Pendiente / no incluido en E1
-- Recuperación de contraseña por correo (requiere el canal de email, E8).
+- ~~Recuperación de contraseña por correo~~ (hecha: ver «Contraseña olvidada»). Sigue pendiente reiniciar el MFA de un usuario que pierda su autenticador.
 - Registro de eventos `AccesoDenegado` (403) en los eventos de seguridad.
 - Pantalla para que cada usuario cambie su contraseña (el endpoint existe).
 - Ver eventos de seguridad y auditoría desde la interfaz (llegará con los informes).

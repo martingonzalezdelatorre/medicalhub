@@ -52,6 +52,55 @@ class AppLocalizationsEs extends AppLocalizations {
       'Introduzca el código de su aplicación autenticadora.';
 
   @override
+  String get olvideContrasena => '¿Ha olvidado su contraseña?';
+
+  @override
+  String get olvideTitulo => 'Recuperar contraseña';
+
+  @override
+  String get olvideInstrucciones =>
+      'Introduzca su correo electrónico y le enviaremos un enlace para elegir una contraseña nueva.';
+
+  @override
+  String get botonEnviarEnlace => 'Enviar enlace';
+
+  @override
+  String get olvideEnviado =>
+      'Si existe una cuenta con ese correo, recibirá en unos minutos un mensaje con el enlace para restablecer la contraseña. Revise también la carpeta de correo no deseado.';
+
+  @override
+  String get volverAlLogin => 'Volver a iniciar sesión';
+
+  @override
+  String get restablecerTitulo => 'Restablecer contraseña';
+
+  @override
+  String get restablecerInstrucciones =>
+      'Elija una contraseña nueva para su cuenta (mínimo 12 caracteres).';
+
+  @override
+  String get campoCodigoCorreo => 'Código del correo';
+
+  @override
+  String get campoContrasenaNueva => 'Contraseña nueva';
+
+  @override
+  String get campoRepetirContrasena => 'Repita la contraseña';
+
+  @override
+  String get validaContrasenasIguales => 'Las contraseñas no coinciden';
+
+  @override
+  String get botonRestablecer => 'Restablecer contraseña';
+
+  @override
+  String get restablecerHecho =>
+      'Contraseña cambiada. Ya puede iniciar sesión.';
+
+  @override
+  String get restablecerPedirOtro => '¿El enlace ha caducado? Pida uno nuevo';
+
+  @override
   String get validaObligatorio => 'Campo obligatorio';
 
   @override

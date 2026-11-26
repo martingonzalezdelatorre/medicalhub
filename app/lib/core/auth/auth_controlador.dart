@@ -59,6 +59,24 @@ class AuthControlador extends Notifier<EstadoAuth> {
     await _aplicar(r);
   }
 
+  /// Pide el correo de recuperación. La API responde igual exista o no la cuenta: la UI no debe sugerir lo contrario.
+  Future<void> solicitarRestablecimiento(String email) async {
+    try {
+      await _publico.post<void>('/api/autenticacion/olvide-contrasena', data: {'email': email});
+    } catch (e) {
+      throw FalloApi.desde(e);
+    }
+  }
+
+  /// Fija la contraseña nueva con el token del correo. No inicia sesión: el usuario entra después con la nueva.
+  Future<void> restablecerContrasena(String token, String contrasenaNueva) async {
+    try {
+      await _publico.post<void>('/api/autenticacion/restablecer-contrasena', data: {'token': token, 'contrasenaNueva': contrasenaNueva});
+    } catch (e) {
+      throw FalloApi.desde(e);
+    }
+  }
+
   Future<ConfiguracionMfa> configurarMfa() async {
     try {
       final r = await _autenticado.post<Map<String, dynamic>>('/api/autenticacion/mfa/configurar');

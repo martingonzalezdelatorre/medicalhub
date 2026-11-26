@@ -29,9 +29,13 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
         _cadenaConexion = b.ConnectionString;
     }
 
+    /// <summary>Buzón en memoria: sustituye al envío real de correo y permite leer el enlace de recuperación de contraseña.</summary>
+    public CorreoEnMemoria Correo { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.ConfigureServices(s => s.AddSingleton<MedicalHub.Application.Comun.IEnviadorCorreo>(Correo));
         // CORS se lee al construir la aplicación (antes que ConfigureAppConfiguration), por eso se fija como ajuste del host.
         builder.UseSetting("Cors:OrigenesPermitidos:0", "http://localhost:8080");
         // Máxima precedencia: nada de user-secrets ni variables de entorno del desarrollador (podrían apuntar a un servidor real) debe filtrarse a las pruebas.
@@ -43,7 +47,8 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             ["Bootstrap:AdministradorPlataforma:Contrasena"] = ContrasenaPlataforma,
             ["Seguridad:LimiteLoginPorMinuto"] = "10000",
             ["Seguridad:LimiteGlobalPorMinuto"] = "1000000",
-            ["Retencion:Habilitada"] = "false"
+            ["Retencion:Habilitada"] = "false",
+            ["Correo:UrlBaseApp"] = "http://localhost:8080"
         }));
         builder.UseSetting("ConnectionStrings:Conn", _cadenaConexion);
         builder.UseSetting("Base:MigrarAlIniciar", "true");
@@ -52,6 +57,7 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
         // Las pruebas hacen muchos inicios de sesión desde la misma IP.
         builder.UseSetting("Seguridad:LimiteLoginPorMinuto", "10000");
         builder.UseSetting("Seguridad:LimiteGlobalPorMinuto", "1000000");
+        builder.UseSetting("Correo:UrlBaseApp", "http://localhost:8080"); // se lee al registrar los servicios, antes que ConfigureAppConfiguration
     }
 
     /// <summary>Sesión completa (con MFA activado) del administrador de plataforma, creada una sola vez.</summary>

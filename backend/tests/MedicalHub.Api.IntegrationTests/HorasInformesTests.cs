@@ -220,11 +220,11 @@ public class HorasInformesTests(FabricaApi fabrica)
     public async Task El_dashboard_cuenta_los_pendientes_reales_de_la_sociedad()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync("2026-11-02", "2026-11-08");
+        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
-        await e.AsignarOkAsync(await e.NecesidadAsync("2026-11-03", e.Manana), prof);
-        await cliente.PostAsJsonAsync("/api/mis-ausencias", new { tipo = "Vacaciones", desde = "2026-11-03", hasta = "2026-11-03" });
-        await cliente.PostAsJsonAsync("/api/mi-disponibilidad", new { tipo = "Bloqueo", desde = "2026-11-09", hasta = "2026-11-10" });
+        await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2026-11-03"), e.Manana), prof);
+        await cliente.PostAsJsonAsync("/api/mis-ausencias", new { tipo = "Vacaciones", desde = Fechas.S("2026-11-03"), hasta = Fechas.S("2026-11-03") });
+        await cliente.PostAsJsonAsync("/api/mi-disponibilidad", new { tipo = "Bloqueo", desde = Fechas.S("2026-11-09"), hasta = Fechas.S("2026-11-10") });
 
         var pendientes = (await e.C.GetFromJsonAsync<JsonElement>("/api/dashboard", AyudaSesion.Json)).GetProperty("gestion").GetProperty("pendientes");
         Assert.Equal(1, pendientes.GetProperty("ausenciasSolicitadas").GetInt32());

@@ -32,6 +32,13 @@ services:
       Bootstrap__AdministradorPlataforma__Email: ${BOOTSTRAP_EMAIL:-}
       Bootstrap__AdministradorPlataforma__Nombre: ${BOOTSTRAP_NOMBRE:-}
       Bootstrap__AdministradorPlataforma__Contrasena: ${BOOTSTRAP_PASSWORD:-}
+      # Correo saliente (recuperación de contraseña). Sin SMTP_HOST no se envía ningún correo.
+      Correo__Host: ${SMTP_HOST:-}
+      Correo__Puerto: ${SMTP_PORT:-587}
+      Correo__Usuario: ${SMTP_USER:-}
+      Correo__Contrasena: ${SMTP_PASSWORD:-}
+      Correo__Remitente: ${SMTP_FROM:-no-responder@medicalhub.local}
+      Correo__UrlBaseApp: ${PUBLIC_URL}
     volumes:
       - dpkeys:/keys
     restart: unless-stopped

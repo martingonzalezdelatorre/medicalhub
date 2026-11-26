@@ -17,6 +17,8 @@ public class CoberturaAutorizacionTests(FabricaApi fabrica)
     [
         "POST api/autenticacion/login",
         "POST api/autenticacion/refrescar",
+        "POST api/autenticacion/olvide-contrasena",
+        "POST api/autenticacion/restablecer-contrasena",
         "GET api/sistema/info",
         "ANY health/live",
         "ANY health/ready"

@@ -67,6 +67,26 @@ public sealed class AutenticacionController(AutenticacionServicio servicio, Opci
         return NoContent();
     }
 
+    /// <summary>Pide un correo con el enlace para restablecer la contraseña. Responde 204 siempre, exista o no la cuenta.</summary>
+    [HttpPost("olvide-contrasena")]
+    [AllowAnonymous]
+    [EnableRateLimiting(Politicas.LimiteLogin)]
+    public async Task<IActionResult> OlvideContrasena(SolicitudOlvidoContrasena solicitud, CancellationToken ct)
+    {
+        await servicio.SolicitarRestablecimientoAsync(solicitud, ct);
+        return NoContent();
+    }
+
+    /// <summary>Fija la contraseña nueva con el token recibido por correo (400 si no es válido o ha caducado).</summary>
+    [HttpPost("restablecer-contrasena")]
+    [AllowAnonymous]
+    [EnableRateLimiting(Politicas.LimiteLogin)]
+    public async Task<IActionResult> RestablecerContrasena(SolicitudRestablecerContrasena solicitud, CancellationToken ct)
+    {
+        await servicio.RestablecerContrasenaAsync(solicitud, ct);
+        return NoContent();
+    }
+
     [HttpGet("perfil")]
     [Authorize(Politicas.SesionIncluidaMfaPendiente)]
     public async Task<ActionResult<PerfilUsuario>> Perfil(CancellationToken ct)

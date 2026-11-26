@@ -241,7 +241,10 @@ void main() {
 
     testWidgets('el formulario móvil no desborda', (t) async {
       await montarApp(t, _servidor(), tamano: const Size(375, 812));
-      await t.tap(find.byTooltip('Profesionales').last);
+      // En móvil la barra inferior solo muestra las primeras entradas; el resto está en el cajón («Más»).
+      await t.tap(find.text('Más'));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(Drawer), matching: find.text('Profesionales')));
       await t.pumpAndSettle();
       await t.tap(find.text('Nuevo profesional'));
       await t.pumpAndSettle();

@@ -19,6 +19,7 @@ public interface IAppDbContext
     DbSet<Organizacion> Organizaciones { get; }
     DbSet<Usuario> Usuarios { get; }
     DbSet<TokenRefresco> TokensRefresco { get; }
+    DbSet<TokenRestablecimiento> TokensRestablecimiento { get; }
     DbSet<EventoSeguridad> EventosSeguridad { get; }
     DbSet<RegistroAuditoria> RegistrosAuditoria { get; }
     DbSet<Especialidad> Especialidades { get; }
@@ -105,9 +106,37 @@ public interface IProtectorSecretos
     string Desproteger(string protegido);
 }
 
+/// <summary>Envío de correo transaccional (recuperación de contraseña). Lo implementa Infrastructure: SMTP o, sin configurar, registro en log.</summary>
+public interface IEnviadorCorreo
+{
+    Task EnviarAsync(string destinatario, string asunto, string cuerpo, CancellationToken ct = default);
+}
+
+public sealed class OpcionesCorreo
+{
+    public const string Seccion = "Correo";
+
+    /// <summary>Servidor SMTP. Vacío = no hay correo configurado: los mensajes solo se escriben en el log (y el cuerpo, solo en Desarrollo).</summary>
+    public string? Host { get; set; }
+    public int Puerto { get; set; } = 587;
+    public bool UsarSsl { get; set; } = true;
+    public string? Usuario { get; set; }
+    /// <summary>Por variable de entorno o user-secrets (Correo__Contrasena), nunca en el repositorio.</summary>
+    public string? Contrasena { get; set; }
+    public string Remitente { get; set; } = "no-responder@medicalhub.local";
+    public string NombreRemitente { get; set; } = "MedicalHub";
+    /// <summary>Dirección pública de la aplicación web (p. ej. https://app.midominio.es). Si falta, el correo lleva solo el código.</summary>
+    public string? UrlBaseApp { get; set; }
+}
+
 public sealed class OpcionesSeguridad
 {
     public const string Seccion = "Seguridad";
+
+    /// <summary>Validez del enlace de recuperación de contraseña.</summary>
+    public int MinutosTokenRestablecimiento { get; set; } = 60;
+    /// <summary>Máximo de correos de recuperación por cuenta y hora (evita usar la API para acosar a un usuario con correos).</summary>
+    public int MaxRestablecimientosPorHora { get; set; } = 3;
 
     public int MaxIntentosFallidos { get; set; } = 5;
     public int MinutosBloqueo { get; set; } = 15;

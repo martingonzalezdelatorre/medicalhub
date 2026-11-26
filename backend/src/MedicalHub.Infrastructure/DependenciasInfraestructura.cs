@@ -1,4 +1,5 @@
 using MedicalHub.Application.Comun;
+using MedicalHub.Infrastructure.Correo;
 using MedicalHub.Infrastructure.Persistencia;
 using MedicalHub.Infrastructure.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,14 @@ public static class DependenciasInfraestructura
         servicios.AddSingleton<IEmisorTokens, EmisorTokens>();
         servicios.AddSingleton<IServicioTotp, ServicioTotp>();
         servicios.AddSingleton<IProtectorSecretos, ProtectorSecretos>();
+
+        var correo = new OpcionesCorreo();
+        configuracion.GetSection(OpcionesCorreo.Seccion).Bind(correo);
+        servicios.AddSingleton(correo);
+        if (string.IsNullOrWhiteSpace(correo.Host))
+            servicios.AddSingleton<IEnviadorCorreo>(sp => new EnviadorCorreoRegistro(esDesarrollo,
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<EnviadorCorreoRegistro>>()));
+        else servicios.AddSingleton<IEnviadorCorreo, EnviadorCorreoSmtp>();
 
         // Consultas divididas: las entidades con colecciones propias (Servicio, Profesional…) se cargan con una consulta por colección en lugar de
         // un LEFT JOIN con ORDER BY. Así SQL Server no reserva memoria para ordenar filas con columnas nvarchar(max) (en máquinas justas de memoria,

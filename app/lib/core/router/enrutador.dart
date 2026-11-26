@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/autenticacion/presentation/pagina_login.dart';
 import '../../features/autenticacion/presentation/pagina_mfa.dart';
+import '../../features/autenticacion/presentation/pagina_olvide_contrasena.dart';
+import '../../features/autenticacion/presentation/pagina_restablecer_contrasena.dart';
 import '../../features/inicio/presentation/pagina_inicio.dart';
 import '../../features/organizaciones/presentation/pagina_organizaciones.dart';
 import '../../features/usuarios/presentation/pagina_usuarios.dart';
@@ -34,11 +36,13 @@ import '../auth/modelos.dart';
 
 /// Decide la ruta según la sesión. La API repite siempre estas comprobaciones: aquí solo se evita mostrar pantallas inútiles.
 String? redireccionar(EstadoAuth auth, String ubicacion) {
-  if (auth.iniciando) return ubicacion == '/cargando' ? null : '/cargando';
-  if (!auth.autenticado) return ubicacion == '/login' ? null : '/login';
+  // Recuperar la contraseña no necesita sesión: se atiende también mientras se restaura la sesión (no se pierde el enlace del correo).
+  final publica = const ['/olvide-contrasena', '/restablecer'].contains(ubicacion);
+  if (auth.iniciando) return ubicacion == '/cargando' || publica ? null : '/cargando';
+  if (!auth.autenticado) return ubicacion == '/login' || publica ? null : '/login';
   if (auth.mfaPendiente) return ubicacion == '/mfa' ? null : '/mfa';
 
-  if (const ['/login', '/mfa', '/cargando'].contains(ubicacion)) return '/';
+  if (publica || const ['/login', '/mfa', '/cargando'].contains(ubicacion)) return '/';
   final perfil = auth.perfil!;
   final admin = perfil.tieneRol(Rol.administradorSociedad);
   final lectura = admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.responsableCentro);
@@ -75,6 +79,8 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cargando', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
       GoRoute(path: '/login', builder: (_, _) => const PaginaLogin()),
       GoRoute(path: '/mfa', builder: (_, _) => const PaginaMfa()),
+      GoRoute(path: '/olvide-contrasena', builder: (_, _) => const PaginaOlvideContrasena()),
+      GoRoute(path: '/restablecer', builder: (_, e) => PaginaRestablecerContrasena(token: e.uri.queryParameters['token'])),
       ShellRoute(
         builder: (context, estado, child) => ShellNavegacion(ubicacion: estado.uri.path, child: child),
         routes: [

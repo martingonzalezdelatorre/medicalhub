@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_controlador.dart';
 import '../../../core/errores/fallo_api.dart';
@@ -187,6 +188,8 @@ class _EstadoPaginaLogin extends ConsumerState<PaginaLogin> {
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => context.go('/olvide-contrasena'), child: Text(t.olvideContrasena)),
             ],
           ),
         ),

@@ -834,6 +834,44 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("TokensRefresco", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Identidad.TokenRestablecimiento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("Expira")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("HashToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset?>("UsadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("VersionFila")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HashToken")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "FechaCreacion");
+
+                    b.ToTable("TokensRestablecimiento", (string)null);
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Identidad.Usuario", b =>
                 {
                     b.Property<Guid>("Id")

@@ -47,7 +47,20 @@ internal sealed class TokenRefrescoConfiguracion : IEntityTypeConfiguration<Toke
     }
 }
 
-internal sealed class EventoSeguridadConfiguracion : IEntityTypeConfiguration<EventoSeguridad>
+internal sealed class TokenRestablecimientoConfiguracion : IEntityTypeConfiguration<TokenRestablecimiento>
+{
+    public void Configure(EntityTypeBuilder<TokenRestablecimiento> b)
+    {
+        b.ToTable("TokensRestablecimiento");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.HashToken).HasMaxLength(64).IsRequired();
+        b.HasIndex(x => x.HashToken).IsUnique();
+        b.HasIndex(x => new { x.UsuarioId, x.FechaCreacion });
+    }
+}
+
+internal sealed class EventoSeguridadConfiguracion: IEntityTypeConfiguration<EventoSeguridad>
 {
     public void Configure(EntityTypeBuilder<EventoSeguridad> b)
     {

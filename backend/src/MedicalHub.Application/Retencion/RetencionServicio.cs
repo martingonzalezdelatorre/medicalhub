@@ -61,6 +61,7 @@ public sealed class RetencionServicio(IAppDbContext db, TimeProvider reloj)
         {
             var corte = ahora.AddDays(-o.TokensRefrescoDias);
             tokens = await db.TokensRefresco.Where(t => t.Expira < corte).ExecuteDeleteAsync(ct);
+            tokens += await db.TokensRestablecimiento.Where(t => t.Expira < corte).ExecuteDeleteAsync(ct);
         }
         if (o.AuditoriaDias > 0)
         {

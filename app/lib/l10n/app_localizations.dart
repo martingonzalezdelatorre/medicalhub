@@ -172,6 +172,96 @@ abstract class AppLocalizations {
   /// **'Introduzca el código de su aplicación autenticadora.'**
   String get mfaRequeridoAviso;
 
+  /// No description provided for @olvideContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Ha olvidado su contraseña?'**
+  String get olvideContrasena;
+
+  /// No description provided for @olvideTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Recuperar contraseña'**
+  String get olvideTitulo;
+
+  /// No description provided for @olvideInstrucciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduzca su correo electrónico y le enviaremos un enlace para elegir una contraseña nueva.'**
+  String get olvideInstrucciones;
+
+  /// No description provided for @botonEnviarEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar enlace'**
+  String get botonEnviarEnlace;
+
+  /// No description provided for @olvideEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Si existe una cuenta con ese correo, recibirá en unos minutos un mensaje con el enlace para restablecer la contraseña. Revise también la carpeta de correo no deseado.'**
+  String get olvideEnviado;
+
+  /// No description provided for @volverAlLogin.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a iniciar sesión'**
+  String get volverAlLogin;
+
+  /// No description provided for @restablecerTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer contraseña'**
+  String get restablecerTitulo;
+
+  /// No description provided for @restablecerInstrucciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Elija una contraseña nueva para su cuenta (mínimo 12 caracteres).'**
+  String get restablecerInstrucciones;
+
+  /// No description provided for @campoCodigoCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Código del correo'**
+  String get campoCodigoCorreo;
+
+  /// No description provided for @campoContrasenaNueva.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña nueva'**
+  String get campoContrasenaNueva;
+
+  /// No description provided for @campoRepetirContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Repita la contraseña'**
+  String get campoRepetirContrasena;
+
+  /// No description provided for @validaContrasenasIguales.
+  ///
+  /// In es, this message translates to:
+  /// **'Las contraseñas no coinciden'**
+  String get validaContrasenasIguales;
+
+  /// No description provided for @botonRestablecer.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer contraseña'**
+  String get botonRestablecer;
+
+  /// No description provided for @restablecerHecho.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña cambiada. Ya puede iniciar sesión.'**
+  String get restablecerHecho;
+
+  /// No description provided for @restablecerPedirOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'¿El enlace ha caducado? Pida uno nuevo'**
+  String get restablecerPedirOtro;
+
   /// No description provided for @validaObligatorio.
   ///
   /// In es, this message translates to:

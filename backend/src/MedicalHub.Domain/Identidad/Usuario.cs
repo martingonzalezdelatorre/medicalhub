@@ -104,6 +104,17 @@ public sealed class Usuario : Entidad, IPerteneceAOrganizacion, IAuditable
 
     public void CambiarContrasena(string nuevoHash) => HashContrasena = nuevoHash;
 
+    /// <summary>
+    /// Nueva contraseña tras demostrar el control del correo. Levanta el bloqueo por intentos fallidos (quien ha olvidado la contraseña
+    /// suele haberlos agotado) pero NO toca el MFA: recuperar la contraseña no debe saltarse el segundo factor.
+    /// </summary>
+    public void RestablecerContrasena(string nuevoHash)
+    {
+        HashContrasena = nuevoHash;
+        IntentosFallidos = 0;
+        BloqueadoHasta = null;
+    }
+
     public void Desactivar() => Activo = false;
     public void Activar() => Activo = true;
 

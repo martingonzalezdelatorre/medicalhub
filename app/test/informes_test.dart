@@ -161,7 +161,8 @@ void main() {
 
     testWidgets('el informe de cobertura muestra el porcentaje con coma decimal', (t) async {
       await abrir(t, _Servidor());
-      await t.tap(find.text('Cobertura').first);
+      // La pestaña del informe (el menú lateral también tiene una entrada «Cobertura»).
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Cobertura')));
       await t.pumpAndSettle();
       expect(find.text('Quirófano'), findsOneWidget);
       expect(find.text('90,5 %'), findsWidgets);

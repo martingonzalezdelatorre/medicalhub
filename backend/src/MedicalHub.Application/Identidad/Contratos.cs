@@ -7,6 +7,8 @@ public sealed record SolicitudLogin(string Email, string Contrasena, string? Cod
 public sealed record SolicitudRefresco(string? TokenRefresco = null);
 public sealed record SolicitudCambioContrasena(string ContrasenaActual, string ContrasenaNueva);
 public sealed record SolicitudActivarMfa(string Codigo);
+public sealed record SolicitudOlvidoContrasena(string Email);
+public sealed record SolicitudRestablecerContrasena(string Token, string ContrasenaNueva);
 
 public sealed record PerfilUsuario(
     Guid Id, Guid? OrganizacionId, string? Organizacion, string Email, string NombreCompleto,

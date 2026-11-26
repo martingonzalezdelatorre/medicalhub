@@ -3,6 +3,7 @@ using MedicalHub.Domain.Comun;
 using MedicalHub.Domain.Identidad;
 using MedicalHub.Domain.Seguridad;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace MedicalHub.Application.Identidad;
 
@@ -14,7 +15,10 @@ public sealed class AutenticacionServicio(
     IProtectorSecretos protector,
     IContextoActual contexto,
     TimeProvider reloj,
-    OpcionesSeguridad opciones)
+    OpcionesSeguridad opciones,
+    IEnviadorCorreo correo,
+    OpcionesCorreo opcionesCorreo,
+    ILogger<AutenticacionServicio> log)
 {
     private const string MensajeCredenciales = "Credenciales no válidas o cuenta bloqueada temporalmente.";
     private string? _hashFicticio;
@@ -168,6 +172,118 @@ public sealed class AutenticacionServicio(
         await RevocarTodosAsync(usuario.Id, ct);
         Registrar(TipoEventoSeguridad.ContrasenaCambiada, usuario, usuario.Email);
         await db.SaveChangesAsync(ct);
+    }
+
+    // ───────────── Contraseña olvidada ─────────────
+
+    /// <summary>
+    /// Envía por correo un enlace de un solo uso para elegir una contraseña nueva. La respuesta es siempre la misma exista o no la cuenta
+    /// (y esté o no activa o limitada), para que no sirva para averiguar qué correos están registrados. El motivo real queda en los eventos de seguridad.
+    /// </summary>
+    public async Task SolicitarRestablecimientoAsync(SolicitudOlvidoContrasena s, CancellationToken ct)
+    {
+        var ahora = reloj.GetUtcNow();
+        string email;
+        try { email = Usuario.NormalizarEmail(s.Email); }
+        catch (ExcepcionDominio) { return; }
+
+        // Sin sesión ni organización todavía: se ignoran los filtros, como en el inicio de sesión.
+        var usuario = await db.Usuarios.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (usuario is null)
+        {
+            Registrar(TipoEventoSeguridad.RestablecimientoSolicitado, null, email, "Cuenta inexistente");
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var org = await OrganizacionDeAsync(usuario, ct);
+        if (!usuario.Activo || (usuario.OrganizacionId is not null && org is not { Activa: true }))
+        {
+            Registrar(TipoEventoSeguridad.RestablecimientoSolicitado, usuario, email, "Cuenta o sociedad inactiva");
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var desde = ahora.AddHours(-1);
+        if (await db.TokensRestablecimiento.CountAsync(t => t.UsuarioId == usuario.Id && t.FechaCreacion > desde, ct) >= opciones.MaxRestablecimientosPorHora)
+        {
+            Registrar(TipoEventoSeguridad.RestablecimientoSolicitado, usuario, email, "Límite por hora alcanzado");
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        // Solo vale el último enlace pedido: los anteriores se invalidan (UsadoEn los deja inservibles).
+        foreach (var anterior in await db.TokensRestablecimiento.Where(t => t.UsuarioId == usuario.Id && t.UsadoEn == null).ToListAsync(ct))
+            anterior.Usar(ahora);
+
+        var (token, hash) = emisor.GenerarTokenRefresco(); // mismo formato: 256 bits aleatorios; en base de datos solo el hash
+        db.TokensRestablecimiento.Add(new TokenRestablecimiento(usuario.Id, hash, ahora, TimeSpan.FromMinutes(opciones.MinutosTokenRestablecimiento)));
+        Registrar(TipoEventoSeguridad.RestablecimientoSolicitado, usuario, email);
+        await db.SaveChangesAsync(ct);
+
+        await EnviarSinFallarAsync(usuario, "Restablecer su contraseña de MedicalHub", CuerpoRestablecimiento(usuario, token), ct);
+    }
+
+    /// <summary>Fija una contraseña nueva con el token recibido por correo. Cierra todas las sesiones y levanta el bloqueo; el MFA se mantiene.</summary>
+    public async Task RestablecerContrasenaAsync(SolicitudRestablecerContrasena s, CancellationToken ct)
+    {
+        var ahora = reloj.GetUtcNow();
+        ExcepcionValidacion Invalido() => new(new Dictionary<string, string[]>
+        {
+            [nameof(s.Token)] = ["El enlace no es válido o ha caducado. Solicite uno nuevo."]
+        });
+
+        if (string.IsNullOrWhiteSpace(s.Token)) throw Invalido();
+        var hash = emisor.HashearTokenRefresco(s.Token.Trim());
+        var token = await db.TokensRestablecimiento.FirstOrDefaultAsync(t => t.HashToken == hash, ct);
+        if (token is null || !token.EsValido(ahora)) throw Invalido();
+
+        var usuario = await db.Usuarios.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == token.UsuarioId, ct);
+        var org = usuario is null ? null : await OrganizacionDeAsync(usuario, ct);
+        if (usuario is null || !usuario.Activo || (usuario.OrganizacionId is not null && org is not { Activa: true })) throw Invalido();
+
+        // Primero el token y después la contraseña: una contraseña rechazada por la política no gasta el enlace.
+        var v = new Validador();
+        PoliticaContrasena.Validar(v, nameof(s.ContrasenaNueva), s.ContrasenaNueva, usuario.Email, opciones.LongitudMinimaContrasena);
+        v.LanzarSiHayErrores();
+
+        usuario.RestablecerContrasena(hasher.Hash(s.ContrasenaNueva));
+        token.Usar(ahora); // la concurrencia optimista (rowversion) impide gastar el mismo enlace dos veces a la vez
+        foreach (var otro in await db.TokensRestablecimiento.Where(t => t.UsuarioId == usuario.Id && t.UsadoEn == null).ToListAsync(ct))
+            otro.Usar(ahora);
+        await RevocarTodosAsync(usuario.Id, ct);
+        Registrar(TipoEventoSeguridad.ContrasenaRestablecida, usuario, usuario.Email);
+        await db.SaveChangesAsync(ct);
+
+        await EnviarSinFallarAsync(usuario, "Su contraseña de MedicalHub ha cambiado",
+            "Hola " + usuario.NombreCompleto + ",\n\nLa contraseña de su cuenta de MedicalHub se acaba de restablecer y se han cerrado todas sus sesiones.\n\n" +
+            "Si no ha sido usted, póngase en contacto con el administrador de su sociedad de inmediato.", ct);
+    }
+
+    private string CuerpoRestablecimiento(Usuario usuario, string token)
+    {
+        var enlace = string.IsNullOrWhiteSpace(opcionesCorreo.UrlBaseApp)
+            ? null
+            // La aplicación web usa rutas con # (el token en el fragmento no se envía al servidor ni queda en sus registros).
+            : $"{opcionesCorreo.UrlBaseApp.TrimEnd('/')}/#/restablecer?token={Uri.EscapeDataString(token)}";
+        var sb = new System.Text.StringBuilder();
+        sb.Append("Hola ").Append(usuario.NombreCompleto).Append(",\n\n")
+          .Append("Hemos recibido una solicitud para restablecer la contraseña de su cuenta de MedicalHub.\n\n");
+        if (enlace is not null) sb.Append("Abra este enlace para elegir una contraseña nueva:\n").Append(enlace).Append("\n\n");
+        sb.Append("También puede pegar este código en la pantalla «Restablecer contraseña» de la aplicación:\n").Append(token).Append("\n\n")
+          .Append("Es válido durante ").Append(opciones.MinutosTokenRestablecimiento).Append(" minutos y solo puede usarse una vez.\n\n")
+          .Append("Si no ha pedido este cambio, ignore este mensaje: su contraseña actual sigue siendo válida.");
+        return sb.ToString();
+    }
+
+    /// <summary>Un fallo del servidor de correo no debe cambiar la respuesta al cliente (revelaría que la cuenta existe): se registra y se sigue.</summary>
+    private async Task EnviarSinFallarAsync(Usuario usuario, string asunto, string cuerpo, CancellationToken ct)
+    {
+        try { await correo.EnviarAsync(usuario.Email, asunto, cuerpo, ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogError(ex, "No se pudo enviar el correo «{Asunto}» a la cuenta {UsuarioId}", asunto, usuario.Id);
+        }
     }
 
     // ───────────── MFA ─────────────

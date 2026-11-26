@@ -14,7 +14,9 @@ public enum TipoEventoSeguridad
     CierreSesion = 8,
     ContrasenaCambiada = 9,
     AccesoDenegado = 10,
-    ExportacionDatos = 11
+    ExportacionDatos = 11,
+    RestablecimientoSolicitado = 12,
+    ContrasenaRestablecida = 13
 }
 
 /// <summary>Evento de seguridad (autenticación y accesos). No lleva datos personales más allá del correo intentado.</summary>

@@ -17,8 +17,8 @@ public class EscenarioPilotoTests(FabricaApi fabrica)
     public async Task Recorrido_completo_del_escenario_piloto()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        var dia = "2026-11-03";
-        var cuadrante = await e.CuadranteAsync("2026-11-02", "2026-11-08");
+        var dia = Fechas.S("2026-11-03");
+        var cuadrante = await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (titular, clienteTitular, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         var (sustituto, clienteSustituto, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Luis");
         var otroSinCompetencia = await e.ProfesionalAsync(conCompetencia: false);
@@ -67,9 +67,9 @@ public class EscenarioPilotoTests(FabricaApi fabrica)
         Assert.Equal("Aprobada", (await clienteSustituto.GetFromJsonAsync<List<JsonElement>>("/api/mis-ofertas", AyudaSesion.Json))!.Single().GetProperty("estado").GetString());
 
         // 7. Informes desde el servidor y aislamiento entre sociedades
-        var cobertura = await e.C.GetFromJsonAsync<JsonElement>("/api/informes/cobertura?desde=2026-11-02&hasta=2026-11-08", AyudaSesion.Json);
+        var cobertura = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/cobertura?desde={Fechas.S("2026-11-02")}&hasta={Fechas.S("2026-11-08")}", AyudaSesion.Json);
         Assert.Equal(1, cobertura.GetProperty("total").GetProperty("cubiertas").GetInt32());
-        var horas = await e.C.GetFromJsonAsync<JsonElement>("/api/informes/horas?desde=2026-11-02&hasta=2026-11-08", AyudaSesion.Json);
+        var horas = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?desde={Fechas.S("2026-11-02")}&hasta={Fechas.S("2026-11-08")}", AyudaSesion.Json);
         Assert.Equal(sustituto, Assert.Single(horas.GetProperty("filas").EnumerateArray()).GetProperty("profesionalId").GetGuid());
 
         var otra = await Escenario.CrearAsync(fabrica);

@@ -7,7 +7,7 @@ namespace MedicalHub.Api.IntegrationTests;
 [Collection(ColeccionApi.Nombre)]
 public class OfertasTests(FabricaApi fabrica)
 {
-    private const string Dia = "2026-11-03";
+    private static readonly string Dia = Fechas.S("2026-11-03");
 
     private sealed record Caso(Escenario E, Guid Ausente, HttpClient ClienteAusente, Guid Vacante, Guid Necesidad);
 
@@ -15,7 +15,7 @@ public class OfertasTests(FabricaApi fabrica)
     private async Task<Caso> CasoAsync()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync("2026-11-02", "2026-11-08");
+        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (ausente, cliente, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         var necesidad = await e.NecesidadAsync(Dia, e.Manana);
         await e.AsignarOkAsync(necesidad, ausente);

@@ -26,6 +26,7 @@ public sealed class MedicalHubDbContext(
     public DbSet<Organizacion> Organizaciones => Set<Organizacion>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<TokenRefresco> TokensRefresco => Set<TokenRefresco>();
+    public DbSet<TokenRestablecimiento> TokensRestablecimiento => Set<TokenRestablecimiento>();
     public DbSet<EventoSeguridad> EventosSeguridad => Set<EventoSeguridad>();
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
     public DbSet<Especialidad> Especialidades => Set<Especialidad>();

@@ -92,6 +92,9 @@ Future<void> _ir(WidgetTester t, String seccion) async {
   await t.pumpAndSettle();
 }
 
+/// Segmento del selector de vista (Día / Semana / Mes / Agenda), que es un SegmentedButton.
+Finder _botonVista(String vista) => find.descendant(of: find.byWidgetPredicate((w) => w is SegmentedButton), matching: find.text(vista));
+
 void main() {
   group('Calendario', () {
     testWidgets('la vista semanal muestra turnos con cobertura, y el nocturno indica que termina al día siguiente', (t) async {
@@ -110,12 +113,12 @@ void main() {
       await _ir(t, 'Planificación');
 
       for (final vista in ['Día', 'Mes', 'Agenda', 'Semana']) {
-        await t.tap(find.widgetWithText(ChoiceChip, vista));
+        await t.tap(_botonVista(vista));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: vista);
       }
       // Mes: la celda de hoy resume los turnos y las plazas sin cubrir en su etiqueta de accesibilidad
-      await t.tap(find.widgetWithText(ChoiceChip, 'Mes'));
+      await t.tap(_botonVista('Mes'));
       await t.pumpAndSettle();
       expect(find.bySemanticsLabel(RegExp('2 turnos, 2 sin cubrir')), findsOneWidget);
     });
@@ -130,7 +133,7 @@ void main() {
       expect(t.takeException(), isNull);
 
       // La cuadrícula semanal se degrada a lista vertical
-      await t.tap(find.widgetWithText(ChoiceChip, 'Semana'));
+      await t.tap(_botonVista('Semana'));
       await t.pumpAndSettle();
       expect(find.textContaining('08:00–15:00'), findsOneWidget);
       expect(t.takeException(), isNull);
