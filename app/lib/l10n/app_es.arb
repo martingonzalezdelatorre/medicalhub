@@ -92,8 +92,8 @@
   "campoMfaObligatorio": "Exigir verificación en dos pasos a administradores y coordinadores",
   "datosAdministrador": "Administrador inicial",
   "rolAdministradorPlataforma": "Administrador de plataforma",
-  "rolAdministradorSociedad": "Administrador de sociedad",
-  "rolCoordinadorMedico": "Coordinador médico",
+  "rolAdministradorSociedad": "Administrador general",
+  "rolCoordinadorMedico": "Responsable de planificación",
   "rolProfesionalSanitario": "Profesional sanitario",
   "rolResponsableCentro": "Responsable de centro",
   "rolRecursosHumanos": "RRHH y Administración",
@@ -298,7 +298,7 @@
     }
   },
   "cobCualquierCategoria": "Cualquier categoría",
-  "dispAprobadaSinTurnos":"Disponibilidad aprobada. Se asignará sola cuando existan los turnos de esos días.",
+  "dispAprobadaSinTurnos": "Disponibilidad aprobada. Se asignará sola cuando existan los turnos de esos días.",
   "cuadranteSinTurnos": "Cuadrante creado sin turnos: defina los requisitos de cobertura del servicio (médicos, enfermería…) para poder generarlos.",
   "cuadranteCreadoResumen": "Cuadrante creado: {turnos} turnos, {cubiertas} plazas ya cubiertas con la disponibilidad aprobada",
   "@cuadranteCreadoResumen": {
@@ -311,12 +311,12 @@
       }
     }
   },
-  "dashSemaforoTitulo":"Cobertura por turno",
+  "dashSemaforoTitulo": "Cobertura por turno",
   "dashSemaforoVerde": "En su tope",
   "dashSemaforoAmarillo": "Faltan profesionales",
   "dashSemaforoRojo": "Pasados del tope",
   "dashSemaforoAtencion": "Turnos que requieren atención",
-  "cuadranteNoEditable":"El cuadrante no está en borrador: reábralo para modificarlo.",
+  "cuadranteNoEditable": "El cuadrante no está en borrador: reábralo para modificarlo.",
   "asignarProfesional": "{n, plural, =1{Asignar profesional (1 plaza libre)} other{Asignar profesional ({n} plazas libres)}}",
   "@asignarProfesional": {
     "placeholders": {
@@ -712,71 +712,215 @@
       }
     }
   },
-  "menuFichaje": "Fichaje",
-  "fichajeSinTurno": "No tiene ningún turno asignado en este momento sobre el que fichar.",
-  "fichajeTurnoActual": "Turno: {turno}",
-  "fichajeCentro": "Centro: {centro}",
-  "fichajeEstadoEnCurso": "Jornada en curso",
-  "fichajeEstadoEnPausa": "En pausa",
-  "fichajeEstadoCerrado": "Jornada cerrada",
-  "fichajeDesde": "Desde las {hora}",
-  "fichajeTrabajado": "Trabajado: {tiempo}",
-  "fichajePausas": "Pausas: {tiempo}",
-  "fichajeEntrada": "Fichar entrada",
-  "fichajeEntradaExtra": "Fichar turno extra",
-  "fichajeSinTurnoExtra": "Si se queda trabajando fuera de su turno, fiche como turno extra: quedará pendiente de aprobación y, al salir, se computará según su duración.",
   "rolResponsableHospital": "Responsable de hospital",
   "menuTurnosExtra": "Turnos extra",
-  "fichajePausa": "Pausa",
-  "fichajeReanudar": "Reanudar",
-  "fichajeSalida": "Fichar salida",
-  "fichajeRegistrado": "Fichaje registrado",
-  "fichajeFueraDeZona": "Se ha registrado fuera de la zona del centro. La coordinación podrá revisarlo.",
-  "fichajeSinUbicacion": "Registrado sin ubicación.",
-  "fichajeUbicacionNoDisponible": "No se ha podido obtener su ubicación (permiso denegado, GPS desactivado o sin señal). ¿Desea fichar sin ubicación?",
-  "fichajeFicharSinUbicacion": "Fichar sin ubicación",
-  "fichajeUbicacionAviso": "Al fichar se registra su ubicación solo en la entrada y la salida, para comprobar que está en el centro.",
-  "fichajeHistorial": "Mis fichajes recientes",
-  "fichajeSinHistorial": "Aún no hay fichajes en los últimos 7 días.",
-  "fichajeFueraDeZonaEtiqueta": "Fuera de zona",
-  "fichajeUbicacionEntrada": "Entrada: {coordenadas}",
-  "@fichajeUbicacionEntrada": {"placeholders": {"coordenadas": {"type": "String"}}},
-  "fichajeUbicacionSalida": "Salida: {coordenadas}",
-  "@fichajeUbicacionSalida": {"placeholders": {"coordenadas": {"type": "String"}}},
-  "fichajeCoordenadasCopiadas": "Coordenadas copiadas",
-  "@fichajeTurnoActual": {
+  "rolSoloLectura": "Solo lectura",
+  "campoSituacion": "Situación",
+  "situacionActivo": "Activo",
+  "situacionBaja": "De baja",
+  "situacionExcedencia": "Excedencia",
+  "campoFechaIncorporacion": "Fecha de incorporación",
+  "botonElegirFecha": "Elegir fecha",
+  "campoTipoContrato": "Tipo de contrato o vínculo",
+  "campoJornadaSemanal": "Jornada contratada (h/semana)",
+  "campoHorasObjetivoMes": "Horas objetivo al mes",
+  "campoPreferencias": "Disponibilidad habitual y preferencias",
+  "campoObservaciones": "Observaciones administrativas",
+  "campoNaturalezaTurno": "Tipo de turno",
+  "naturalezaOrdinario": "Ordinario",
+  "naturalezaExtraordinario": "Extraordinario",
+  "naturalezaGuardiaPresencia": "Guardia de presencia",
+  "naturalezaGuardiaLocalizada": "Guardia localizada",
+  "campoDescansoMinutos": "Descanso o pausa (minutos)",
+  "campoColorTurno": "Color en el calendario",
+  "menuAuditoria": "Registro de actividad",
+  "auditoriaAyuda": "Quién cambió cada turno, ausencia, regla o tarifa, y cuándo.",
+  "verLecturas": "Lecturas del cuadrante",
+  "lecturaConfirmada": "Ha confirmado la lectura",
+  "lecturaPendiente": "Pendiente de leer",
+  "confirmarLectura": "He leído mi cuadrante",
+  "lecturaRegistrada": "Lectura confirmada. Gracias.",
+  "cuadrantesSinLeer": "Tiene cuadrantes publicados sin confirmar",
+  "quienTrabajaHoy": "¿Quién trabaja hoy?",
+  "nadieHoy": "Hoy no tiene turnos.",
+  "sinCompaneros": "Sin más compañeros en este turno",
+  "accesoMiCalendario": "Mi calendario",
+  "accesoCambiarTurno": "Cambiar turno",
+  "accesoMisHoras": "Mis horas",
+  "descargarMiCalendario": "Añadir a mi calendario",
+  "calendarioDescargado": "Calendario descargado. Ábralo para añadir sus turnos.",
+  "miTelefono": "Mi teléfono",
+  "guardado": "Guardado",
+  "lecturasResumen": "{leidos} de {total} han confirmado la lectura",
+  "@lecturasResumen": {
+    "placeholders": {
+      "leidos": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "descargaNoDisponible": "La descarga directa no está disponible en este dispositivo; use la versión web.",
+  "campoDiasVacaciones": "Días de vacaciones al año",
+  "saldoVacaciones": "Vacaciones: quedan {restantes} de {anual} días",
+  "@saldoVacaciones": {
+    "placeholders": {
+      "restantes": {
+        "type": "int"
+      },
+      "anual": {
+        "type": "int"
+      }
+    }
+  },
+  "saldoDetalle": "Aprobados: {aprobadas} · Pendientes de aprobar: {pendientes}",
+  "@saldoDetalle": {
+    "placeholders": {
+      "aprobadas": {
+        "type": "int"
+      },
+      "pendientes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelProfesionales": "Profesionales",
+  "arrastraAyuda": "Arrastre un nombre hasta un turno para asignarlo. Marque varios para asignarlos a la vez.",
+  "turnoCompleto": "Este turno ya tiene todas las plazas cubiertas.",
+  "asignadoA": "{nombre} asignado/a al turno",
+  "@asignadoA": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "movidoA": "{nombre} cambiado/a de turno",
+  "@movidoA": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "deshacer": "Deshacer",
+  "importarPersonal": "Importar personal",
+  "importar": "Importar",
+  "importarAyuda": "Pegue las filas copiadas de Excel (o un CSV) con las columnas: nombre, apellidos, email, teléfono, nº de colegiado y categoría. La categoría debe existir en los catálogos.",
+  "importadosN": "Profesionales creados: {n}",
+  "@importadosN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarErrorFila": "Fila {fila}: {motivo}",
+  "@importarErrorFila": {
+    "placeholders": {
+      "fila": {
+        "type": "int"
+      },
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "asignadosN": "Asignados: {n}",
+  "@asignadosN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noAsignados": "sin plaza o no válidos: {nombres}",
+  "@noAsignados": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "campoDocumento": "DNI / NIE (opcional)",
+  "campoDocumentoAyuda": "Dato personal: solo lo ve el administrador general.",
+  "menuCambiosTurno": "Cambios de turno",
+  "cambiosAyuda": "Pida a un compañero que cubra su turno o proponga un intercambio. El cuadrante solo cambia cuando el compañero acepta y la planificación lo autoriza.",
+  "cambiosPorAutorizar": "Pendientes de autorizar",
+  "cambiosMisSolicitudes": "Mis solicitudes",
+  "sinCambios": "No hay solicitudes.",
+  "cambioPedir": "Pedir un cambio",
+  "cambioEnviar": "Enviar solicitud",
+  "cambioEnviado": "Solicitud enviada al compañero.",
+  "cambioAceptado": "Has aceptado el cambio.",
+  "cambioAprobado": "Cambio de turno aplicado.",
+  "cambioAprobarConExcepcion": "Autorizar el cambio con excepción",
+  "cambioCancelar": "Retirar solicitud",
+  "cambioSinTurnos": "No tiene turnos futuros que cambiar.",
+  "cambioTurnoACeder": "Turno que quiere cambiar",
+  "cambioCompanero": "Compañero",
+  "cambioATroqueDe": "A cambio de",
+  "cambioSoloCeder": "Nada (que lo cubra él/ella)",
+  "cambioEstadoPendienteCompanero": "Espera al compañero",
+  "cambioEstadoPendienteAutorizacion": "Pendiente de autorizar",
+  "cambioEstadoAprobado": "Aplicado",
+  "cambioEstadoAprobadoAuto": "Aplicado (automático)",
+  "cambioEstadoRechazado": "Rechazado",
+  "cambioEstadoDenegado": "No autorizado",
+  "cambioEstadoCancelado": "Retirado",
+  "cambiosAprobacionAuto": "Aprobación automática",
+  "cambiosAprobacionAutoAyuda": "Si el compañero acepta y se cumplen todas las reglas, el cambio se aplica sin esperar a la planificación.",
+  "cambioCede": "Cede: {turno}",
+  "@cambioCede": {
     "placeholders": {
       "turno": {
         "type": "String"
       }
     }
   },
-  "@fichajeCentro": {
+  "cambioRecibe": "Recibe: {turno}",
+  "@cambioRecibe": {
     "placeholders": {
-      "centro": {
+      "turno": {
         "type": "String"
       }
     }
   },
-  "@fichajeDesde": {
+  "cambioMotivo": "Motivo: {texto}",
+  "@cambioMotivo": {
     "placeholders": {
-      "hora": {
+      "texto": {
         "type": "String"
       }
     }
   },
-  "@fichajeTrabajado": {
+  "cambioRespuesta": "Respuesta: {texto}",
+  "@cambioRespuesta": {
     "placeholders": {
-      "tiempo": {
+      "texto": {
         "type": "String"
       }
     }
   },
-  "@fichajePausas": {
-    "placeholders": {
-      "tiempo": {
-        "type": "String"
-      }
-    }
-  }
+  "cambioAceptar": "Aceptar",
+  "menuIncidencias": "Incidencias",
+  "incidenciasAyuda": "Retrasos, faltas, salidas anticipadas y cambios de última hora. La planificación recibe un aviso y las da por resueltas.",
+  "incidenciaRegistrar": "Registrar incidencia",
+  "incidenciaRegistrada": "Incidencia registrada.",
+  "incidenciaResolver": "Resolver",
+  "incidenciaAbierta": "Abierta",
+  "incidenciaResuelta": "Resuelta",
+  "incidenciaTipo": "Tipo",
+  "incidenciaProfesional": "Profesional afectado",
+  "incidenciaSinProfesional": "Sin profesional concreto",
+  "incidenciaDescripcion": "Qué ha ocurrido",
+  "incidenciaSinSalud": "No incluya datos de salud.",
+  "incidenciaRetraso": "Retraso",
+  "incidenciaNoPresentado": "No presentado",
+  "incidenciaSalidaAnticipada": "Salida anticipada",
+  "incidenciaCambioUltimaHora": "Cambio de última hora",
+  "incidenciaOtra": "Otra",
+  "sinIncidenciasDia": "No hay incidencias."
 }

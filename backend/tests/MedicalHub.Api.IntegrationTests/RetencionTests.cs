@@ -41,7 +41,7 @@ public class RetencionTests(FabricaApi fabrica)
         Assert.Equal((notifAntes, eventosAntes), await ContarAsync(db, orgId));
 
         // Con todos los plazos a 0 no se borra nada aunque pase el tiempo
-        var desactivado = new OpcionesRetencion { NotificacionesLeidasDias = 0, NotificacionesDias = 0, EventosSeguridadDias = 0, TokensRefrescoDias = 0, AuditoriaDias = 0, UbicacionesFichajeDias = 0 };
+        var desactivado = new OpcionesRetencion { NotificacionesLeidasDias = 0, NotificacionesDias = 0, EventosSeguridadDias = 0, TokensRefrescoDias = 0, AuditoriaDias = 0 };
         Assert.Equal(0, (await new RetencionServicio(db, new RelojAdelantado(TimeSpan.FromDays(4000))).DepurarAsync(desactivado, CancellationToken.None)).Total);
         Assert.Equal((notifAntes, eventosAntes), await ContarAsync(db, orgId));
 

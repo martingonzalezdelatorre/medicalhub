@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/auth_controlador.dart';
+import '../../../core/auth/modelos.dart';
 import '../../../core/errores/fallo_api.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/validadores/validadores.dart';
@@ -9,27 +11,29 @@ import '../../../shared/widgets/utilidades_ui.dart';
 import '../data/catalogos_repositorio.dart';
 import 'pestana_tarifas.dart';
 
-class PaginaCatalogos extends StatelessWidget {
+/// Catálogos. Las tarifas (dato económico) solo las ve el administrador general.
+class PaginaCatalogos extends ConsumerWidget {
   const PaginaCatalogos({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
+    final admin = ref.watch(authProvider).perfil?.tieneRol(Rol.administradorSociedad) ?? false;
     return DefaultTabController(
-      length: TipoCatalogo.values.length + 1,
+      length: TipoCatalogo.values.length + (admin ? 1 : 0),
       child: Column(children: [
         TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
           Tab(text: t.catEspecialidades),
           Tab(text: t.catCategorias),
           Tab(text: t.catCompetencias),
-          Tab(text: t.catTarifas),
+          if (admin) Tab(text: t.catTarifas),
         ]),
-        const Expanded(
+        Expanded(
           child: TabBarView(children: [
             _ListaCatalogo(TipoCatalogo.especialidades),
             _ListaCatalogo(TipoCatalogo.categorias),
             _ListaCatalogo(TipoCatalogo.competencias),
-            PestanaTarifas(),
+            if (admin) PestanaTarifas(),
           ]),
         ),
       ]),

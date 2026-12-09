@@ -16,9 +16,6 @@ CentroDto _$CentroDtoFromJson(Map<String, dynamic> json) => CentroDto(
   responsablesIds: (json['responsablesIds'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
-  latitud: (json['latitud'] as num?)?.toDouble(),
-  longitud: (json['longitud'] as num?)?.toDouble(),
-  radioMetros: (json['radioMetros'] as num?)?.toInt(),
 );
 
 const _$TipoCentroEnumMap = {
@@ -37,6 +34,12 @@ TipoTurnoDto _$TipoTurnoDtoFromJson(Map<String, dynamic> json) => TipoTurnoDto(
   activo: json['activo'] as bool,
   cruzaMedianoche: json['cruzaMedianoche'] as bool,
   duracionHoras: (json['duracionHoras'] as num).toDouble(),
+  naturaleza: json['naturaleza'] as String? ?? 'Ordinario',
+  color: json['color'] as String?,
+  descansoMinutos: (json['descansoMinutos'] as num?)?.toInt() ?? 0,
+  diasSemana: (json['diasSemana'] as num?)?.toInt() ?? 127,
+  duracionComputableHoras:
+      (json['duracionComputableHoras'] as num?)?.toDouble() ?? 0,
 );
 
 RequisitoDto _$RequisitoDtoFromJson(Map<String, dynamic> json) => RequisitoDto(

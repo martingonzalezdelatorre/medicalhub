@@ -8,7 +8,9 @@ import '../../../core/tema/tema.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/seleccion.dart';
 import '../../../shared/widgets/utilidades_ui.dart';
+import '../../../shared/descarga/descargar_archivo.dart';
 import '../../informes/data/informes_repositorio.dart';
+import '../../portal/data/portal_repositorio.dart';
 
 const _alerta = Color(0xFFE08A00);
 const _correcto = Color(0xFF2E7D32);
@@ -29,7 +31,7 @@ class PaginaInicio extends ConsumerWidget {
         anchoMaximo: 1000,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Cabecera(perfil: perfil),
-          if (perfil.tieneRol(Rol.profesionalSanitario)) const _AccionesRapidas(),
+          if (perfil.tieneRol(Rol.profesionalSanitario)) ...const [_AccionesRapidas(), _AvisoLectura(), _QuienTrabajaHoy(), _MisDatos()],
           if (panel?.gestion != null) _PanelGestion(panel!.gestion!),
           if (panel?.profesional != null) _PanelProfesional(panel!.profesional!),
         ]),
@@ -104,40 +106,158 @@ class _Cabecera extends StatelessWidget {
   }
 }
 
-/// Accesos directos del profesional: declarar disponibilidad y solicitar ausencias sin buscar en el menú.
+/// Pantalla inicial del profesional: cuatro botones grandes.
 class _AccionesRapidas extends StatelessWidget {
   const _AccionesRapidas();
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-
+    final accesos = [
+      (Icons.calendar_month_outlined, t.accesoMiCalendario, const Color(0xFF0B6E8A), '/mi-planificacion'),
+      (Icons.beach_access_outlined, t.solicitarAusencia, const Color(0xFF7C5CE0), '/mi-disponibilidad/ausencia'),
+      (Icons.swap_horiz_outlined, t.accesoCambiarTurno, const Color(0xFFE08A00), '/cambios-turno'),
+      (Icons.schedule_outlined, t.accesoMisHoras, const Color(0xFF2E7D32), '/mis-turnos'),
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: LayoutBuilder(builder: (context, c) {
         final dos = c.maxWidth >= 520;
         final ancho = dos ? (c.maxWidth - 12) / 2 : c.maxWidth;
         return Wrap(spacing: 12, runSpacing: 12, children: [
-          SizedBox(
-            width: ancho,
-            child: _Acceso(
-              icono: Icons.event_available_outlined,
-              titulo: t.declararDisponibilidad,
-              color: const Color(0xFF0B6E8A),
-              onTap: () => context.go('/mi-disponibilidad/nueva'),
-            ),
-          ),
-          SizedBox(
-            width: ancho,
-            child: _Acceso(
-              icono: Icons.beach_access_outlined,
-              titulo: t.solicitarAusencia,
-              color: const Color(0xFF7C5CE0),
-              onTap: () => context.go('/mi-disponibilidad/ausencia'),
-            ),
-          ),
+          for (final a in accesos)
+            SizedBox(width: ancho, child: _Acceso(icono: a.$1, titulo: a.$2, color: a.$3, onTap: () => context.go(a.$4))),
         ]);
       }),
+    );
+  }
+}
+
+/// Aviso de cuadrantes publicados que el profesional aún no ha confirmado haber leído.
+class _AvisoLectura extends ConsumerWidget {
+  const _AvisoLectura();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final ids = ref.watch(cuadrantesSinLeerProvider).value ?? const <String>[];
+    if (ids.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.mark_email_unread_outlined, color: _alerta),
+          title: Text(t.cuadrantesSinLeer),
+          trailing: FilledButton(
+            onPressed: () async {
+              try {
+                for (final id in ids) {
+                  await ref.read(portalRepositorioProvider).confirmarLectura(id);
+                }
+                ref.invalidate(cuadrantesSinLeerProvider);
+                if (context.mounted) mostrarMensaje(context, t.lecturaRegistrada);
+              } catch (e) {
+                if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
+              }
+            },
+            child: Text(t.confirmarLectura),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Quién trabaja hoy» en mis turnos, con el teléfono de cada compañero.
+class _QuienTrabajaHoy extends ConsumerWidget {
+  const _QuienTrabajaHoy();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final turnos = ref.watch(quienTrabajaHoyProvider).value;
+    if (turnos == null) return const SizedBox.shrink();
+    return _Seccion(
+      titulo: t.quienTrabajaHoy,
+      icono: Icons.groups_outlined,
+      child: turnos.isEmpty
+          ? Text(t.nadieHoy)
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final turno in turnos) ...[
+                Text('${turno.tipoTurno} · ${turno.inicio}–${turno.fin}', style: Theme.of(context).textTheme.titleSmall),
+                Text('${turno.centro} · ${turno.servicio}', style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 6),
+                if (turno.companeros.isEmpty) Text(t.sinCompaneros),
+                for (final c in turno.companeros)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(c.nombre),
+                    subtitle: Text([c.categoria, ?c.telefono].where((x) => x.isNotEmpty).join(' · ')),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ]),
+    );
+  }
+}
+
+/// Descargar mis turnos al calendario del teléfono y actualizar mi teléfono.
+class _MisDatos extends ConsumerWidget {
+  const _MisDatos();
+
+  static String _f(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final repo = ref.read(portalRepositorioProvider);
+
+    Future<void> descargar() async {
+      try {
+        final hoy = DateTime.now();
+        final bytes = await repo.calendarioIcs(_f(hoy), _f(hoy.add(const Duration(days: 90))));
+        final ok = await descargarArchivo('mis-turnos.ics', bytes, 'text/calendar');
+        if (context.mounted) mostrarMensaje(context, ok ? t.calendarioDescargado : t.descargaNoDisponible);
+      } catch (e) {
+        if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
+      }
+    }
+
+    Future<void> telefono() async {
+      try {
+        final actual = await repo.miTelefono();
+        if (!context.mounted) return;
+        final c = TextEditingController(text: actual);
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            title: Text(t.miTelefono),
+            content: TextField(controller: c, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: t.campoTelefono)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t.botonCancelar)),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(t.botonGuardar)),
+            ],
+          ),
+        );
+        if (ok == true) {
+          await repo.actualizarContacto(telefono: c.text.trim().isEmpty ? null : c.text.trim());
+          if (context.mounted) mostrarMensaje(context, t.guardado);
+        }
+        c.dispose();
+      } catch (e) {
+        if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Wrap(spacing: 12, runSpacing: 8, children: [
+        OutlinedButton.icon(icon: const Icon(Icons.edit_calendar_outlined), label: Text(t.descargarMiCalendario), onPressed: descargar),
+        OutlinedButton.icon(icon: const Icon(Icons.phone_outlined), label: Text(t.miTelefono), onPressed: telefono),
+      ]),
     );
   }
 }

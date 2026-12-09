@@ -101,8 +101,7 @@ class _EstadoTarjetaExtra extends ConsumerState<_TarjetaExtra> {
           Wrap(spacing: 8, runSpacing: 4, children: [
             Chip(label: Text(t.esMedioTurno ? 'Medio turno' : 'Turno completo')),
             Chip(label: Text('${t.horas.toStringAsFixed(t.horas == t.horas.roundToDouble() ? 0 : 1)} h')),
-            Chip(label: Text(t.origenFichaje ? 'Generado por fichaje' : 'Añadido por el profesional')),
-            Chip(label: Text(t.importe == null ? 'Sin precio por hora' : '${_euros(t.importe!)} (${_euros(t.importePorHora!)}/h)')),
+            if (t.importe != null) Chip(label: Text('${_euros(t.importe!)} (${_euros(t.importePorHora!)}/h)')),
           ]),
           if (t.motivo != null) ...[const SizedBox(height: 8), Text('Motivo: ${t.motivo}')],
           const SizedBox(height: 12),

@@ -34,6 +34,15 @@ class ProfesionalDto {
     required this.competencias,
     required this.serviciosIds,
     required this.activo,
+    this.fechaIncorporacion,
+    this.situacion = 'Activo',
+    this.tipoContrato,
+    this.jornadaHorasSemana,
+    this.horasObjetivoMes,
+    this.preferencias,
+    this.observaciones,
+    this.diasVacacionesAnio = 22,
+    this.documento,
   });
 
   factory ProfesionalDto.fromJson(Map<String, dynamic> json) => _$ProfesionalDtoFromJson(json);
@@ -50,6 +59,21 @@ class ProfesionalDto {
   final List<CompetenciaProfesionalDto> competencias;
   final List<String> serviciosIds;
   final bool activo;
+
+  /// yyyy-MM-dd.
+  final String? fechaIncorporacion;
+
+  /// Activo, DeBaja o Excedencia.
+  final String situacion;
+  final String? tipoContrato;
+  final double? jornadaHorasSemana;
+  final int? horasObjetivoMes;
+  final String? preferencias;
+  final String? observaciones;
+  final int diasVacacionesAnio;
+
+  /// DNI/NIE: solo lo devuelve el servidor al administrador general.
+  final String? documento;
 
   String get nombreCompleto => '$nombre $apellidos';
 }
@@ -70,6 +94,22 @@ class CambioHistorialDto {
 class ProfesionalesRepositorio {
   ProfesionalesRepositorio(this._dio);
   final Dio _dio;
+
+  /// Carga inicial de personal: cada fila es [nombre, apellidos, email, teléfono, colegiado, categoría].
+  /// Devuelve cuántos se crearon y los errores por fila (numeradas desde 1).
+  Future<({int creados, List<(int, String)> errores})> importar(List<List<String>> filas) => protegerApi(() async {
+        String? v(List<String> f, int i) => i < f.length && f[i].trim().isNotEmpty ? f[i].trim() : null;
+        final r = await _dio.post<Map<String, dynamic>>('/api/profesionales/importar', data: {
+          'filas': [
+            for (final f in filas)
+              {'nombre': v(f, 0), 'apellidos': v(f, 1), 'email': v(f, 2), 'telefono': v(f, 3), 'numeroColegiado': v(f, 4), 'categoria': v(f, 5)},
+          ],
+        });
+        return (
+          creados: r.data!['creados'] as int,
+          errores: [for (final e in r.data!['errores'] as List<dynamic>) ((e as Map<String, dynamic>)['fila'] as int, e['motivo'] as String)],
+        );
+      });
 
   Future<List<ProfesionalDto>> listar({bool? activo, String? texto}) => protegerApi(() async {
         final r = await _dio.get<List<dynamic>>('/api/profesionales', queryParameters: {

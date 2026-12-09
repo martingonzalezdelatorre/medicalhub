@@ -11,9 +11,11 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
     public static IQueryable<Centro> Visibles(IAppDbContext db, IContextoActual c)
     {
         var uid = c.UsuarioId;
-        return c.EsAlcanceRestringido()
-            ? db.Centros.Where(x => x.Responsables.Any(r => r.UsuarioId == uid))
-            : db.Centros;
+        if (c.EsAlcanceRestringido()) return db.Centros.Where(x => x.Responsables.Any(r => r.UsuarioId == uid));
+        if (c.RequiereFiltroCentros())
+            return db.Centros.Where(x => x.Responsables.Any(r => r.UsuarioId == uid)
+                                         || !db.Centros.Any(y => y.Responsables.Any(r => r.UsuarioId == uid)));
+        return db.Centros;
     }
 
     public async Task<IReadOnlyList<CentroDto>> ListarAsync(bool incluirInactivos, CancellationToken ct)
@@ -33,7 +35,6 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         await ComprobarDuplicadoAsync(s.Nombre, null, ct);
 
         var centro = new Centro(org, s.Nombre, s.Tipo, s.Direccion, s.ZonaHoraria, reloj.GetUtcNow());
-        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
         db.Centros.Add(centro);
         await db.SaveChangesAsync(ct);
         return ADto(centro);
@@ -45,7 +46,6 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         var centro = await BuscarAsync(id, ct);
         await ComprobarDuplicadoAsync(s.Nombre, id, ct);
         centro.Actualizar(s.Nombre, s.Tipo, s.Direccion, s.ZonaHoraria);
-        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
         await db.SaveChangesAsync(ct);
         return ADto(centro);
     }
@@ -64,7 +64,7 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
 
         // Los usuarios se buscan con el filtro de organización: un id de otra sociedad cuenta como inexistente.
         var validos = await db.Usuarios
-            .Where(u => ids.Contains(u.Id) && u.Activo && u.Roles.Any(r => r.Rol == Rol.ResponsableCentro || r.Rol == Rol.ResponsableHospital))
+            .Where(u => ids.Contains(u.Id) && u.Activo && u.Roles.Any(r => r.Rol == Rol.ResponsableCentro || r.Rol == Rol.ResponsableHospital || r.Rol == Rol.CoordinadorMedico))
             .CountAsync(ct);
         if (validos != ids.Count)
         {
@@ -76,24 +76,6 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         centro.EstablecerResponsables(ids);
         await db.SaveChangesAsync(ct);
         return ADto(centro);
-    }
-
-    /// <summary>Define (o, con todo a null, quita) la geovalla con la que se valida la ubicación de los fichajes.</summary>
-    public async Task<Horas.GeovallaDto> EstablecerGeovallaAsync(Guid id, Horas.SolicitudGeovalla s, CancellationToken ct)
-    {
-        var centro = await BuscarAsync(id, ct);
-        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
-        await db.SaveChangesAsync(ct);
-        return new Horas.GeovallaDto(centro.Id, centro.Latitud, centro.Longitud, centro.RadioMetros);
-    }
-
-    /// <summary>Con los tres valores fija la geovalla; con todos a null la quita; con unos sí y otros no, es un error de validación.</summary>
-    private static void AplicarGeovalla(Centro centro, double? latitud, double? longitud, int? radioMetros)
-    {
-        if (latitud is null && longitud is null && radioMetros is null) { centro.QuitarGeovalla(); return; }
-        new Validador().Cuando(latitud is null, "Latitud", "Es obligatoria.").Cuando(longitud is null, "Longitud", "Es obligatoria.")
-            .Cuando(radioMetros is null, "RadioMetros", "Es obligatorio.").LanzarSiHayErrores();
-        centro.EstablecerGeovalla(latitud!.Value, longitud!.Value, radioMetros!.Value);
     }
 
     private async Task<Centro> BuscarAsync(Guid id, CancellationToken ct)
@@ -111,5 +93,5 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
     }
 
     private static CentroDto ADto(Centro c) => new(c.Id, c.Nombre, c.Tipo, c.Direccion, c.ZonaHoraria, c.Activo,
-        c.Responsables.Select(r => r.UsuarioId).ToList(), c.Latitud, c.Longitud, c.RadioMetros);
+        c.Responsables.Select(r => r.UsuarioId).ToList());
 }

@@ -41,16 +41,16 @@ public sealed class TurnosExtraController(TurnosExtraServicio servicio) : Contro
 public sealed class TarifasHoraController(TarifasHoraServicio servicio) : ControllerBase
 {
     [HttpGet("api/tarifas-hora")]
-    [Authorize(Politicas.GestionRecursosHumanos)]
+    [Authorize(Politicas.AdministradorSociedad)]
     public async Task<ActionResult<IReadOnlyList<TarifaHoraDto>>> Listar(CancellationToken ct) => Ok(await servicio.ListarAsync(ct));
 
     [HttpPut("api/tarifas-hora/{categoriaId:guid}")]
-    [Authorize(Politicas.GestionRecursosHumanos)]
+    [Authorize(Politicas.AdministradorSociedad)]
     public async Task<ActionResult<TarifaHoraDto>> Establecer(Guid categoriaId, SolicitudTarifaHora solicitud, CancellationToken ct)
         => await servicio.EstablecerAsync(categoriaId, solicitud, ct);
 
     [HttpDelete("api/tarifas-hora/{categoriaId:guid}")]
-    [Authorize(Politicas.GestionRecursosHumanos)]
+    [Authorize(Politicas.AdministradorSociedad)]
     public async Task<IActionResult> Eliminar(Guid categoriaId, CancellationToken ct)
     {
         await servicio.EliminarAsync(categoriaId, ct);

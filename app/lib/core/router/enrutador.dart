@@ -16,14 +16,15 @@ import '../../features/profesionales/presentation/pagina_profesional.dart';
 import '../../features/planificacion/data/planificacion_repositorio.dart' show fechaDeApi;
 import '../../features/reglas/presentation/pagina_reglas.dart';
 import '../../features/ausencias/presentation/pagina_ausencias.dart';
-import '../../features/fichaje/presentation/pagina_fichaje.dart';
-import '../../features/fichaje/presentation/pagina_fichajes_personal.dart';
 import '../../features/mis_turnos/presentation/pagina_mis_turnos.dart';
 import '../../features/turnos_extra/presentation/pagina_turnos_extra.dart';
 import '../../features/informes/presentation/pagina_informes.dart';
+import '../../features/portal/presentation/pagina_auditoria.dart';
 import '../../features/ausencias/presentation/pagina_declarar_disponibilidad.dart';
 import '../../features/ausencias/presentation/pagina_mi_disponibilidad.dart';
 import '../../features/ausencias/presentation/pagina_notificaciones.dart';
+import '../../features/cambios_turno/presentation/pagina_cambios_turno.dart';
+import '../../features/incidencias/presentation/pagina_incidencias.dart';
 import '../../features/ausencias/presentation/pagina_solicitar_ausencia.dart';
 import '../../features/planificacion/presentation/pagina_cobertura.dart';
 import '../../features/planificacion/presentation/pagina_cuadrante.dart';
@@ -45,11 +46,12 @@ String? redireccionar(EstadoAuth auth, String ubicacion) {
   if (publica || const ['/login', '/mfa', '/cargando'].contains(ubicacion)) return '/';
   final perfil = auth.perfil!;
   final admin = perfil.tieneRol(Rol.administradorSociedad);
-  final lectura = admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.responsableCentro);
+  final lectura = admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.responsableCentro) || perfil.tieneRol(Rol.soloLectura);
   final rrhh = perfil.tieneRol(Rol.recursosHumanos);
   bool en(String base) => ubicacion == base || ubicacion.startsWith('$base/');
 
   if (en('/usuarios') && !admin) return '/';
+  if (en('/auditoria') && !admin) return '/';
   if (en('/catalogos') && !(admin || rrhh)) return '/';
   if (ubicacion == '/profesionales/nuevo' && !admin) return '/';
   if ((en('/centros') || en('/servicios')) && !(lectura || rrhh)) return '/';
@@ -58,10 +60,10 @@ String? redireccionar(EstadoAuth auth, String ubicacion) {
   if (en('/reglas') &&!(admin || perfil.tieneRol(Rol.coordinadorMedico))) return '/';
   if (en('/ausencias') && !(admin || perfil.tieneRol(Rol.coordinadorMedico))) return '/';
   if (en('/mi-disponibilidad') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
-  if (en('/fichaje') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
+  if (en('/incidencias') && !(admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.profesionalSanitario))) return '/';
+  if (en('/cambios-turno') && !(admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.profesionalSanitario))) return '/';
   if (en('/mis-turnos') && !perfil.tieneRol(Rol.profesionalSanitario)) return '/';
   if (en('/turnos-extra') && !(admin || rrhh || perfil.tieneRol(Rol.responsableHospital))) return '/';
-  if (en('/fichajes-personal') && !(admin || rrhh || perfil.tieneRol(Rol.responsableHospital))) return '/';
   if (en('/organizaciones') && !perfil.tieneRol(Rol.administradorPlataforma)) return '/';
   return null;
 }
@@ -86,6 +88,7 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/', builder: (_, _) => const PaginaInicio()),
           GoRoute(path: '/usuarios', builder: (_, _) => const PaginaUsuarios()),
+          GoRoute(path: '/auditoria', builder: (_, _) => const PaginaAuditoria()),
           GoRoute(path: '/organizaciones', builder: (_, _) => const PaginaOrganizaciones()),
           GoRoute(path: '/catalogos', builder: (_, _) => const PaginaCatalogos()),
           GoRoute(path: '/centros', builder: (_, _) => const PaginaCentros()),
@@ -107,9 +110,9 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
               GoRoute(path: 'ausencia', builder: (_, _) => const PaginaSolicitarAusencia()),
             ],
           ),
-          GoRoute(path: '/fichaje', builder: (_, _) => const PaginaFichaje()),
-          GoRoute(path: '/fichajes-personal', builder: (_, _) => const PaginaFichajesPersonal()),
           GoRoute(path: '/mis-turnos', builder: (_, _) => const PaginaMisTurnos()),
+          GoRoute(path: '/incidencias', builder: (_, _) => const PaginaIncidencias()),
+          GoRoute(path: '/cambios-turno', builder: (_, _) => const PaginaCambiosTurno()),
           GoRoute(path: '/turnos-extra', builder: (_, _) => const PaginaTurnosExtra()),
           GoRoute(path: '/notificaciones', builder: (_, _) => const PaginaNotificaciones()),
           GoRoute(path: '/informes', builder: (_, _) => const PaginaInformes()),

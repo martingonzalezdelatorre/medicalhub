@@ -103,7 +103,9 @@ class PaginaServicio extends ConsumerWidget {
           if (s.tiposTurno.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t.listaVacia)),
           for (final tipo in s.tiposTurno)
             ListTile(
-              leading: Icon(tipo.esGuardia ? Icons.nightlight_outlined : Icons.schedule),
+              leading: tipo.color != null
+                  ? CircleAvatar(radius: 12, backgroundColor: Color(int.parse('FF${tipo.color!.substring(1)}', radix: 16)))
+                  : Icon(tipo.esGuardia ? Icons.nightlight_outlined : Icons.schedule),
               title: Text(tipo.nombre, style: tipo.activo ? null : const TextStyle(decoration: TextDecoration.lineThrough)),
               subtitle: Text([
                 tipo.franja,
@@ -314,13 +316,18 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
   late final _nombre = TextEditingController(text: widget.existente?.nombre);
   late TimeOfDay _inicio = widget.existente == null ? const TimeOfDay(hour: 8, minute: 0) : desdeHoraApi(widget.existente!.horaInicio);
   late TimeOfDay _fin = widget.existente == null ? const TimeOfDay(hour: 15, minute: 0) : desdeHoraApi(widget.existente!.horaFin);
-  late bool _guardia = widget.existente?.esGuardia ?? false;
+  late String _naturaleza = widget.existente?.naturaleza ?? 'Ordinario';
+  late String? _color = widget.existente?.color;
+  late final _descanso = TextEditingController(text: (widget.existente?.descansoMinutos ?? 0).toString());
+  late int _dias = widget.existente?.diasSemana ?? 127;
+  static const _colores = ['#0B6E8A', '#2E7D32', '#E08A00', '#7C5CE0', '#C62828', '#546E7A'];
   bool _enviando = false;
   String? _error;
 
   @override
   void dispose() {
     _nombre.dispose();
+    _descanso.dispose();
     super.dispose();
   }
 
@@ -338,7 +345,11 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
         'nombre': _nombre.text.trim(),
         'horaInicio': aHoraApi(_inicio),
         'horaFin': aHoraApi(_fin),
-        'esGuardia': _guardia,
+        'esGuardia': _naturaleza == 'GuardiaPresencia' || _naturaleza == 'GuardiaLocalizada',
+        'naturaleza': _naturaleza,
+        'color': _color,
+        'descansoMinutos': int.tryParse(_descanso.text.trim()) ?? 0,
+        'diasSemana': _dias,
       });
       if (mounted) Navigator.pop(context, true);
     } on FalloApi catch (f) {
@@ -375,7 +386,48 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
                 ),
               ),
             ]),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t.campoGuardia), value: _guardia, onChanged: (v) => setState(() => _guardia = v)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _naturaleza,
+              decoration: InputDecoration(labelText: t.campoNaturalezaTurno),
+              items: [
+                DropdownMenuItem(value: 'Ordinario', child: Text(t.naturalezaOrdinario)),
+                DropdownMenuItem(value: 'Extraordinario', child: Text(t.naturalezaExtraordinario)),
+                DropdownMenuItem(value: 'GuardiaPresencia', child: Text(t.naturalezaGuardiaPresencia)),
+                DropdownMenuItem(value: 'GuardiaLocalizada', child: Text(t.naturalezaGuardiaLocalizada)),
+              ],
+              onChanged: (v) => setState(() => _naturaleza = v ?? 'Ordinario'),
+            ),
+            TextFormField(
+                controller: _descanso, decoration: InputDecoration(labelText: t.campoDescansoMinutos), keyboardType: TextInputType.number),
+            const SizedBox(height: 12),
+            Align(alignment: Alignment.centerLeft, child: Text(t.campoColorTurno, style: Theme.of(context).textTheme.labelLarge)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, children: [
+              for (final c in _colores)
+                InkWell(
+                  onTap: () => setState(() => _color = _color == c ? null : c),
+                  customBorder: const CircleBorder(),
+                  child: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                    child: _color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            Align(alignment: Alignment.centerLeft, child: Text(t.campoDiasSemana, style: Theme.of(context).textTheme.labelLarge)),
+            Wrap(spacing: 6, children: [
+              for (var i = 0; i < 7; i++)
+                FilterChip(
+                  label: Text(const ['L', 'M', 'X', 'J', 'V', 'S', 'D'][i]),
+                  selected: _dias & (1 << i) != 0,
+                  onSelected: (s) => setState(() {
+                    final nuevo = s ? _dias | (1 << i) : _dias & ~(1 << i);
+                    if (nuevo != 0) _dias = nuevo;
+                  }),
+                ),
+            ]),
             if (_cruza) Align(alignment: Alignment.centerLeft, child: Text(t.cruzaMedianoche, style: Theme.of(context).textTheme.bodySmall)),
             if (_error != null)
               Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),

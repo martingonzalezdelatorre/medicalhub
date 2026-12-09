@@ -36,6 +36,15 @@ ProfesionalDto _$ProfesionalDtoFromJson(Map<String, dynamic> json) =>
           .map((e) => e as String)
           .toList(),
       activo: json['activo'] as bool,
+      fechaIncorporacion: json['fechaIncorporacion'] as String?,
+      situacion: json['situacion'] as String? ?? 'Activo',
+      tipoContrato: json['tipoContrato'] as String?,
+      jornadaHorasSemana: (json['jornadaHorasSemana'] as num?)?.toDouble(),
+      horasObjetivoMes: (json['horasObjetivoMes'] as num?)?.toInt(),
+      preferencias: json['preferencias'] as String?,
+      observaciones: json['observaciones'] as String?,
+      diasVacacionesAnio: (json['diasVacacionesAnio'] as num?)?.toInt() ?? 22,
+      documento: json['documento'] as String?,
     );
 
 CambioHistorialDto _$CambioHistorialDtoFromJson(Map<String, dynamic> json) =>

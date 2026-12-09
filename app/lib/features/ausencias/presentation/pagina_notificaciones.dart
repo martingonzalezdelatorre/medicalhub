@@ -10,6 +10,9 @@ import 'etiquetas_ausencias.dart';
 
 /// Pantalla a la que lleva cada tipo de aviso: los dirigidos al profesional van a «Mi disponibilidad», el resto a la gestión.
 String rutaDeNotificacion(String tipo) => switch (tipo) {
+      'CuadrantePublicado' || 'TurnoModificado' || 'RecordatorioTurno' => '/mi-planificacion',
+      'IncidenciaRegistrada' || 'IncidenciaResuelta' => '/incidencias',
+      'CambioTurnoSolicitado' || 'CambioTurnoAceptado' || 'CambioTurnoRechazado' || 'CambioTurnoAprobado' || 'CambioTurnoDenegado' => '/cambios-turno',
       'OfertaRecibida' || 'OfertaRetirada' || 'SustitucionAprobada' || 'SustitucionDenegada' || 'AusenciaAprobada' || 'AusenciaRechazada' => '/mi-disponibilidad',
       _ => '/ausencias',
     };
@@ -19,6 +22,8 @@ IconData iconoDeNotificacion(String tipo) => switch (tipo) {
       'OfertaAceptada' || 'SustitucionAprobada' || 'AusenciaAprobada' => Icons.check_circle_outline,
       'OfertaRechazada' || 'SustitucionDenegada' || 'AusenciaRechazada' => Icons.cancel_outlined,
       'VacanteAbierta' => Icons.person_off_outlined,
+      'RecordatorioTurno' => Icons.alarm_outlined,
+      'IncidenciaRegistrada' || 'IncidenciaResuelta' => Icons.report_problem_outlined,
       _ => Icons.notifications_outlined,
     };
 

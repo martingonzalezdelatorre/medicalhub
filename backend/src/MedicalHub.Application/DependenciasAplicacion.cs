@@ -33,14 +33,19 @@ public static class DependenciasAplicacion
         servicios.AddScoped<DisponibilidadServicio>();
         servicios.AddScoped<VacantesServicio>();
         servicios.AddScoped<OfertasServicio>();
+        servicios.AddScoped<MedicalHub.Application.Planificacion.CambiosTurnoServicio>();
+        servicios.AddScoped<MedicalHub.Application.Planificacion.IncidenciasServicio>();
+        servicios.AddScoped<MedicalHub.Application.Planificacion.RecordatoriosServicio>();
         servicios.AddScoped<HorasServicio>();
-        servicios.AddScoped<FichajesServicio>();
         servicios.AddScoped<TurnosExtraServicio>();
         servicios.AddScoped<TarifasHoraServicio>();
         servicios.AddScoped<InformesServicio>();
         servicios.AddScoped<DashboardServicio>();
         servicios.AddScoped<Retencion.RetencionServicio>();
         servicios.AddScoped<NotificacionesServicio>();
+        servicios.AddScoped<PortalServicio>();
+        servicios.AddScoped<AuditoriaServicio>();
+        servicios.AddScoped<Ausencias.SaldoServicio>();
         return servicios;
     }
 }

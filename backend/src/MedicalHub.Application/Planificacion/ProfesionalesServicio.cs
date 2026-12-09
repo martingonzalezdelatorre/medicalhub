@@ -20,11 +20,14 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
             q = q.Where(p => p.Nombre.Contains(t) || p.Apellidos.Contains(t) || (p.NumeroColegiado != null && p.NumeroColegiado.Contains(t)));
         }
         var lista = await q.OrderBy(p => p.Apellidos).ThenBy(p => p.Nombre).Take(500).ToListAsync(ct);
-        return lista.Select(p => ADto(p, ocultarContacto: contexto.EsAlcanceRestringido())).ToList();
+        return lista.Select(p => SinDocumento(ADto(p, ocultarContacto: contexto.EsAlcanceRestringido()))).ToList();
     }
 
     public async Task<ProfesionalDto> ObtenerAsync(Guid id, CancellationToken ct)
-        => ADto(await BuscarAsync(id, ct), ocultarContacto: contexto.EsAlcanceRestringido());
+        => SinDocumento(ADto(await BuscarAsync(id, ct), ocultarContacto: contexto.EsAlcanceRestringido()));
+
+    /// <summary>El DNI/NIE solo lo ve el administrador general.</summary>
+    private ProfesionalDto SinDocumento(ProfesionalDto d) => contexto.TieneRol(Rol.AdministradorSociedad) ? d : d with { Documento = null };
 
     /// <summary>El profesional consulta su propia ficha.</summary>
     public async Task<ProfesionalDto> MiPerfilAsync(CancellationToken ct)
@@ -46,6 +49,30 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
         db.Profesionales.Add(p);
         await db.SaveChangesAsync(ct);
         return ADto(p, false);
+    }
+
+    /// <summary>Carga inicial de personal. Cada fila se valida por separado: las correctas se crean y las erróneas se devuelven con su motivo.</summary>
+    public async Task<ResultadoImportacionDto> ImportarAsync(SolicitudImportacionProfesionales s, CancellationToken ct)
+    {
+        if (s.Filas.Count is 0 or > 1000) throw new ExcepcionConflicto("Indique entre 1 y 1000 filas.");
+        var categorias = await db.CategoriasProfesionales.AsNoTracking().ToListAsync(ct);
+        var errores = new List<ErrorImportacionDto>();
+        var creados = 0;
+        for (var i = 0; i < s.Filas.Count; i++)
+        {
+            var f = s.Filas[i];
+            var cat = categorias.FirstOrDefault(c => string.Equals(c.Nombre, f.Categoria?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (cat is null) { errores.Add(new(i + 1, $"La categoría «{f.Categoria}» no existe.")); continue; }
+            try
+            {
+                await CrearAsync(new SolicitudProfesional(null, f.Nombre ?? "", f.Apellidos ?? "", f.Email, f.Telefono, f.NumeroColegiado, cat.Id,
+                    null, null, null, FechaIncorporacion: f.FechaIncorporacion), ct);
+                creados++;
+            }
+            catch (ExcepcionValidacion e) { errores.Add(new(i + 1, string.Join(" ", e.Errores.SelectMany(x => x.Value)))); }
+            catch (Exception e) when (e is ExcepcionConflicto or MedicalHub.Domain.Comun.ExcepcionDominio) { errores.Add(new(i + 1, e.Message)); }
+        }
+        return new ResultadoImportacionDto(creados, errores);
     }
 
     public async Task<ProfesionalDto> ActualizarAsync(Guid id, SolicitudProfesional s, CancellationToken ct)
@@ -83,10 +110,13 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
 
     private IQueryable<Profesional> Visibles()
     {
-        if (!contexto.EsAlcanceRestringido()) return db.Profesionales;
+        if (!contexto.RequiereFiltroCentros()) return db.Profesionales;
         var centros = CentrosServicio.Visibles(db, contexto).Select(c => c.Id);
         var servicios = db.Servicios.Where(s => centros.Contains(s.CentroId)).Select(s => s.Id);
-        return db.Profesionales.Where(p => p.ServiciosAutorizados.Any(x => servicios.Contains(x.ServicioId)));
+        var uid = contexto.UsuarioId;
+        var sinAsignar = contexto.TieneRol(Rol.CoordinadorMedico) && !contexto.EsAlcanceRestringido()
+            && !db.Centros.Any(y => y.Responsables.Any(r => r.UsuarioId == uid));
+        return db.Profesionales.Where(p => sinAsignar || p.ServiciosAutorizados.Any(x => servicios.Contains(x.ServicioId)));
     }
 
     private async Task<Profesional> BuscarAsync(Guid id, CancellationToken ct)
@@ -125,6 +155,10 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
     private static void Aplicar(Profesional p, SolicitudProfesional s)
     {
         p.ActualizarDatos(s.Nombre, s.Apellidos, s.Email, s.Telefono, s.NumeroColegiado, s.CategoriaId);
+        p.ActualizarLaboral(s.FechaIncorporacion, s.Situacion ?? SituacionProfesional.Activo, s.TipoContrato, s.JornadaHorasSemana,
+            s.HorasObjetivoMes, s.Preferencias, s.Observaciones);
+        if (s.DiasVacacionesAnio is { } dv) p.EstablecerDiasVacaciones(dv);
+        if (s.Documento is not null) p.EstablecerDocumento(s.Documento);
         p.VincularUsuario(s.UsuarioId);
         p.EstablecerEspecialidades(s.EspecialidadesIds ?? []);
         p.EstablecerCompetencias((s.Competencias ?? []).Select(c => (c.CompetenciaId, c.VigenteHasta)));
@@ -138,5 +172,5 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
         p.Especialidades.Select(e => e.EspecialidadId).ToList(),
         p.Competencias.Select(c => new CompetenciaProfesionalDto(c.CompetenciaId, c.VigenteHasta)).ToList(),
         p.ServiciosAutorizados.Select(x => x.ServicioId).ToList(),
-        p.Activo);
+        p.Activo, p.FechaIncorporacion, p.Situacion, p.TipoContrato, p.JornadaHorasSemana, p.HorasObjetivoMes, p.Preferencias, p.Observaciones, p.DiasVacacionesAnio, p.Documento);
 }

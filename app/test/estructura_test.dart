@@ -211,6 +211,7 @@ void main() {
 
       await t.enterText(find.byType(TextFormField).at(0), 'Luis');
       await t.enterText(find.byType(TextFormField).at(1), 'Pérez');
+      await t.ensureVisible(find.byType(DropdownButtonFormField<String>).first);
       await t.tap(find.byType(DropdownButtonFormField<String>).first);
       await t.pumpAndSettle();
       await t.tap(find.text('Adjunto').last);

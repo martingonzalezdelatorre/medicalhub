@@ -123,7 +123,7 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
                 DateOnly.FromDateTime(finLocal) > t.Fecha, t.DuracionHoras,
                 servicio.CentroId, centro.Nombre, centro.ZonaHoraria, t.ServicioId, servicio.Nombre,
                 t.TipoTurnoId, tipo.Nombre, tipo.EsGuardia,
-                necesidadesDto, necesidadesTurno.Sum(n => n.NumeroPlazas), cubiertas, excedidas);
+                necesidadesDto, necesidadesTurno.Sum(n => n.NumeroPlazas), cubiertas, excedidas, tipo.Color, tipo.Naturaleza);
         }).ToList();
     }
 }

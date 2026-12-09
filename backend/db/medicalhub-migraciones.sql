@@ -1829,3 +1829,444 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [TurnosExtra] DROP CONSTRAINT [FK_TurnosExtra_Fichajes_FichajeId];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DROP TABLE [PausasFichaje];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DROP TABLE [Fichajes];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DROP INDEX [IX_TurnosExtra_FichajeId] ON [TurnosExtra];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DECLARE @var1 nvarchar(max);
+    SELECT @var1 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[TurnosExtra]') AND [c].[name] = N'FichajeId');
+    IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [TurnosExtra] DROP CONSTRAINT ' + @var1 + ';');
+    ALTER TABLE [TurnosExtra] DROP COLUMN [FichajeId];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DECLARE @var2 nvarchar(max);
+    SELECT @var2 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[TurnosExtra]') AND [c].[name] = N'MinutosDescontados');
+    IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [TurnosExtra] DROP CONSTRAINT ' + @var2 + ';');
+    ALTER TABLE [TurnosExtra] DROP COLUMN [MinutosDescontados];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DECLARE @var3 nvarchar(max);
+    SELECT @var3 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Centros]') AND [c].[name] = N'Latitud');
+    IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [Centros] DROP CONSTRAINT ' + @var3 + ';');
+    ALTER TABLE [Centros] DROP COLUMN [Latitud];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DECLARE @var4 nvarchar(max);
+    SELECT @var4 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Centros]') AND [c].[name] = N'Longitud');
+    IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [Centros] DROP CONSTRAINT ' + @var4 + ';');
+    ALTER TABLE [Centros] DROP COLUMN [Longitud];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    DECLARE @var5 nvarchar(max);
+    SELECT @var5 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Centros]') AND [c].[name] = N'RadioMetros');
+    IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [Centros] DROP CONSTRAINT ' + @var5 + ';');
+    ALTER TABLE [Centros] DROP COLUMN [RadioMetros];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [TiposTurno] ADD [Color] nvarchar(7) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [TiposTurno] ADD [DescansoMinutos] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [TiposTurno] ADD [DiasSemana] int NOT NULL DEFAULT 127;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [TiposTurno] ADD [Naturaleza] nvarchar(30) NOT NULL DEFAULT N'Ordinario';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    UPDATE TiposTurno SET Naturaleza = 'GuardiaPresencia' WHERE EsGuardia = 1
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [FechaIncorporacion] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [HorasObjetivoMes] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [JornadaHorasSemana] decimal(5,2) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [Observaciones] nvarchar(2000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [Preferencias] nvarchar(1000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [Situacion] nvarchar(20) NOT NULL DEFAULT N'Activo';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [TipoContrato] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    CREATE TABLE [LecturasCuadrante] (
+        [Id] uniqueidentifier NOT NULL,
+        [CuadranteId] uniqueidentifier NOT NULL,
+        [ProfesionalId] uniqueidentifier NOT NULL,
+        [Version] int NOT NULL,
+        [Fecha] datetimeoffset NOT NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_LecturasCuadrante] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_LecturasCuadrante_Cuadrantes_CuadranteId] FOREIGN KEY ([CuadranteId]) REFERENCES [Cuadrantes] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_LecturasCuadrante_CuadranteId_ProfesionalId_Version] ON [LecturasCuadrante] ([CuadranteId], [ProfesionalId], [Version]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209152505_FichaTurnosPortalYSinFichaje'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209152505_FichaTurnosPortalYSinFichaje', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209153332_SaldoVacaciones'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [DiasVacacionesAnio] int NOT NULL DEFAULT 22;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209153332_SaldoVacaciones'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209153332_SaldoVacaciones', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209160211_DocumentoProfesional'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [Documento] nvarchar(12) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209160211_DocumentoProfesional'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209160211_DocumentoProfesional', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    ALTER TABLE [Organizaciones] ADD [AprobacionAutomaticaCambios] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE TABLE [CambiosTurno] (
+        [Id] uniqueidentifier NOT NULL,
+        [SolicitanteId] uniqueidentifier NOT NULL,
+        [CompaneroId] uniqueidentifier NOT NULL,
+        [AsignacionOrigenId] uniqueidentifier NOT NULL,
+        [AsignacionDestinoId] uniqueidentifier NULL,
+        [Estado] nvarchar(24) NOT NULL,
+        [Motivo] nvarchar(300) NULL,
+        [FechaSolicitud] datetimeoffset NOT NULL,
+        [FechaRespuesta] datetimeoffset NULL,
+        [MotivoRespuesta] nvarchar(300) NULL,
+        [FechaDecision] datetimeoffset NULL,
+        [DecididoPorUsuarioId] uniqueidentifier NULL,
+        [MotivoDecision] nvarchar(300) NULL,
+        [AprobadoAutomaticamente] bit NOT NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_CambiosTurno] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CambiosTurno_Asignaciones_AsignacionDestinoId] FOREIGN KEY ([AsignacionDestinoId]) REFERENCES [Asignaciones] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_CambiosTurno_Asignaciones_AsignacionOrigenId] FOREIGN KEY ([AsignacionOrigenId]) REFERENCES [Asignaciones] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_CambiosTurno_Profesionales_CompaneroId] FOREIGN KEY ([CompaneroId]) REFERENCES [Profesionales] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_CambiosTurno_Profesionales_SolicitanteId] FOREIGN KEY ([SolicitanteId]) REFERENCES [Profesionales] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE INDEX [IX_CambiosTurno_AsignacionDestinoId] ON [CambiosTurno] ([AsignacionDestinoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE INDEX [IX_CambiosTurno_AsignacionOrigenId] ON [CambiosTurno] ([AsignacionOrigenId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE INDEX [IX_CambiosTurno_CompaneroId_Estado] ON [CambiosTurno] ([CompaneroId], [Estado]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE INDEX [IX_CambiosTurno_OrganizacionId_Estado] ON [CambiosTurno] ([OrganizacionId], [Estado]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    CREATE INDEX [IX_CambiosTurno_SolicitanteId_Estado] ON [CambiosTurno] ([SolicitanteId], [Estado]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209161254_CambiosTurno'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209161254_CambiosTurno', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    CREATE TABLE [Incidencias] (
+        [Id] uniqueidentifier NOT NULL,
+        [Fecha] date NOT NULL,
+        [Tipo] nvarchar(24) NOT NULL,
+        [Estado] nvarchar(16) NOT NULL,
+        [ProfesionalId] uniqueidentifier NULL,
+        [TurnoId] uniqueidentifier NULL,
+        [Descripcion] nvarchar(500) NOT NULL,
+        [RegistradaPorUsuarioId] uniqueidentifier NOT NULL,
+        [FechaRegistro] datetimeoffset NOT NULL,
+        [ResueltaPorUsuarioId] uniqueidentifier NULL,
+        [FechaResolucion] datetimeoffset NULL,
+        [Resolucion] nvarchar(500) NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_Incidencias] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Incidencias_Profesionales_ProfesionalId] FOREIGN KEY ([ProfesionalId]) REFERENCES [Profesionales] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Incidencias_Turnos_TurnoId] FOREIGN KEY ([TurnoId]) REFERENCES [Turnos] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    CREATE INDEX [IX_Incidencias_OrganizacionId_Estado_Fecha] ON [Incidencias] ([OrganizacionId], [Estado], [Fecha]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    CREATE INDEX [IX_Incidencias_ProfesionalId] ON [Incidencias] ([ProfesionalId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    CREATE INDEX [IX_Incidencias_RegistradaPorUsuarioId] ON [Incidencias] ([RegistradaPorUsuarioId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    CREATE INDEX [IX_Incidencias_TurnoId] ON [Incidencias] ([TurnoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209162034_IncidenciasYRecordatorios'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209162034_IncidenciasYRecordatorios', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

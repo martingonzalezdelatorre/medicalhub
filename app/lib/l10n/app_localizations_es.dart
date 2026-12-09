@@ -227,10 +227,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rolAdministradorPlataforma => 'Administrador de plataforma';
 
   @override
-  String get rolAdministradorSociedad => 'Administrador de sociedad';
+  String get rolAdministradorSociedad => 'Administrador general';
 
   @override
-  String get rolCoordinadorMedico => 'Coordinador médico';
+  String get rolCoordinadorMedico => 'Responsable de planificación';
 
   @override
   String get rolProfesionalSanitario => 'Profesional sanitario';
@@ -1467,112 +1467,361 @@ class AppLocalizationsEs extends AppLocalizations {
   String get misHoras => 'Mis horas (últimos 30 días)';
 
   @override
-  String get menuFichaje => 'Fichaje';
-
-  @override
-  String get fichajeSinTurno =>
-      'No tiene ningún turno asignado en este momento sobre el que fichar.';
-
-  @override
-  String fichajeTurnoActual(String turno) {
-    return 'Turno: $turno';
-  }
-
-  @override
-  String fichajeCentro(String centro) {
-    return 'Centro: $centro';
-  }
-
-  @override
-  String get fichajeEstadoEnCurso => 'Jornada en curso';
-
-  @override
-  String get fichajeEstadoEnPausa => 'En pausa';
-
-  @override
-  String get fichajeEstadoCerrado => 'Jornada cerrada';
-
-  @override
-  String fichajeDesde(String hora) {
-    return 'Desde las $hora';
-  }
-
-  @override
-  String fichajeTrabajado(String tiempo) {
-    return 'Trabajado: $tiempo';
-  }
-
-  @override
-  String fichajePausas(String tiempo) {
-    return 'Pausas: $tiempo';
-  }
-
-  @override
-  String get fichajeEntrada => 'Fichar entrada';
-
-  @override
-  String get fichajeEntradaExtra => 'Fichar turno extra';
-
-  @override
-  String get fichajeSinTurnoExtra =>
-      'Si se queda trabajando fuera de su turno, fiche como turno extra: quedará pendiente de aprobación y, al salir, se computará según su duración.';
-
-  @override
   String get rolResponsableHospital => 'Responsable de hospital';
 
   @override
   String get menuTurnosExtra => 'Turnos extra';
 
   @override
-  String get fichajePausa => 'Pausa';
+  String get rolSoloLectura => 'Solo lectura';
 
   @override
-  String get fichajeReanudar => 'Reanudar';
+  String get campoSituacion => 'Situación';
 
   @override
-  String get fichajeSalida => 'Fichar salida';
+  String get situacionActivo => 'Activo';
 
   @override
-  String get fichajeRegistrado => 'Fichaje registrado';
+  String get situacionBaja => 'De baja';
 
   @override
-  String get fichajeFueraDeZona =>
-      'Se ha registrado fuera de la zona del centro. La coordinación podrá revisarlo.';
+  String get situacionExcedencia => 'Excedencia';
 
   @override
-  String get fichajeSinUbicacion => 'Registrado sin ubicación.';
+  String get campoFechaIncorporacion => 'Fecha de incorporación';
 
   @override
-  String get fichajeUbicacionNoDisponible =>
-      'No se ha podido obtener su ubicación (permiso denegado, GPS desactivado o sin señal). ¿Desea fichar sin ubicación?';
+  String get botonElegirFecha => 'Elegir fecha';
 
   @override
-  String get fichajeFicharSinUbicacion => 'Fichar sin ubicación';
+  String get campoTipoContrato => 'Tipo de contrato o vínculo';
 
   @override
-  String get fichajeUbicacionAviso =>
-      'Al fichar se registra su ubicación solo en la entrada y la salida, para comprobar que está en el centro.';
+  String get campoJornadaSemanal => 'Jornada contratada (h/semana)';
 
   @override
-  String get fichajeHistorial => 'Mis fichajes recientes';
+  String get campoHorasObjetivoMes => 'Horas objetivo al mes';
 
   @override
-  String get fichajeSinHistorial =>
-      'Aún no hay fichajes en los últimos 7 días.';
+  String get campoPreferencias => 'Disponibilidad habitual y preferencias';
 
   @override
-  String get fichajeFueraDeZonaEtiqueta => 'Fuera de zona';
+  String get campoObservaciones => 'Observaciones administrativas';
 
   @override
-  String fichajeUbicacionEntrada(String coordenadas) {
-    return 'Entrada: $coordenadas';
+  String get campoNaturalezaTurno => 'Tipo de turno';
+
+  @override
+  String get naturalezaOrdinario => 'Ordinario';
+
+  @override
+  String get naturalezaExtraordinario => 'Extraordinario';
+
+  @override
+  String get naturalezaGuardiaPresencia => 'Guardia de presencia';
+
+  @override
+  String get naturalezaGuardiaLocalizada => 'Guardia localizada';
+
+  @override
+  String get campoDescansoMinutos => 'Descanso o pausa (minutos)';
+
+  @override
+  String get campoColorTurno => 'Color en el calendario';
+
+  @override
+  String get menuAuditoria => 'Registro de actividad';
+
+  @override
+  String get auditoriaAyuda =>
+      'Quién cambió cada turno, ausencia, regla o tarifa, y cuándo.';
+
+  @override
+  String get verLecturas => 'Lecturas del cuadrante';
+
+  @override
+  String get lecturaConfirmada => 'Ha confirmado la lectura';
+
+  @override
+  String get lecturaPendiente => 'Pendiente de leer';
+
+  @override
+  String get confirmarLectura => 'He leído mi cuadrante';
+
+  @override
+  String get lecturaRegistrada => 'Lectura confirmada. Gracias.';
+
+  @override
+  String get cuadrantesSinLeer => 'Tiene cuadrantes publicados sin confirmar';
+
+  @override
+  String get quienTrabajaHoy => '¿Quién trabaja hoy?';
+
+  @override
+  String get nadieHoy => 'Hoy no tiene turnos.';
+
+  @override
+  String get sinCompaneros => 'Sin más compañeros en este turno';
+
+  @override
+  String get accesoMiCalendario => 'Mi calendario';
+
+  @override
+  String get accesoCambiarTurno => 'Cambiar turno';
+
+  @override
+  String get accesoMisHoras => 'Mis horas';
+
+  @override
+  String get descargarMiCalendario => 'Añadir a mi calendario';
+
+  @override
+  String get calendarioDescargado =>
+      'Calendario descargado. Ábralo para añadir sus turnos.';
+
+  @override
+  String get miTelefono => 'Mi teléfono';
+
+  @override
+  String get guardado => 'Guardado';
+
+  @override
+  String lecturasResumen(int leidos, int total) {
+    return '$leidos de $total han confirmado la lectura';
   }
 
   @override
-  String fichajeUbicacionSalida(String coordenadas) {
-    return 'Salida: $coordenadas';
+  String get descargaNoDisponible =>
+      'La descarga directa no está disponible en este dispositivo; use la versión web.';
+
+  @override
+  String get campoDiasVacaciones => 'Días de vacaciones al año';
+
+  @override
+  String saldoVacaciones(int restantes, int anual) {
+    return 'Vacaciones: quedan $restantes de $anual días';
   }
 
   @override
-  String get fichajeCoordenadasCopiadas => 'Coordenadas copiadas';
+  String saldoDetalle(int aprobadas, int pendientes) {
+    return 'Aprobados: $aprobadas · Pendientes de aprobar: $pendientes';
+  }
+
+  @override
+  String get panelProfesionales => 'Profesionales';
+
+  @override
+  String get arrastraAyuda =>
+      'Arrastre un nombre hasta un turno para asignarlo. Marque varios para asignarlos a la vez.';
+
+  @override
+  String get turnoCompleto => 'Este turno ya tiene todas las plazas cubiertas.';
+
+  @override
+  String asignadoA(String nombre) {
+    return '$nombre asignado/a al turno';
+  }
+
+  @override
+  String movidoA(String nombre) {
+    return '$nombre cambiado/a de turno';
+  }
+
+  @override
+  String get deshacer => 'Deshacer';
+
+  @override
+  String get importarPersonal => 'Importar personal';
+
+  @override
+  String get importar => 'Importar';
+
+  @override
+  String get importarAyuda =>
+      'Pegue las filas copiadas de Excel (o un CSV) con las columnas: nombre, apellidos, email, teléfono, nº de colegiado y categoría. La categoría debe existir en los catálogos.';
+
+  @override
+  String importadosN(int n) {
+    return 'Profesionales creados: $n';
+  }
+
+  @override
+  String importarErrorFila(int fila, String motivo) {
+    return 'Fila $fila: $motivo';
+  }
+
+  @override
+  String asignadosN(int n) {
+    return 'Asignados: $n';
+  }
+
+  @override
+  String noAsignados(String nombres) {
+    return 'sin plaza o no válidos: $nombres';
+  }
+
+  @override
+  String get campoDocumento => 'DNI / NIE (opcional)';
+
+  @override
+  String get campoDocumentoAyuda =>
+      'Dato personal: solo lo ve el administrador general.';
+
+  @override
+  String get menuCambiosTurno => 'Cambios de turno';
+
+  @override
+  String get cambiosAyuda =>
+      'Pida a un compañero que cubra su turno o proponga un intercambio. El cuadrante solo cambia cuando el compañero acepta y la planificación lo autoriza.';
+
+  @override
+  String get cambiosPorAutorizar => 'Pendientes de autorizar';
+
+  @override
+  String get cambiosMisSolicitudes => 'Mis solicitudes';
+
+  @override
+  String get sinCambios => 'No hay solicitudes.';
+
+  @override
+  String get cambioPedir => 'Pedir un cambio';
+
+  @override
+  String get cambioEnviar => 'Enviar solicitud';
+
+  @override
+  String get cambioEnviado => 'Solicitud enviada al compañero.';
+
+  @override
+  String get cambioAceptado => 'Has aceptado el cambio.';
+
+  @override
+  String get cambioAprobado => 'Cambio de turno aplicado.';
+
+  @override
+  String get cambioAprobarConExcepcion => 'Autorizar el cambio con excepción';
+
+  @override
+  String get cambioCancelar => 'Retirar solicitud';
+
+  @override
+  String get cambioSinTurnos => 'No tiene turnos futuros que cambiar.';
+
+  @override
+  String get cambioTurnoACeder => 'Turno que quiere cambiar';
+
+  @override
+  String get cambioCompanero => 'Compañero';
+
+  @override
+  String get cambioATroqueDe => 'A cambio de';
+
+  @override
+  String get cambioSoloCeder => 'Nada (que lo cubra él/ella)';
+
+  @override
+  String get cambioEstadoPendienteCompanero => 'Espera al compañero';
+
+  @override
+  String get cambioEstadoPendienteAutorizacion => 'Pendiente de autorizar';
+
+  @override
+  String get cambioEstadoAprobado => 'Aplicado';
+
+  @override
+  String get cambioEstadoAprobadoAuto => 'Aplicado (automático)';
+
+  @override
+  String get cambioEstadoRechazado => 'Rechazado';
+
+  @override
+  String get cambioEstadoDenegado => 'No autorizado';
+
+  @override
+  String get cambioEstadoCancelado => 'Retirado';
+
+  @override
+  String get cambiosAprobacionAuto => 'Aprobación automática';
+
+  @override
+  String get cambiosAprobacionAutoAyuda =>
+      'Si el compañero acepta y se cumplen todas las reglas, el cambio se aplica sin esperar a la planificación.';
+
+  @override
+  String cambioCede(String turno) {
+    return 'Cede: $turno';
+  }
+
+  @override
+  String cambioRecibe(String turno) {
+    return 'Recibe: $turno';
+  }
+
+  @override
+  String cambioMotivo(String texto) {
+    return 'Motivo: $texto';
+  }
+
+  @override
+  String cambioRespuesta(String texto) {
+    return 'Respuesta: $texto';
+  }
+
+  @override
+  String get cambioAceptar => 'Aceptar';
+
+  @override
+  String get menuIncidencias => 'Incidencias';
+
+  @override
+  String get incidenciasAyuda =>
+      'Retrasos, faltas, salidas anticipadas y cambios de última hora. La planificación recibe un aviso y las da por resueltas.';
+
+  @override
+  String get incidenciaRegistrar => 'Registrar incidencia';
+
+  @override
+  String get incidenciaRegistrada => 'Incidencia registrada.';
+
+  @override
+  String get incidenciaResolver => 'Resolver';
+
+  @override
+  String get incidenciaAbierta => 'Abierta';
+
+  @override
+  String get incidenciaResuelta => 'Resuelta';
+
+  @override
+  String get incidenciaTipo => 'Tipo';
+
+  @override
+  String get incidenciaProfesional => 'Profesional afectado';
+
+  @override
+  String get incidenciaSinProfesional => 'Sin profesional concreto';
+
+  @override
+  String get incidenciaDescripcion => 'Qué ha ocurrido';
+
+  @override
+  String get incidenciaSinSalud => 'No incluya datos de salud.';
+
+  @override
+  String get incidenciaRetraso => 'Retraso';
+
+  @override
+  String get incidenciaNoPresentado => 'No presentado';
+
+  @override
+  String get incidenciaSalidaAnticipada => 'Salida anticipada';
+
+  @override
+  String get incidenciaCambioUltimaHora => 'Cambio de última hora';
+
+  @override
+  String get incidenciaOtra => 'Otra';
+
+  @override
+  String get sinIncidenciasDia => 'No hay incidencias.';
 }

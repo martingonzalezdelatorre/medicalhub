@@ -75,6 +75,9 @@ class _VistaSoloLectura extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.nombreCompleto, style: Theme.of(context).textTheme.titleLarge),
               Text([categorias[p.categoriaId] ?? '', if (p.numeroColegiado != null) p.numeroColegiado!].where((x) => x.isNotEmpty).join(' · ')),
+              if (p.situacion != 'Activo') Text(p.situacion == 'DeBaja' ? t.situacionBaja : t.situacionExcedencia),
+              if (p.tipoContrato != null || p.jornadaHorasSemana != null)
+                Text([?p.tipoContrato, if (p.jornadaHorasSemana != null) '${p.jornadaHorasSemana} h/sem'].join(' · ')),
               const Divider(height: 24),
               Text(t.datosContacto, style: Theme.of(context).textTheme.labelLarge),
               Text(p.email == null && p.telefono == null ? t.sinContacto : [?p.email, ?p.telefono].join(' · ')),
@@ -112,6 +115,15 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
   late final _email = TextEditingController(text: widget.existente?.email);
   late final _telefono = TextEditingController(text: widget.existente?.telefono);
   late final _colegiado = TextEditingController(text: widget.existente?.numeroColegiado);
+  late final _tipoContrato = TextEditingController(text: widget.existente?.tipoContrato);
+  late final _jornada = TextEditingController(text: widget.existente?.jornadaHorasSemana?.toString());
+  late final _diasVacaciones = TextEditingController(text: (widget.existente?.diasVacacionesAnio ?? 22).toString());
+  late final _horasObjetivo = TextEditingController(text: widget.existente?.horasObjetivoMes?.toString());
+  late final _preferencias = TextEditingController(text: widget.existente?.preferencias);
+  late final _observaciones = TextEditingController(text: widget.existente?.observaciones);
+  late final _documento = TextEditingController(text: widget.existente?.documento);
+  late String? _incorporacion = widget.existente?.fechaIncorporacion;
+  late String _situacion = widget.existente?.situacion ?? 'Activo';
   late String? _categoria = widget.existente?.categoriaId;
   late String? _usuario = widget.existente?.usuarioId;
   late Set<String> _especialidades = {...?widget.existente?.especialidadesIds};
@@ -123,7 +135,7 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
 
   @override
   void dispose() {
-    for (final c in [_nombre, _apellidos, _email, _telefono, _colegiado]) {
+    for (final c in [_nombre, _apellidos, _email, _telefono, _colegiado, _tipoContrato, _jornada, _horasObjetivo, _diasVacaciones, _preferencias, _observaciones, _documento]) {
       c.dispose();
     }
     super.dispose();
@@ -154,6 +166,15 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
         'especialidadesIds': _especialidades.toList(),
         'competencias': [for (final e in _competencias.entries) {'competenciaId': e.key, 'vigenteHasta': e.value}],
         'serviciosIds': _servicios.toList(),
+        'fechaIncorporacion': _incorporacion,
+        'situacion': _situacion,
+        'tipoContrato': _texto(_tipoContrato),
+        'jornadaHorasSemana': double.tryParse(_jornada.text.trim().replaceAll(',', '.')),
+        'horasObjetivoMes': int.tryParse(_horasObjetivo.text.trim()),
+        'diasVacacionesAnio': int.tryParse(_diasVacaciones.text.trim()),
+        'preferencias': _texto(_preferencias),
+        'observaciones': _texto(_observaciones),
+        'documento': _documento.text.trim(), // vacío = borrar
       });
       ref.invalidate(profesionalesProvider);
       if (widget.existente != null) ref.invalidate(profesionalProvider(widget.existente!.id));
@@ -180,6 +201,18 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
     } catch (e) {
       if (mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
     }
+  }
+
+  static String _iso(DateTime f) => '${f.year.toString().padLeft(4, '0')}-${f.month.toString().padLeft(2, '0')}-${f.day.toString().padLeft(2, '0')}';
+
+  Future<void> _elegirIncorporacion() async {
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: _incorporacion == null ? DateTime.now() : DateTime.parse(_incorporacion!),
+      firstDate: DateTime(1980),
+      lastDate: DateTime(2100),
+    );
+    if (fecha != null) setState(() => _incorporacion = _iso(fecha));
   }
 
   Future<void> _elegirCaducidad(String competenciaId) async {
@@ -250,6 +283,40 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
                 ],
                 onChanged: (x) => setState(() => _usuario = x),
               ),
+              DropdownButtonFormField<String>(
+                initialValue: _situacion,
+                decoration: InputDecoration(labelText: t.campoSituacion),
+                items: [
+                  DropdownMenuItem(value: 'Activo', child: Text(t.situacionActivo)),
+                  DropdownMenuItem(value: 'DeBaja', child: Text(t.situacionBaja)),
+                  DropdownMenuItem(value: 'Excedencia', child: Text(t.situacionExcedencia)),
+                ],
+                onChanged: (x) => setState(() => _situacion = x ?? 'Activo'),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: Text(_incorporacion == null ? t.campoFechaIncorporacion : '${t.campoFechaIncorporacion}: ${formatearFecha(_incorporacion!)}')),
+                TextButton(onPressed: _elegirIncorporacion, child: Text(t.botonElegirFecha)),
+                if (_incorporacion != null) IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _incorporacion = null)),
+              ]),
+              TextFormField(controller: _tipoContrato, decoration: InputDecoration(labelText: t.campoTipoContrato)),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                      controller: _jornada,
+                      decoration: InputDecoration(labelText: t.campoJornadaSemanal),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                      controller: _horasObjetivo, decoration: InputDecoration(labelText: t.campoHorasObjetivoMes), keyboardType: TextInputType.number),
+                ),
+              ]),
+              TextFormField(controller: _diasVacaciones, decoration: InputDecoration(labelText: t.campoDiasVacaciones), keyboardType: TextInputType.number),
+              TextFormField(controller: _preferencias, decoration: InputDecoration(labelText: t.campoPreferencias), maxLines: 2),
+              TextFormField(controller: _documento, decoration: InputDecoration(labelText: t.campoDocumento, helperText: t.campoDocumentoAyuda), textCapitalization: TextCapitalization.characters),
+              TextFormField(controller: _observaciones, decoration: InputDecoration(labelText: t.campoObservaciones), maxLines: 3),
               ChipsSeleccion(
                 etiqueta: t.campoEspecialidades,
                 opciones: [for (final e in o.especialidades) OpcionSeleccion(e.id, e.nombre)],

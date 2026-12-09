@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MedicalHub.Application.Horas;
 
 /// <summary>
-/// Turnos hechos fuera de la planificación. El profesional los añade al terminar (o los genera su fichaje) y quedan pendientes hasta
+/// Turnos hechos fuera de la planificación. El profesional los añade al terminar y quedan pendientes hasta
 /// que los aprueba administración, RR. HH. o un responsable de hospital (este solo en sus centros). Solo los aprobados computan.
 /// El importe es horas × precio por hora de la categoría del profesional.
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class TurnosExtraServicio(IAppDbContext db, IContextoActual contex
                 throw new ExcepcionConflicto("Ese horario coincide con otro turno extra suyo.");
 
             TurnoExtra extra;
-            try { extra = new TurnoExtra(org, profesionalId, servicioId, s.Fecha, inicio, fin, 0, OrigenTurnoExtra.Manual, s.Motivo, null, uid, ahora); }
+            try { extra = new TurnoExtra(org, profesionalId, servicioId, s.Fecha, inicio, fin, OrigenTurnoExtra.Manual, s.Motivo, uid, ahora); }
             catch (ExcepcionDominio e) { throw new ExcepcionValidacion(new Dictionary<string, string[]> { [nameof(s.Fin)] = [e.Message] }); }
             db.TurnosExtra.Add(extra);
             await db.SaveChangesAsync(token);
@@ -126,6 +126,7 @@ public sealed class TurnosExtraServicio(IAppDbContext db, IContextoActual contex
         var profesionales = await db.Profesionales.Where(p => profIds.Contains(p.Id))
             .Select(p => new { p.Id, p.Nombre, p.Apellidos, p.CategoriaId }).ToDictionaryAsync(p => p.Id, ct);
         var categorias = await db.CategoriasProfesionales.ToDictionaryAsync(c => c.Id, c => c.Nombre, ct);
+        var verCostes = contexto.TieneRol(MedicalHub.Domain.Identidad.Rol.AdministradorSociedad);
         var tarifas = await db.TarifasHora.ToDictionaryAsync(t => t.CategoriaProfesionalId, t => t.ImportePorHora, ct);
         var servicios = await (from s in db.Servicios join c in db.Centros on s.CentroId equals c.Id where servIds.Contains(s.Id)
                                select new { s.Id, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria }).ToDictionaryAsync(x => x.Id, ct);
@@ -136,7 +137,8 @@ public sealed class TurnosExtraServicio(IAppDbContext db, IContextoActual contex
             var s = servicios[t.ServicioId];
             var inicio = CalculadoraHorario.ALocal(s.ZonaHoraria, t.InicioUtc);
             var fin = CalculadoraHorario.ALocal(s.ZonaHoraria, t.FinUtc);
-            decimal? porHora = tarifas.TryGetValue(p.CategoriaId, out var imp) ? imp : null;
+            // Tarifas e importes: solo los ve el administrador general.
+            decimal? porHora = verCostes && tarifas.TryGetValue(p.CategoriaId, out var imp) ? imp : null;
             return new TurnoExtraDto(t.Id, t.ProfesionalId, $"{p.Nombre} {p.Apellidos}".Trim(), categorias.GetValueOrDefault(p.CategoriaId, "—"),
                 t.ServicioId, s.Servicio, s.Centro, t.Fecha, inicio.ToString("HH:mm"), fin.ToString("HH:mm"), DateOnly.FromDateTime(fin) > t.Fecha,
                 Math.Round(t.Horas, 2), t.EsMedioTurno, t.Origen, t.Estado, t.Motivo, t.MotivoResolucion, porHora,

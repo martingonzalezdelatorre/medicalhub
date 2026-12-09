@@ -27,17 +27,17 @@ class ShellNavegacion extends ConsumerWidget {
 
   static List<_Destino> _destinos(AppLocalizations t, PerfilUsuario perfil) {
     final admin = perfil.tieneRol(Rol.administradorSociedad);
-    final lectura = admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.responsableCentro);
+    final lectura = admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.responsableCentro) || perfil.tieneRol(Rol.soloLectura);
     final gestion = admin || perfil.tieneRol(Rol.coordinadorMedico);
     final rrhh = perfil.tieneRol(Rol.recursosHumanos);
     return [
       _Destino('/', Icons.home_outlined, t.menuInicio),
       if (lectura) _Destino('/planificacion', Icons.calendar_month_outlined, t.menuPlanificacion),
       if (gestion) _Destino('/cobertura', Icons.groups_2_outlined, t.menuCobertura),
-      if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/fichaje', Icons.fingerprint, t.menuFichaje),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mi-planificacion', Icons.event_available_outlined, t.menuMiPlanificacion),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mis-turnos', Icons.fact_check_outlined, t.menuMisTurnos),
-      if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/fichajes-personal', Icons.share_location_outlined, 'Fichajes del personal'),
+      if (gestion || perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/cambios-turno', Icons.swap_horiz_outlined, t.menuCambiosTurno),
+      if (gestion || perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/incidencias', Icons.report_problem_outlined, t.menuIncidencias),
       if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/turnos-extra', Icons.more_time_outlined, t.menuTurnosExtra),
       if (perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/mi-disponibilidad', Icons.beach_access_outlined, t.menuMiDisponibilidad),
       if (lectura) _Destino('/cuadrantes', Icons.view_timeline_outlined, t.menuCuadrantes),
@@ -48,6 +48,7 @@ class ShellNavegacion extends ConsumerWidget {
       if (gestion) _Destino('/reglas', Icons.rule_folder_outlined, t.menuReglas),
       if (admin || rrhh) _Destino('/catalogos', Icons.category_outlined, t.menuCatalogos),
       if (admin) _Destino('/usuarios', Icons.group_outlined, t.menuUsuarios),
+      if (admin) _Destino('/auditoria', Icons.history_outlined, t.menuAuditoria),
       if (perfil.tieneRol(Rol.administradorPlataforma)) _Destino('/organizaciones', Icons.business_outlined, t.menuOrganizaciones),
     ];
   }

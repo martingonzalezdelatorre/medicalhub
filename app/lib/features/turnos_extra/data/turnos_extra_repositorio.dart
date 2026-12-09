@@ -19,7 +19,6 @@ class TurnoExtraDto {
     required this.cruzaMedianoche,
     required this.horas,
     required this.esMedioTurno,
-    required this.origenFichaje,
     required this.estado,
     this.motivo,
     this.importePorHora,
@@ -38,7 +37,6 @@ class TurnoExtraDto {
         cruzaMedianoche: j['cruzaMedianoche'] as bool,
         horas: (j['horas'] as num).toDouble(),
         esMedioTurno: j['esMedioTurno'] as bool,
-        origenFichaje: j['origen'] == 'Fichaje',
         estado: j['estado'] as String,
         motivo: j['motivo'] as String?,
         importePorHora: (j['importePorHora'] as num?)?.toDouble(),
@@ -56,9 +54,6 @@ class TurnoExtraDto {
   final bool cruzaMedianoche;
   final double horas;
   final bool esMedioTurno;
-
-  /// true = lo generó el fichaje del profesional; false = lo añadió él a mano.
-  final bool origenFichaje;
   final String estado;
   final String? motivo;
   final double? importePorHora;

@@ -8,7 +8,9 @@ import '../../../core/tema/tema.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/estado_asincrono.dart';
 import '../../../shared/widgets/utilidades_ui.dart';
+import '../../../core/errores/fallo_api.dart';
 import '../../ausencias/data/ausencias_repositorio.dart';
+import '../../profesionales/data/profesionales_repositorio.dart';
 import '../../estructura/data/estructura_repositorio.dart';
 import '../data/planificacion_repositorio.dart';
 import 'hoja_turno.dart';
@@ -40,6 +42,9 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
   String? _centroId;
   String? _servicioId;
   bool _soloSinCubrir = false;
+  bool _panelProfesionales = false;
+  /// Últimos cambios hechos arrastrando, del más antiguo al más reciente; cada uno sabe cómo revertirse.
+  final _cambios = <Future<void> Function()>[];
 
   static const _estrecho = 600.0;
 
@@ -95,6 +100,103 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
 
     void abrirTurno(TurnoDto turno) => showDialog<void>(
         context: context, builder: (_) => HojaTurno(turnoId: turno.id, filtro: filtro, puedeGestionar: puedeGestionar && !widget.propia));
+    final arrastrar = puedeGestionar && !widget.propia;
+    Future<void> deshacerUltimo() async {
+      if (_cambios.isEmpty) return;
+      final t = AppLocalizations.of(context);
+      final ultimo = _cambios.removeLast();
+      try {
+        await ultimo();
+      } catch (e) {
+        if (mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
+      }
+      ref.invalidate(turnosProvider(filtro));
+      ref.invalidate(cuadrantesProvider);
+      if (mounted) setState(() {});
+    }
+
+    Future<void> soltar(TurnoDto turno, ArrastreProfesional a) async {
+      final t = AppLocalizations.of(context);
+      final repo = ref.read(planificacionRepositorioProvider);
+      final n = turno.necesidades.where((n) => n.plazasLibres > 0).firstOrNull;
+      if (n == null) {
+        mostrarMensaje(context, t.turnoCompleto);
+        return;
+      }
+      void refrescar() {
+        ref.invalidate(turnosProvider(filtro));
+        ref.invalidate(cuadrantesProvider);
+        ref.invalidate(cuadranteProvider(turno.cuadranteId));
+      }
+
+      if (a.grupo.isNotEmpty) {
+        // Varias personas a la vez: se reparten entre las plazas libres del turno; las que no encajan se indican.
+        final libres = {for (final x in turno.necesidades) x.id: x.plazasLibres};
+        final creadas = <String>[];
+        final fallos = <String>[];
+        for (final p in [a, ...a.grupo]) {
+          final destino = libres.entries.where((e) => e.value > 0).firstOrNull;
+          if (destino == null) {
+            fallos.add(p.nombre);
+            continue;
+          }
+          try {
+            final r = await repo.asignar(destino.key, p.profesionalId);
+            libres[destino.key] = destino.value - 1;
+            creadas.add(r.id);
+          } on FalloApi {
+            fallos.add(p.nombre);
+          }
+        }
+        refrescar();
+        if (creadas.isNotEmpty) {
+          _cambios.add(() async {
+            for (final id in creadas) {
+              await repo.quitarAsignacion(id);
+            }
+          });
+          setState(() {});
+        }
+        if (!context.mounted) return;
+        mostrarMensaje(context, fallos.isEmpty ? t.asignadosN(creadas.length) : '${t.asignadosN(creadas.length)} · ${t.noAsignados(fallos.join(', '))}');
+        return;
+      }
+
+      try {
+        final r = await repo.asignar(n.id, a.profesionalId);
+        if (a.asignacionOrigenId != null) await repo.quitarAsignacion(a.asignacionOrigenId!);
+        refrescar();
+        if (!context.mounted) return;
+        _cambios.add(() async {
+          await repo.quitarAsignacion(r.id);
+          if (a.necesidadOrigenId != null) await repo.asignar(a.necesidadOrigenId!, a.profesionalId);
+        });
+        if (_cambios.length > 20) _cambios.removeAt(0);
+        setState(() {});
+        final aviso = r.advertencias.isEmpty ? '' : ' · ${t.asignadoConAdvertencias(r.advertencias.length)}';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text('${a.asignacionOrigenId == null ? t.asignadoA(a.nombre) : t.movidoA(a.nombre)}$aviso'),
+            action: SnackBarAction(
+              label: t.deshacer,
+              onPressed: deshacerUltimo,
+            ),
+          ));
+      } on FalloApi catch (f) {
+        if (!context.mounted) return;
+        mostrarMensaje(context, mensajeDeFallo(t, f));
+        // Se ofrece la lista de quienes sí pueden cubrir el hueco, con el motivo de cada uno.
+        if (await showDialog<bool>(
+                context: context,
+                builder: (_) => DialogoCandidatos(
+                    necesidadId: n.id, asignar: (profesionalId, justificacion) => repo.asignar(n.id, profesionalId, justificacion: justificacion))) ==
+            true) {
+          refrescar();
+        }
+      }
+    }
+
     void irADia(DateTime d) => setState(() {
           _ancla = d;
           _vista = VistaCalendario.dia;
@@ -120,20 +222,46 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
             _soloSinCubrir = v;
           }),
         ),
+      if (arrastrar)
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Wrap(spacing: 8, children: [
+              if (_cambios.isNotEmpty)
+                ActionChip(
+                  avatar: const Icon(Icons.undo, size: 18),
+                  label: Text('${AppLocalizations.of(context).deshacer} (${_cambios.length})'),
+                  onPressed: deshacerUltimo,
+                ),
+              if (ancho >= 1000) FilterChip(
+              avatar: const Icon(Icons.drag_indicator, size: 18),
+              label: Text(AppLocalizations.of(context).panelProfesionales),
+              selected: _panelProfesionales,
+              onSelected: (v) => setState(() => _panelProfesionales = v),
+            ),
+            ]),
+          ),
+        ),
       Expanded(
+        child: Row(children: [
+          Expanded(
         child: EstadoAsincrono(
           valor: turnos,
           alReintentar: () => ref.invalidate(turnosProvider(filtro)),
           constructor: (lista) => switch (vista) {
             VistaCalendario.mes => _VistaMes(ancla: _ancla, rango: rango, turnos: lista, ofrecidas: ofrecidas, alPulsarDia: irADia),
             VistaCalendario.semana when ancho >= _estrecho =>
-              _VistaSemana(lunes: rango.$1, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, alPulsarDia: irADia),
-            VistaCalendario.dia => _VistaAgenda(desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: true),
+              _VistaSemana(lunes: rango.$1, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, alPulsarDia: irADia, alSoltar: arrastrar ? soltar : null),
+            VistaCalendario.dia => _VistaAgenda(desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: true, alSoltar: arrastrar ? soltar : null),
             // Semana en pantalla estrecha y agenda: lista vertical por días
             _ => _VistaAgenda(
-                desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: vista == VistaCalendario.semana),
+                desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: vista == VistaCalendario.semana, alSoltar: arrastrar ? soltar : null),
           },
         ),
+      ),
+          if (arrastrar && ancho >= 1000 && _panelProfesionales) const _PanelProfesionales(),
+        ]),
       ),
     ]);
   }
@@ -247,7 +375,7 @@ String _nombreDia(DateTime d) => toBeginningOfSentenceCase(DateFormat('EEEE d MM
 
 /// Lista vertical agrupada por día (agenda, día y semana en móvil).
 class _VistaAgenda extends StatelessWidget {
-  const _VistaAgenda({required this.desde, required this.hasta, required this.turnos, required this.ofrecidas, required this.alPulsarTurno, required this.mostrarDiasVacios});
+  const _VistaAgenda({required this.desde, required this.hasta, required this.turnos, required this.ofrecidas, required this.alPulsarTurno, required this.mostrarDiasVacios, this.alSoltar});
 
   final DateTime desde;
   final DateTime hasta;
@@ -255,6 +383,7 @@ class _VistaAgenda extends StatelessWidget {
   final List<DiaOfrecido> ofrecidas;
   final ValueChanged<TurnoDto> alPulsarTurno;
   final bool mostrarDiasVacios;
+  final Future<void> Function(TurnoDto, ArrastreProfesional)? alSoltar;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +432,7 @@ class _VistaAgenda extends StatelessWidget {
                 ),
                 for (final o in ofrecidas.where((o) => o.dia == d)) _TarjetaOfrecida(o),
                 if (vacio) Text(t.sinTurnos, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.outline)),
-                for (final turno in porDia[d]!) TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), mostrarNombres: true),
+                for (final turno in porDia[d]!) TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), mostrarNombres: true, alSoltar: alSoltar == null ? null : (a) => alSoltar!(turno, a)),
               ]),
             ),
           ]);
@@ -315,13 +444,14 @@ class _VistaAgenda extends StatelessWidget {
 
 /// Cuadrícula semanal de 7 columnas (tablet y escritorio).
 class _VistaSemana extends StatelessWidget {
-  const _VistaSemana({required this.lunes, required this.turnos, required this.ofrecidas, required this.alPulsarTurno, required this.alPulsarDia});
+  const _VistaSemana({required this.lunes, required this.turnos, required this.ofrecidas, required this.alPulsarTurno, required this.alPulsarDia, this.alSoltar});
 
   final DateTime lunes;
   final List<TurnoDto> turnos;
   final List<DiaOfrecido> ofrecidas;
   final ValueChanged<TurnoDto> alPulsarTurno;
   final ValueChanged<DateTime> alPulsarDia;
+  final Future<void> Function(TurnoDto, ArrastreProfesional)? alSoltar;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +497,7 @@ class _VistaSemana extends StatelessWidget {
                   const SizedBox(height: 4),
                   for (final o in ofrecidas.where((o) => o.dia == dia)) _TarjetaOfrecida(o, compacta: true),
                   for (final turno in turnos.where((x) => soloFecha(x.dia) == dia))
-                    TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), compacta: true),
+                    TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), compacta: true, alSoltar: alSoltar == null ? null : (a) => alSoltar!(turno, a)),
                 ]),
               ),
             );
@@ -525,6 +655,73 @@ class _TarjetaOfrecida extends StatelessWidget {
                   Text(t.dispDisponible, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w700)),
                   Text(detalle, style: Theme.of(context).textTheme.bodySmall),
                 ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Lista de profesionales para arrastrar sobre los turnos del calendario (escritorio y tablet).
+class _PanelProfesionales extends ConsumerStatefulWidget {
+  const _PanelProfesionales();
+
+  @override
+  ConsumerState<_PanelProfesionales> createState() => _EstadoPanelProfesionales();
+}
+
+class _EstadoPanelProfesionales extends ConsumerState<_PanelProfesionales> {
+  String _texto = '';
+  final _seleccion = <String, String>{}; // id → nombre de los profesionales marcados
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final lista = ref.watch(profesionalesProvider(FiltroProfesionales(texto: _texto)));
+    return Container(
+      width: 210,
+      margin: const EdgeInsets.fromLTRB(0, 0, 16, 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.panelProfesionales, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Text(t.arrastraAyuda, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        TextField(
+          decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search), hintText: t.buscar),
+          onChanged: (v) => setState(() => _texto = v),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: EstadoAsincrono(
+            valor: lista,
+            alReintentar: () => ref.invalidate(profesionalesProvider(FiltroProfesionales(texto: _texto))),
+            constructor: (ps) => ListView(children: [
+              for (final p in ps)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(children: [
+                    Checkbox(
+                      visualDensity: VisualDensity.compact,
+                      value: _seleccion.containsKey(p.id),
+                      onChanged: (v) => setState(() => v == true ? _seleccion[p.id] = p.nombreCompleto : _seleccion.remove(p.id)),
+                    ),
+                    Expanded(
+                      child: FichaProfesional(
+                        datos: ArrastreProfesional(
+                          profesionalId: p.id,
+                          nombre: _seleccion.containsKey(p.id) && _seleccion.length > 1 ? '${p.nombreCompleto} +${_seleccion.length - 1}' : p.nombreCompleto,
+                          grupo: _seleccion.containsKey(p.id)
+                              ? [for (final e in _seleccion.entries.where((e) => e.key != p.id)) ArrastreProfesional(profesionalId: e.key, nombre: e.value)]
+                              : const [],
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+            ]),
+          ),
         ),
       ]),
     );

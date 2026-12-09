@@ -14,6 +14,10 @@ public static class AyudasAplicacion
     public static bool EsAlcanceRestringido(this IContextoActual c)
         => (c.TieneRol(Rol.ResponsableCentro) || c.TieneRol(Rol.ResponsableHospital)) && !c.TieneRol(Rol.AdministradorSociedad) && !c.TieneRol(Rol.CoordinadorMedico) && !c.TieneRol(Rol.RecursosHumanos);
 
+    /// <summary>El responsable de planificación (coordinador) solo ve los hospitales que se le asignen; sin ninguno asignado ve todos.</summary>
+    public static bool RequiereFiltroCentros(this IContextoActual c)
+        => c.EsAlcanceRestringido() || (c.TieneRol(Rol.CoordinadorMedico) && !c.TieneRol(Rol.AdministradorSociedad) && !c.TieneRol(Rol.RecursosHumanos));
+
     /// <summary>Comprueba que todos los ids existen en la organización (la consulta ya viene filtrada por sociedad).</summary>
     public static async Task ExigirExistentesAsync<T>(this IQueryable<T> consulta, IEnumerable<Guid>? ids, string campo,
         Validador v, CancellationToken ct) where T : Entidad

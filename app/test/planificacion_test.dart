@@ -75,6 +75,11 @@ class _Servidor {
         ]);
       case ('POST', '/api/necesidades/n-t1/asignaciones'):
         return errorAsignar == null ? json({'id': 'a2', 'profesionalId': 'p2', 'profesional': 'Luis Pérez', 'estado': 'Confirmada'}, 201) : json(errorAsignar!, 422);
+      case ('GET', '/api/profesionales'):
+        return json([
+          {'id': 'p2', 'nombre': 'Luis', 'apellidos': 'Pérez', 'categoriaId': 'cat1', 'especialidadesIds': <String>[], 'competencias': <dynamic>[], 'serviciosIds': ['s1'], 'activo': true},
+          {'id': 'p4', 'nombre': 'Eva', 'apellidos': 'Sanz', 'categoriaId': 'cat1', 'especialidadesIds': <String>[], 'competencias': <dynamic>[], 'serviciosIds': ['s1'], 'activo': true},
+        ]);
       case ('GET', '/api/centros'):
         return json([{'id': 'cen1', 'nombre': 'Hospital Norte', 'tipo': 'Hospital', 'direccion': null, 'zonaHoraria': 'Europe/Madrid', 'activo': true, 'responsablesIds': <String>[]}]);
       case ('GET', '/api/servicios'):
@@ -106,6 +111,47 @@ void main() {
       expect(find.textContaining('22:00–08:00 (+1)'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0/1'), findsOneWidget);
+    });
+
+    testWidgets('arrastrar un profesional del panel a un turno lo asigna', (t) async {
+      final s = _Servidor();
+      await montarApp(t, s.falso);
+      await _ir(t, 'Planificación');
+
+      await t.tap(find.widgetWithText(FilterChip, 'Profesionales'));
+      await t.pumpAndSettle();
+      final g = await t.startGesture(t.getCenter(find.text('Luis Pérez')));
+      await t.pump(const Duration(milliseconds: 100));
+      await g.moveTo(t.getCenter(find.text('Mañana')));
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+
+      final posts = s.peticiones.where((p) => p.method == 'POST' && p.path == '/api/necesidades/n-t1/asignaciones').toList();
+      expect(posts, hasLength(1));
+      expect((posts.single.data as Map)['profesionalId'], 'p2');
+      expect(find.text('Deshacer'), findsOneWidget);
+    });
+
+    testWidgets('marcar varios profesionales y arrastrarlos asigna a todos', (t) async {
+      final s = _Servidor(turnos: [_turno(plazas: 3, asignados: [_ana])]);
+      await montarApp(t, s.falso);
+      await _ir(t, 'Planificación');
+      await t.tap(find.widgetWithText(FilterChip, 'Profesionales'));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(Checkbox).at(0));
+      await t.tap(find.byType(Checkbox).at(1));
+      await t.pumpAndSettle();
+
+      final g = await t.startGesture(t.getCenter(find.textContaining('Luis Pérez').first));
+      await t.pump(const Duration(milliseconds: 100));
+      await g.moveTo(t.getCenter(find.text('Mañana')));
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+
+      expect(s.peticiones.where((p) => p.method == 'POST' && p.path == '/api/necesidades/n-t1/asignaciones'), hasLength(2));
+      expect(find.textContaining('Asignados: 2'), findsOneWidget);
     });
 
     testWidgets('se puede cambiar entre día, mes y agenda', (t) async {

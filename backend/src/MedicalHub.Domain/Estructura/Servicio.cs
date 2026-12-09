@@ -85,6 +85,8 @@ public sealed class Servicio : EntidadDeOrganizacion, IAuditable
     public void Desactivar() => Activo = false;
 }
 
+public enum NaturalezaTurno { Ordinario = 1, Extraordinario = 2, GuardiaPresencia = 3, GuardiaLocalizada = 4 }
+
 /// <summary>Franja horaria tipo de un servicio (p. ej. «Mañana 08:00–15:00», «Guardia 24 h»). Horas en hora local del centro.</summary>
 public sealed class TipoTurno : EntidadDeOrganizacion, IAuditable
 {
@@ -93,7 +95,16 @@ public sealed class TipoTurno : EntidadDeOrganizacion, IAuditable
     public TimeOnly HoraInicio { get; private set; }
     public TimeOnly HoraFin { get; private set; }
     public bool EsGuardia { get; private set; }
+    public NaturalezaTurno Naturaleza { get; private set; } = NaturalezaTurno.Ordinario;
+    /// <summary>Color de presentación en el calendario (#RRGGBB).</summary>
+    public string? Color { get; private set; }
+    /// <summary>Minutos de descanso o pausa que no cuentan como tiempo trabajado.</summary>
+    public int DescansoMinutos { get; private set; }
+    /// <summary>Días de la semana en que se ofrece (bit 0 = lunes … bit 6 = domingo). 127 = todos.</summary>
+    public int DiasSemana { get; private set; } = 127;
     public bool Activo { get; private set; } = true;
+
+    public double DuracionComputableHoras => Math.Max(0, Duracion.TotalHours - DescansoMinutos / 60.0);
 
     /// <summary>Fin igual o anterior al inicio ⇒ termina al día siguiente (inicio = fin equivale a 24 h).</summary>
     public bool CruzaMedianoche => HoraFin <= HoraInicio;
@@ -109,6 +120,24 @@ public sealed class TipoTurno : EntidadDeOrganizacion, IAuditable
     {
         ServicioId = servicioId;
         Actualizar(nombre, inicio, fin, esGuardia);
+    }
+
+    public void EstablecerDetalle(NaturalezaTurno? naturaleza, string? color, int descansoMinutos, int diasSemana)
+    {
+        if (naturaleza is { } n)
+        {
+            if (!Enum.IsDefined(n)) throw new ExcepcionDominio("La naturaleza del turno no es válida.");
+            Naturaleza = n;
+            EsGuardia = n is NaturalezaTurno.GuardiaPresencia or NaturalezaTurno.GuardiaLocalizada;
+        }
+        if (!string.IsNullOrWhiteSpace(color) && !System.Text.RegularExpressions.Regex.IsMatch(color.Trim(), "^#[0-9A-Fa-f]{6}$"))
+            throw new ExcepcionDominio("El color debe tener el formato #RRGGBB.");
+        Color = string.IsNullOrWhiteSpace(color) ? null : color.Trim().ToUpperInvariant();
+        if (descansoMinutos < 0 || descansoMinutos > Duracion.TotalMinutes)
+            throw new ExcepcionDominio("El descanso no puede superar la duración del turno.");
+        DescansoMinutos = descansoMinutos;
+        if (diasSemana is < 1 or > 127) throw new ExcepcionDominio("Indique al menos un día de la semana.");
+        DiasSemana = diasSemana;
     }
 
     public void Actualizar(string nombre, TimeOnly inicio, TimeOnly fin, bool esGuardia)

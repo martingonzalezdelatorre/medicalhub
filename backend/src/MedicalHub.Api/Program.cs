@@ -35,6 +35,7 @@ builder.Services.AddInfraestructura(builder.Configuration, builder.Environment.I
 
 builder.Services.Configure<MedicalHub.Application.Retencion.OpcionesRetencion>(builder.Configuration.GetSection(MedicalHub.Application.Retencion.OpcionesRetencion.Seccion));
 builder.Services.AddHostedService<ServicioRetencion>();
+builder.Services.AddHostedService<ServicioRecordatorios>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoActual, ContextoActual>();
 
@@ -77,13 +78,12 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(Politicas.AdministradorPlataforma, p => p.Combine(completa).RequireRole("AdministradorPlataforma"));
     o.AddPolicy(Politicas.AdministradorSociedad, p => p.Combine(completa).RequireRole("AdministradorSociedad"));
     o.AddPolicy(Politicas.LecturaSociedad, p => p.Combine(completa)
-        .RequireRole("AdministradorSociedad", "CoordinadorMedico", "ResponsableCentro"));
+        .RequireRole("AdministradorSociedad", "CoordinadorMedico", "ResponsableCentro", "SoloLectura"));
     o.AddPolicy(Politicas.GestionPlanificacion, p => p.Combine(completa).RequireRole("AdministradorSociedad", "CoordinadorMedico"));
     o.AddPolicy(Politicas.GestionRecursosHumanos, p => p.Combine(completa).RequireRole("AdministradorSociedad", "RecursosHumanos"));
     o.AddPolicy(Politicas.LecturaEstructura, p => p.Combine(completa)
-        .RequireRole("AdministradorSociedad", "CoordinadorMedico", "ResponsableCentro", "RecursosHumanos"));
+        .RequireRole("AdministradorSociedad", "CoordinadorMedico", "ResponsableCentro", "RecursosHumanos", "SoloLectura"));
     o.AddPolicy(Politicas.UsuarioSociedad, p => p.Combine(completa).RequireClaim("org"));
-    o.AddPolicy(Politicas.ConsultaFichajes, p => p.Combine(completa).RequireRole("AdministradorSociedad", "RecursosHumanos", "ResponsableHospital"));
     o.AddPolicy(Politicas.AprobacionTurnosExtra, p => p.Combine(completa).RequireRole("AdministradorSociedad", "RecursosHumanos", "ResponsableHospital"));
 });
 

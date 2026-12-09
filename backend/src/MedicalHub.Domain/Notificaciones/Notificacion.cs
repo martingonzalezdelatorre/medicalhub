@@ -13,7 +13,18 @@ public enum TipoNotificacion
     OfertaRechazada = 7,
     SustitucionAprobada = 8,
     SustitucionDenegada = 9,
-    OfertaRetirada = 10
+    OfertaRetirada = 10,
+    CuadrantePublicado = 11,
+    TurnoModificado = 12,
+    MensajeAdministracion = 13,
+    CambioTurnoSolicitado = 14,
+    CambioTurnoAceptado = 15,
+    CambioTurnoRechazado = 16,
+    CambioTurnoAprobado = 17,
+    CambioTurnoDenegado = 18,
+    RecordatorioTurno = 19,
+    IncidenciaRegistrada = 20,
+    IncidenciaResuelta = 21
 }
 
 /// <summary>

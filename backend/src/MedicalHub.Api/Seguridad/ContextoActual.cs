@@ -37,7 +37,6 @@ public static class Politicas
     public const string GestionPlanificacion = nameof(GestionPlanificacion);
     /// <summary>Administrador de sociedad o RRHH y Administración (perfiles, tipos de turno y tarifas).</summary>
     public const string GestionRecursosHumanos = nameof(GestionRecursosHumanos);
-    public const string ConsultaFichajes = nameof(ConsultaFichajes);
     /// <summary>Lectura de centros y servicios: los roles de lectura más RRHH y Administración.</summary>
     public const string LecturaEstructura = nameof(LecturaEstructura);
     /// <summary>Cualquier usuario de una sociedad con sesión completa.</summary>

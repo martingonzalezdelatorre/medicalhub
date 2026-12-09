@@ -30,6 +30,11 @@ public sealed class ProfesionalesController(ProfesionalesServicio servicio) : Co
     public async Task<ActionResult<IReadOnlyList<CambioHistorialDto>>> Historial(Guid id, CancellationToken ct)
         => Ok(await servicio.HistorialAsync(id, ct));
 
+    [HttpPost("importar")]
+    [Authorize(Politicas.AdministradorSociedad)]
+    public async Task<ActionResult<ResultadoImportacionDto>> Importar(SolicitudImportacionProfesionales solicitud, CancellationToken ct)
+        => await servicio.ImportarAsync(solicitud, ct);
+
     [HttpPost]
     [Authorize(Politicas.AdministradorSociedad)]
     public async Task<ActionResult<ProfesionalDto>> Crear(SolicitudProfesional solicitud, CancellationToken ct)

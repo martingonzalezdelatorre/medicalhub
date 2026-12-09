@@ -37,6 +37,7 @@ public interface IAppDbContext
     DbSet<NecesidadCobertura> Necesidades { get; }
     DbSet<Asignacion> Asignaciones { get; }
     DbSet<VersionCuadrante> VersionesCuadrante { get; }
+    DbSet<LecturaCuadrante> LecturasCuadrante { get; }
     DbSet<PlantillaCuadrante> Plantillas { get; }
     DbSet<ReglaPlanificacion> Reglas { get; }
     DbSet<ExcepcionRegla> Excepciones { get; }
@@ -45,9 +46,10 @@ public interface IAppDbContext
     DbSet<Disponibilidad> Disponibilidades { get; }
     DbSet<Vacante> Vacantes { get; }
     DbSet<OfertaSustitucion> Ofertas { get; }
+    DbSet<CambioTurno> CambiosTurno { get; }
+    DbSet<Incidencia> Incidencias { get; }
     DbSet<RegistroHoras> RegistrosHoras { get; }
     DbSet<AjusteHoras> AjustesHoras { get; }
-    DbSet<Fichaje> Fichajes { get; }
     DbSet<TurnoExtra> TurnosExtra { get; }
     DbSet<Notificacion> Notificaciones { get; }
     DbSet<T> Set<T>() where T : class;

@@ -49,7 +49,8 @@ public sealed record TurnoDto(Guid Id, Guid CuadranteId, EstadoCuadrante Cuadran
     string InicioLocal, string FinLocal, DateTimeOffset InicioUtc, DateTimeOffset FinUtc, bool CruzaMedianoche, double DuracionHoras,
     Guid CentroId, string Centro, string ZonaHoraria, Guid ServicioId, string Servicio,
     Guid TipoTurnoId, string TipoTurno, bool EsGuardia,
-    IReadOnlyList<NecesidadDto> Necesidades, int PlazasTotales, int PlazasCubiertas, int PlazasExcedidas = 0)
+    IReadOnlyList<NecesidadDto> Necesidades, int PlazasTotales, int PlazasCubiertas, int PlazasExcedidas = 0,
+    string? Color = null, NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario)
 {
     public bool SinCubrir => PlazasCubiertas < PlazasTotales;
 
@@ -72,7 +73,7 @@ public static class AlcancePlanificacion
     /// <summary>Servicios que el usuario puede consultar (el responsable de centro solo ve los de sus centros).</summary>
     public static IQueryable<Servicio> Servicios(IAppDbContext db, IContextoActual contexto)
     {
-        if (!contexto.EsAlcanceRestringido()) return db.Servicios;
+        if (!contexto.RequiereFiltroCentros()) return db.Servicios;
         var centros = CentrosServicio.Visibles(db, contexto).Select(c => c.Id);
         return db.Servicios.Where(s => centros.Contains(s.CentroId));
     }

@@ -42,6 +42,7 @@ const _$RolEnumMap = {
   Rol.responsableCentro: 'ResponsableCentro',
   Rol.recursosHumanos: 'RecursosHumanos',
   Rol.responsableHospital: 'ResponsableHospital',
+  Rol.soloLectura: 'SoloLectura',
 };
 
 RespuestaSesion _$RespuestaSesionFromJson(Map<String, dynamic> json) =>

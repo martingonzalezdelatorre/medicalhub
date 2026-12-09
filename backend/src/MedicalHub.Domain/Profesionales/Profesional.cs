@@ -3,6 +3,8 @@ using MedicalHub.Domain.Estructura;
 
 namespace MedicalHub.Domain.Profesionales;
 
+public enum SituacionProfesional { Activo = 1, DeBaja = 2, Excedencia = 3 }
+
 public sealed class ProfesionalEspecialidad
 {
     private ProfesionalEspecialidad() { }
@@ -51,6 +53,18 @@ public sealed class Profesional : EntidadDeOrganizacion, IAuditable
     public string? NumeroColegiado { get; private set; }
     public Guid CategoriaId { get; private set; }
     public bool Activo { get; private set; } = true;
+    public DateOnly? FechaIncorporacion { get; private set; }
+    public SituacionProfesional Situacion { get; private set; } = SituacionProfesional.Activo;
+    /// <summary>Tipo de contrato o vínculo (texto libre: plantilla, autónomo, colaborador…).</summary>
+    public string? TipoContrato { get; private set; }
+    public decimal? JornadaHorasSemana { get; private set; }
+    public int? HorasObjetivoMes { get; private set; }
+    public string? Preferencias { get; private set; }
+    public string? Observaciones { get; private set; }
+    /// <summary>DNI o NIE (opcional). Dato personal: solo lo ve y edita el administrador general.</summary>
+    public string? Documento { get; private set; }
+    /// <summary>Días de vacaciones que le corresponden por año natural.</summary>
+    public int DiasVacacionesAnio { get; private set; } = 22;
     public DateTimeOffset FechaCreacion { get; private set; }
 
     public IReadOnlyCollection<ProfesionalEspecialidad> Especialidades => _especialidades;
@@ -82,6 +96,46 @@ public sealed class Profesional : EntidadDeOrganizacion, IAuditable
         Telefono = TextoOpcional(telefono, "El teléfono", 30);
         NumeroColegiado = TextoOpcional(numeroColegiado, "El número de colegiado", 30);
         CategoriaId = ValidarCategoria(categoriaId);
+    }
+
+    public void ActualizarLaboral(DateOnly? fechaIncorporacion, SituacionProfesional situacion, string? tipoContrato,
+        decimal? jornadaHorasSemana, int? horasObjetivoMes, string? preferencias, string? observaciones)
+    {
+        if (!Enum.IsDefined(situacion)) throw new ExcepcionDominio("La situación del profesional no es válida.");
+        if (jornadaHorasSemana is < 0 or > 80) throw new ExcepcionDominio("La jornada semanal debe estar entre 0 y 80 horas.");
+        if (horasObjetivoMes is < 0 or > 400) throw new ExcepcionDominio("Las horas objetivo del mes deben estar entre 0 y 400.");
+        FechaIncorporacion = fechaIncorporacion;
+        Situacion = situacion;
+        TipoContrato = TextoOpcional(tipoContrato, "El tipo de contrato", 100);
+        JornadaHorasSemana = jornadaHorasSemana;
+        HorasObjetivoMes = horasObjetivoMes;
+        Preferencias = TextoOpcional(preferencias, "Las preferencias", 1000);
+        Observaciones = TextoOpcional(observaciones, "Las observaciones", 2000);
+    }
+
+    public void EstablecerDocumento(string? documento)
+    {
+        if (string.IsNullOrWhiteSpace(documento)) { Documento = null; return; }
+        var d = documento.Trim().ToUpperInvariant().Replace("-", "").Replace(" ", "");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(d, @"^([0-9]{8}|[XYZ][0-9]{7})[A-Z]$"))
+            throw new ExcepcionDominio("El DNI o NIE no tiene un formato válido.");
+        const string letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+        var numero = int.Parse((d[0] switch { 'X' => "0", 'Y' => "1", 'Z' => "2", _ => d[0].ToString() }) + d[1..8]);
+        if (letras[numero % 23] != d[8]) throw new ExcepcionDominio("La letra del DNI o NIE no es correcta.");
+        Documento = d;
+    }
+
+    public void EstablecerDiasVacaciones(int dias)
+    {
+        if (dias is < 0 or > 60) throw new ExcepcionDominio("Los días de vacaciones deben estar entre 0 y 60.");
+        DiasVacacionesAnio = dias;
+    }
+
+    /// <summary>El propio profesional solo puede cambiar su teléfono y sus preferencias.</summary>
+    public void ActualizarContactoPropio(string? telefono, string? preferencias)
+    {
+        Telefono = TextoOpcional(telefono, "El teléfono", 30);
+        Preferencias = TextoOpcional(preferencias, "Las preferencias", 1000);
     }
 
     public void VincularUsuario(Guid? usuarioId) => UsuarioId = usuarioId;
@@ -128,6 +182,8 @@ public static class EvaluadorElegibilidad
     {
         var motivos = new List<string>();
         if (!profesional.Activo) motivos.Add("El profesional está inactivo.");
+        else if (profesional.Situacion == SituacionProfesional.DeBaja) motivos.Add("El profesional está de baja.");
+        else if (profesional.Situacion == SituacionProfesional.Excedencia) motivos.Add("El profesional está en excedencia.");
         if (!servicio.Activo) motivos.Add("El servicio está inactivo.");
         if (profesional.ServiciosAutorizados.All(s => s.ServicioId != servicio.Id))
             motivos.Add("No está autorizado para este servicio.");

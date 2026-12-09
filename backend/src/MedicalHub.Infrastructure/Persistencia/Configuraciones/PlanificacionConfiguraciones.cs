@@ -95,6 +95,9 @@ internal sealed class TipoTurnoConfiguracion : IEntityTypeConfiguration<TipoTurn
         b.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
         b.Ignore(x => x.CruzaMedianoche);
         b.Ignore(x => x.Duracion);
+        b.Ignore(x => x.DuracionComputableHoras);
+        b.Property(x => x.Naturaleza).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Color).HasMaxLength(7);
         b.HasOne<Servicio>().WithMany().HasForeignKey(x => x.ServicioId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.ServicioId, x.Nombre }).IsUnique();
     }
@@ -141,6 +144,13 @@ internal sealed class ProfesionalConfiguracion :IEntityTypeConfiguration<Profesi
         b.Property(x => x.Telefono).HasMaxLength(30);
         b.Property(x => x.NumeroColegiado).HasMaxLength(30);
         b.Ignore(x => x.NombreCompleto);
+        b.Property(x => x.Situacion).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.TipoContrato).HasMaxLength(100);
+        b.Property(x => x.DiasVacacionesAnio);
+        b.Property(x => x.JornadaHorasSemana).HasPrecision(5, 2);
+        b.Property(x => x.Preferencias).HasMaxLength(1000);
+        b.Property(x => x.Observaciones).HasMaxLength(2000);
+        b.Property(x => x.Documento).HasMaxLength(12);
         b.HasOne<CategoriaProfesional>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.OrganizacionId, x.NumeroColegiado }).IsUnique().HasFilter("[NumeroColegiado] IS NOT NULL");
         b.HasIndex(x => x.UsuarioId).IsUnique().HasFilter("[UsuarioId] IS NOT NULL");

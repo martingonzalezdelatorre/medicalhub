@@ -85,6 +85,18 @@ internal sealed class VersionCuadranteConfiguracion : IEntityTypeConfiguration<V
     }
 }
 
+internal sealed class LecturaCuadranteConfiguracion : IEntityTypeConfiguration<LecturaCuadrante>
+{
+    public void Configure(EntityTypeBuilder<LecturaCuadrante> b)
+    {
+        b.ToTable("LecturasCuadrante");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.HasOne<Cuadrante>().WithMany().HasForeignKey(x => x.CuadranteId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CuadranteId, x.ProfesionalId, x.Version }).IsUnique();
+    }
+}
+
 internal sealed class PlantillaConfiguracion : IEntityTypeConfiguration<PlantillaCuadrante>
 {
     public void Configure(EntityTypeBuilder<PlantillaCuadrante> b)

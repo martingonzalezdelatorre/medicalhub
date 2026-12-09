@@ -159,6 +159,7 @@ class _EstadoDialogoNuevoUsuario extends ConsumerState<_DialogoNuevoUsuario> {
         Rol.responsableCentro => 'ResponsableCentro',
         Rol.recursosHumanos => 'RecursosHumanos',
         Rol.responsableHospital => 'ResponsableHospital',
+        Rol.soloLectura => 'SoloLectura',
       };
 
   @override

@@ -25,4 +25,5 @@ const _$RolEnumMap = {
   Rol.responsableCentro: 'ResponsableCentro',
   Rol.recursosHumanos: 'RecursosHumanos',
   Rol.responsableHospital: 'ResponsableHospital',
+  Rol.soloLectura: 'SoloLectura',
 };

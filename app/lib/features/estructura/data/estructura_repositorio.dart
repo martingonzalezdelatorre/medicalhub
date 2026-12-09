@@ -31,9 +31,6 @@ class CentroDto {
     required this.zonaHoraria,
     required this.activo,
     required this.responsablesIds,
-    this.latitud,
-    this.longitud,
-    this.radioMetros,
   });
 
   factory CentroDto.fromJson(Map<String, dynamic> json) => _$CentroDtoFromJson(json);
@@ -45,11 +42,6 @@ class CentroDto {
   final String zonaHoraria;
   final bool activo;
   final List<String> responsablesIds;
-  final double? latitud;
-  final double? longitud;
-  final int? radioMetros;
-
-  bool get tieneGeovalla => latitud != null && longitud != null && radioMetros != null;
 }
 
 @JsonSerializable(createToJson: false)
@@ -63,6 +55,11 @@ class TipoTurnoDto {
     required this.activo,
     required this.cruzaMedianoche,
     required this.duracionHoras,
+    this.naturaleza = 'Ordinario',
+    this.color,
+    this.descansoMinutos = 0,
+    this.diasSemana = 127,
+    this.duracionComputableHoras = 0,
   });
 
   factory TipoTurnoDto.fromJson(Map<String, dynamic> json) => _$TipoTurnoDtoFromJson(json);
@@ -77,6 +74,17 @@ class TipoTurnoDto {
   final bool activo;
   final bool cruzaMedianoche;
   final double duracionHoras;
+
+  /// Ordinario, Extraordinario, GuardiaPresencia o GuardiaLocalizada.
+  final String naturaleza;
+
+  /// #RRGGBB o null.
+  final String? color;
+  final int descansoMinutos;
+
+  /// Bit 0 = lunes … bit 6 = domingo.
+  final int diasSemana;
+  final double duracionComputableHoras;
 
   String get franja => '${horaInicio.substring(0, 5)}–${horaFin.substring(0, 5)}';
 }

@@ -70,6 +70,7 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
         await ComprobarDuplicadoTipoAsync(servicioId, s.Nombre, null, ct);
 
         var tipo = new TipoTurno(org, servicioId, s.Nombre, s.HoraInicio, s.HoraFin, s.EsGuardia);
+        tipo.EstablecerDetalle(s.Naturaleza, s.Color, s.DescansoMinutos, s.DiasSemana);
         db.TiposTurno.Add(tipo);
         await db.SaveChangesAsync(ct);
         return ATipoDto(tipo);
@@ -81,6 +82,7 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
         var tipo = await BuscarTipoAsync(servicioId, tipoId, ct);
         await ComprobarDuplicadoTipoAsync(servicioId, s.Nombre, tipoId, ct);
         tipo.Actualizar(s.Nombre, s.HoraInicio, s.HoraFin, s.EsGuardia);
+        tipo.EstablecerDetalle(s.Naturaleza ?? tipo.Naturaleza, s.Color, s.DescansoMinutos, s.DiasSemana);
         await db.SaveChangesAsync(ct);
         return ATipoDto(tipo);
     }
@@ -144,7 +146,7 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
 
     private IQueryable<Servicio> Visibles()
     {
-        if (!contexto.EsAlcanceRestringido()) return db.Servicios;
+        if (!contexto.RequiereFiltroCentros()) return db.Servicios;
         var centros = CentrosServicio.Visibles(db, contexto).Select(c => c.Id);
         return db.Servicios.Where(s => centros.Contains(s.CentroId));
     }
@@ -211,7 +213,7 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
     }
 
     private static TipoTurnoDto ATipoDto(TipoTurno t) => new(t.Id, t.Nombre, t.HoraInicio, t.HoraFin, t.EsGuardia, t.Activo,
-        t.CruzaMedianoche, t.Duracion.TotalHours);
+        t.CruzaMedianoche, t.Duracion.TotalHours, t.Naturaleza, t.Color, t.DescansoMinutos, t.DiasSemana, t.DuracionComputableHoras);
 
     private static RequisitoDto ARequisitoDto(RequisitoCobertura r) => new(r.Id, r.TipoTurnoId, r.NumeroProfesionales, r.CategoriaProfesionalId);
 }

@@ -89,11 +89,10 @@ public class TarifasTests(FabricaApi fabrica)
         var turno = await CrearTipoTurnoAsync(rrhh, servicio, "Noche");
         Assert.Equal(HttpStatusCode.NoContent, (await rrhh.PostAsync($"/api/servicios/{servicio}/tipos-turno/{turno}/desactivar", null)).StatusCode);
 
-        // Tarifas
+        // Tarifas (RR. HH. no las ve ni las modifica)
         var r = await rrhh.PutAsJsonAsync($"/api/servicios/{servicio}/tarifas",
             new { tarifas = new[] { new { tipoTurnoId = turno, categoriaProfesionalId = perfil, importe = 90m } } });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Single(await ListarAsync(rrhh, servicio));
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);   // las tarifas son solo del administrador general
 
         // Lectura de centros y servicios
         Assert.Equal(HttpStatusCode.OK, (await rrhh.GetAsync("/api/centros")).StatusCode);

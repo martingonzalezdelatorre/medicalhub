@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using MedicalHub.Application.Comun;
+using MedicalHub.Application.Notificaciones;
 using MedicalHub.Application.Reglas;
 using MedicalHub.Domain.Comun;
+using MedicalHub.Domain.Notificaciones;
 using MedicalHub.Domain.Planificacion;
 using MedicalHub.Domain.Profesionales;
 using MedicalHub.Domain.Seguridad;
@@ -18,7 +20,8 @@ public sealed partial class CuadrantesServicio(
     CalendarioServicio calendario,
     TurnosServicio turnosServicio,
     EvaluacionServicio evaluacion,
-    AutoAsignacionServicio autoAsignacion)
+    AutoAsignacionServicio autoAsignacion,
+    NotificacionesServicio notificaciones)
 {
     // ───────────── Consulta ─────────────
 
@@ -144,6 +147,13 @@ public sealed partial class CuadrantesServicio(
             });
             db.VersionesCuadrante.Add(new VersionCuadrante(cuadrante.OrganizacionId!.Value, id, cuadrante.Version, ahora, uid,
                 turnos.Count, turnos.Sum(t => t.PlazasTotales), turnos.Sum(t => t.PlazasCubiertas), json));
+
+            // Aviso a cada profesional con turnos en el cuadrante que se acaba de publicar.
+            var afectados = turnos.SelectMany(t => t.Necesidades).SelectMany(n => n.Asignaciones).Select(a => a.ProfesionalId).Distinct().ToList();
+            foreach (var profesionalId in afectados)
+                await notificaciones.CrearParaProfesionalAsync(cuadrante.OrganizacionId!.Value, profesionalId, TipoNotificacion.CuadrantePublicado,
+                    "Cuadrante publicado", $"Ya puede consultar su cuadrante «{cuadrante.Nombre}» ({cuadrante.Desde:dd/MM} – {cuadrante.Hasta:dd/MM}).",
+                    cuadrante.Id, token, excepto: uid);
             await db.SaveChangesAsync(token);
             return true;
         }, ct);

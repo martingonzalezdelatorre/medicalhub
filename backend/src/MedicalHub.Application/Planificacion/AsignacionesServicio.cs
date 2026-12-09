@@ -180,6 +180,78 @@ public sealed class AsignacionesServicio(IAppDbContext db, IContextoActual conte
         }, ct);
     }
 
+    /// <summary>
+    /// Aplica un cambio de turno ya acordado entre dos compañeros, de una sola vez: el compañero ocupa el turno del solicitante y,
+    /// si hay <paramref name="destinoId"/>, el solicitante ocupa el del compañero. Se evalúan las reglas de cada nuevo ocupante (sin contar
+    /// los turnos que dejan) y, si hay infracciones, hace falta una excepción justificada. Funciona también en cuadrantes publicados.
+    /// </summary>
+    public async Task IntercambiarAsync(Guid origenId, Guid? destinoId, Guid companeroId, SolicitudExcepcion? excepcion, CancellationToken ct)
+    {
+        var org = contexto.ExigirOrganizacion();
+        var uid = contexto.UsuarioId;
+        await db.EnTransaccionAsync(async token =>
+        {
+            var origen = await db.Asignaciones.FirstOrDefaultAsync(a => a.Id == origenId, token) ?? throw new ExcepcionNoEncontrado("Asignación no encontrada.");
+            var destino = destinoId is { } d
+                ? await db.Asignaciones.FirstOrDefaultAsync(a => a.Id == d, token) ?? throw new ExcepcionNoEncontrado("Asignación no encontrada.")
+                : null;
+            if (!origen.EstaActiva || destino is { EstaActiva: false })
+                throw new ExcepcionConflicto("Alguno de los turnos ya no está asignado a quien lo tenía.");
+            if (destino is not null && destino.ProfesionalId != companeroId) throw new ExcepcionConflicto("El turno de destino ya no es del compañero.");
+
+            var recursos = new List<string> { $"necesidad:{origen.NecesidadId}", $"profesional:{origen.ProfesionalId}", $"profesional:{companeroId}" };
+            if (destino is not null) recursos.Add($"necesidad:{destino.NecesidadId}");
+            foreach (var r in recursos.Distinct().Order(StringComparer.Ordinal)) await db.BloquearAsync(r, token);
+
+            var solicitanteId = origen.ProfesionalId;
+            var datos = await evaluacion.CargarDatosAsync(token);
+            var ahora = reloj.GetUtcNow();
+            var bloqueantes = new List<(Violacion V, Guid TurnoId, Guid ProfesionalId)>();
+            var nuevas = new List<Asignacion>();
+
+            async Task ColocarAsync(Asignacion salida, Guid entraProfesionalId)
+            {
+                var necesidad = await db.Necesidades.FirstAsync(n => n.Id == salida.NecesidadId, token);
+                var turno = await db.Turnos.FirstAsync(t => t.Id == salida.TurnoId, token);
+                var cuadrante = await db.Cuadrantes.FirstAsync(c => c.Id == turno.CuadranteId, token);
+                if (cuadrante.Estado == EstadoCuadrante.Archivado) throw new ExcepcionConflicto("El cuadrante está archivado.");
+                if (await db.Asignaciones.AnyAsync(a => a.NecesidadId == necesidad.Id && a.ProfesionalId == entraProfesionalId && a.Estado != EstadoAsignacion.Cancelada, token))
+                    throw new ExcepcionConflicto("La persona ya está asignada a ese turno.");
+                var profesional = await db.Profesionales.FirstAsync(p => p.Id == entraProfesionalId, token);
+                var servicio = await db.Servicios.FirstAsync(s => s.Id == turno.ServicioId, token);
+                var ligero = await evaluacion.LigeroAsync(turno, datos, token);
+                var otras = ((await evaluacion.AsignacionesAsync([entraProfesionalId], turno.InicioUtc - datos.Horizonte, turno.FinUtc + datos.Horizonte, datos, token))
+                    .GetValueOrDefault(entraProfesionalId) ?? [])
+                    .Where(o => o.AsignacionId != origen.Id && o.AsignacionId != destino?.Id).ToList();
+                var persona = (await evaluacion.PersonasAsync([entraProfesionalId], turno.InicioUtc - datos.Horizonte, turno.FinUtc + datos.Horizonte, token))
+                    .GetValueOrDefault(entraProfesionalId) ?? DatosPersona.Vacio;
+                var violaciones = MotorReglas.EvaluarAsignacion(new ContextoEvaluacion
+                {
+                    Profesional = profesional, Servicio = servicio, Necesidad = necesidad, Turno = ligero, Otras = otras,
+                    Competencias = datos.Competencias, Servicios = datos.Servicios,
+                    Ausencias = persona.Ausencias, Disponibilidades = persona.Disponibilidades
+                }, MotorReglas.Efectivas(datos.Reglas, turno.ServicioId));
+                foreach (var v in violaciones.Where(v => v.Bloquea)) bloqueantes.Add((v, turno.Id, entraProfesionalId));
+                nuevas.Add(new Asignacion(org, necesidad.Id, turno, entraProfesionalId, uid, ahora));
+            }
+
+            await ColocarAsync(origen, companeroId);
+            if (destino is not null) await ColocarAsync(destino, solicitanteId);
+            ExigirAutorizacion(bloqueantes.Select(b => b.V).ToList(), excepcion);
+
+            origen.Cancelar(ahora, "Cambio de turno");
+            destino?.Cancelar(ahora, "Cambio de turno");
+            foreach (var n in nuevas) db.Asignaciones.Add(n);
+            foreach (var (v, turnoId, profId) in bloqueantes)
+            {
+                var asignacion = nuevas.First(n => n.TurnoId == turnoId && n.ProfesionalId == profId);
+                db.Excepciones.Add(new ExcepcionRegla(org, asignacion.Id, turnoId, profId, v.Clave, v.Codigo, v.ReglaId, v.Mensaje, excepcion!.Justificacion, uid ?? Guid.Empty, ahora));
+            }
+            await db.SaveChangesAsync(token);
+            return true;
+        }, ct);
+    }
+
     public async Task QuitarAsync(Guid asignacionId, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();

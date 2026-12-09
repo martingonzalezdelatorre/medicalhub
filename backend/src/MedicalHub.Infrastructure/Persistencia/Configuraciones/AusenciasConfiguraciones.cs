@@ -98,6 +98,46 @@ internal sealed class OfertaSustitucionConfiguracion : IEntityTypeConfiguration<
     }
 }
 
+internal sealed class CambioTurnoConfiguracion : IEntityTypeConfiguration<CambioTurno>
+{
+    public void Configure(EntityTypeBuilder<CambioTurno> b)
+    {
+        b.ToTable("CambiosTurno");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Estado).HasConversion<string>().HasMaxLength(24);
+        b.Property(x => x.Motivo).HasMaxLength(CambioTurno.MaxMotivo);
+        b.Property(x => x.MotivoRespuesta).HasMaxLength(CambioTurno.MaxMotivo);
+        b.Property(x => x.MotivoDecision).HasMaxLength(CambioTurno.MaxMotivo);
+        b.Ignore(x => x.EstaAbierto);
+        b.HasOne<Profesional>().WithMany().HasForeignKey(x => x.SolicitanteId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Profesional>().WithMany().HasForeignKey(x => x.CompaneroId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Asignacion>().WithMany().HasForeignKey(x => x.AsignacionOrigenId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Asignacion>().WithMany().HasForeignKey(x => x.AsignacionDestinoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.OrganizacionId, x.Estado });
+        b.HasIndex(x => new { x.SolicitanteId, x.Estado });
+        b.HasIndex(x => new { x.CompaneroId, x.Estado });
+    }
+}
+
+internal sealed class IncidenciaConfiguracion : IEntityTypeConfiguration<Incidencia>
+{
+    public void Configure(EntityTypeBuilder<Incidencia> b)
+    {
+        b.ToTable("Incidencias");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(24);
+        b.Property(x => x.Estado).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.Descripcion).HasMaxLength(Incidencia.MaxDescripcion).IsRequired();
+        b.Property(x => x.Resolucion).HasMaxLength(Incidencia.MaxDescripcion);
+        b.HasOne<Profesional>().WithMany().HasForeignKey(x => x.ProfesionalId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Turno>().WithMany().HasForeignKey(x => x.TurnoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.OrganizacionId, x.Estado, x.Fecha });
+        b.HasIndex(x => x.RegistradaPorUsuarioId);
+    }
+}
+
 internal sealed class NotificacionConfiguracion : IEntityTypeConfiguration<Notificacion>
 {
     public void Configure(EntityTypeBuilder<Notificacion> b)

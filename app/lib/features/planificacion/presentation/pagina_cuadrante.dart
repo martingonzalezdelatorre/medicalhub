@@ -15,6 +15,7 @@ import '../../../shared/widgets/justificacion.dart';
 import '../../../shared/widgets/seleccion.dart';
 import '../../../shared/widgets/utilidades_ui.dart';
 import '../../estructura/data/estructura_repositorio.dart';
+import '../../portal/data/portal_repositorio.dart';
 import '../data/planificacion_repositorio.dart';
 import 'pagina_cuadrantes.dart';
 
@@ -77,6 +78,12 @@ class PaginaCuadrante extends ConsumerWidget {
                 label: Text(t.verCalendario),
                 onPressed: () => context.go('/planificacion?cuadrante=${c.id}&fecha=${c.desde}'),
               ),
+              if (c.estado == EstadoCuadrante.publicado)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.mark_email_read_outlined),
+                  label: Text(t.verLecturas),
+                  onPressed: () => showDialog<void>(context: context, builder: (_) => _DialogoLecturas(cuadranteId: c.id)),
+                ),
               if (gestiona && c.estado == EstadoCuadrante.borrador) ...[
                 FilledButton.tonalIcon(
                   icon: const Icon(Icons.publish_outlined),
@@ -406,6 +413,47 @@ class _EstadoDialogoNuevoTurno extends ConsumerState<_DialogoNuevoTurno> {
         TextButton(onPressed: _enviando ? null : () => Navigator.pop(context), child: Text(t.botonCancelar)),
         FilledButton(onPressed: _enviando ? null : _crear, child: Text(t.crear)),
       ],
+    );
+  }
+}
+
+/// Quién ha confirmado la lectura de la versión publicada del cuadrante y quién no.
+class _DialogoLecturas extends ConsumerWidget {
+  const _DialogoLecturas({required this.cuadranteId});
+  final String cuadranteId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final datos = ref.watch(lecturasProvider(cuadranteId));
+    return AlertDialog(
+      title: Text(t.verLecturas),
+      content: SizedBox(
+        width: 420,
+        child: EstadoAsincrono(
+          valor: datos,
+          alReintentar: () => ref.invalidate(lecturasProvider(cuadranteId)),
+          constructor: (l) => l.profesionales.isEmpty
+              ? Text(t.listaVacia)
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.lecturasResumen(l.leidos, l.total)),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: ListView(shrinkWrap: true, children: [
+                      for (final p in l.profesionales)
+                        ListTile(
+                          dense: true,
+                          leading: Icon(p.leido ? Icons.check_circle : Icons.radio_button_unchecked,
+                              color: p.leido ? const Color(0xFF2E7D32) : Theme.of(context).colorScheme.outline),
+                          title: Text(p.profesional),
+                          subtitle: Text(p.leido ? t.lecturaConfirmada : t.lecturaPendiente),
+                        ),
+                    ]),
+                  ),
+                ]),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cerrar))],
     );
   }
 }

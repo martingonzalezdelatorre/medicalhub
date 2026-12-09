@@ -1,5 +1,6 @@
 using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Planificacion;
+using MedicalHub.Domain.Profesionales;
 
 namespace MedicalHub.Application.Planificacion;
 
@@ -9,14 +10,14 @@ public sealed record SolicitudCatalogo(string Nombre, string? Descripcion);
 
 // ── Centros ──
 public sealed record CentroDto(Guid Id, string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, bool Activo,
-    IReadOnlyList<Guid> ResponsablesIds, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
-/// <summary>Latitud, longitud y radio (geovalla) van juntos o ninguno; sin ellos el centro queda sin geovalla.</summary>
-public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
+    IReadOnlyList<Guid> ResponsablesIds);
+public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria);
 public sealed record SolicitudResponsables(IReadOnlyList<Guid> UsuariosIds);
 
 // ── Servicios ──
 public sealed record TipoTurnoDto(Guid Id, string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia, bool Activo,
-    bool CruzaMedianoche, double DuracionHoras);
+    bool CruzaMedianoche, double DuracionHoras, NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario, string? Color = null,
+    int DescansoMinutos = 0, int DiasSemana = 127, double DuracionComputableHoras = 0);
 public sealed record RequisitoDto(Guid Id, Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);
 public sealed record ServicioDto(Guid Id, Guid CentroId, string CentroNombre, string Nombre, string? Descripcion,
     Guid? CoordinadorUsuarioId, string? ConfiguracionReglas, bool Activo,
@@ -24,7 +25,8 @@ public sealed record ServicioDto(Guid Id, Guid CentroId, string CentroNombre, st
     IReadOnlyList<TipoTurnoDto> TiposTurno, IReadOnlyList<RequisitoDto> Requisitos);
 public sealed record SolicitudServicio(Guid CentroId, string Nombre, string? Descripcion, Guid? CoordinadorUsuarioId,
     string? ConfiguracionReglas, IReadOnlyList<Guid>? CategoriasAdmitidasIds, IReadOnlyList<Guid>? CompetenciasRequeridasIds);
-public sealed record SolicitudTipoTurno(string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia);
+public sealed record SolicitudTipoTurno(string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia,
+    NaturalezaTurno? Naturaleza = null, string? Color = null, int DescansoMinutos = 0, int DiasSemana = 127);
 public sealed record LineaRequisito(Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);
 public sealed record SolicitudRequisitos(IReadOnlyList<LineaRequisito> Requisitos);
 public sealed record ElegibilidadDto(Guid ProfesionalId, string NombreCompleto, bool Elegible, IReadOnlyList<string> Motivos);
@@ -38,10 +40,20 @@ public sealed record SolicitudTarifas(IReadOnlyList<LineaTarifa> Tarifas);
 public sealed record CompetenciaProfesionalDto(Guid CompetenciaId, DateOnly? VigenteHasta);
 public sealed record ProfesionalDto(Guid Id, Guid? UsuarioId, string Nombre, string Apellidos, string? Email, string? Telefono,
     string? NumeroColegiado, Guid CategoriaId, IReadOnlyList<Guid> EspecialidadesIds,
-    IReadOnlyList<CompetenciaProfesionalDto> Competencias, IReadOnlyList<Guid> ServiciosIds, bool Activo);
+    IReadOnlyList<CompetenciaProfesionalDto> Competencias, IReadOnlyList<Guid> ServiciosIds, bool Activo,
+    DateOnly? FechaIncorporacion = null, SituacionProfesional Situacion = SituacionProfesional.Activo, string? TipoContrato = null,
+    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int DiasVacacionesAnio = 22, string? Documento = null);
 public sealed record SolicitudProfesional(Guid? UsuarioId, string Nombre, string Apellidos, string? Email, string? Telefono,
     string? NumeroColegiado, Guid CategoriaId, IReadOnlyList<Guid>? EspecialidadesIds,
-    IReadOnlyList<CompetenciaProfesionalDto>? Competencias, IReadOnlyList<Guid>? ServiciosIds);
+    IReadOnlyList<CompetenciaProfesionalDto>? Competencias, IReadOnlyList<Guid>? ServiciosIds,
+    DateOnly? FechaIncorporacion = null, SituacionProfesional? Situacion = null, string? TipoContrato = null,
+    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int? DiasVacacionesAnio = null, string? Documento = null);
+/// <summary>Una fila de la carga inicial de personal (p. ej. copiada desde Excel). La categoría se indica por su nombre.</summary>
+public sealed record FilaImportacionProfesional(string? Nombre, string? Apellidos, string? Email, string? Telefono, string? NumeroColegiado, string? Categoria, DateOnly? FechaIncorporacion);
+public sealed record SolicitudImportacionProfesionales(IReadOnlyList<FilaImportacionProfesional> Filas);
+public sealed record ErrorImportacionDto(int Fila, string Motivo);
+public sealed record ResultadoImportacionDto(int Creados, IReadOnlyList<ErrorImportacionDto> Errores);
+public sealed record SolicitudContactoPropio(string? Telefono, string? Preferencias);
 public sealed record FiltroProfesionales(bool? Activo, Guid? CategoriaId, Guid? ServicioId, string? Texto);
 public sealed record CambioHistorialDto(DateTimeOffset Fecha, string? Usuario, string Entidad, string Accion, string? Cambios);
 

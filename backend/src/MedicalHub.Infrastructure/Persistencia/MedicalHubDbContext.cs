@@ -44,6 +44,7 @@ public sealed class MedicalHubDbContext(
     public DbSet<NecesidadCobertura> Necesidades => Set<NecesidadCobertura>();
     public DbSet<Asignacion> Asignaciones => Set<Asignacion>();
     public DbSet<VersionCuadrante> VersionesCuadrante => Set<VersionCuadrante>();
+    public DbSet<LecturaCuadrante> LecturasCuadrante => Set<LecturaCuadrante>();
     public DbSet<PlantillaCuadrante> Plantillas => Set<PlantillaCuadrante>();
     public DbSet<ReglaPlanificacion> Reglas => Set<ReglaPlanificacion>();
     public DbSet<ExcepcionRegla> Excepciones => Set<ExcepcionRegla>();
@@ -52,9 +53,10 @@ public sealed class MedicalHubDbContext(
     public DbSet<Disponibilidad> Disponibilidades => Set<Disponibilidad>();
     public DbSet<Vacante> Vacantes => Set<Vacante>();
     public DbSet<OfertaSustitucion> Ofertas => Set<OfertaSustitucion>();
+    public DbSet<CambioTurno> CambiosTurno => Set<CambioTurno>();
+    public DbSet<Incidencia> Incidencias => Set<Incidencia>();
     public DbSet<RegistroHoras> RegistrosHoras => Set<RegistroHoras>();
     public DbSet<AjusteHoras> AjustesHoras => Set<AjusteHoras>();
-    public DbSet<Fichaje> Fichajes => Set<Fichaje>();
     public DbSet<TurnoExtra> TurnosExtra => Set<TurnoExtra>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
 
@@ -129,11 +131,9 @@ public sealed class MedicalHubDbContext(
     // Se auditan por eventos de seguridad, no aquí: contadores de acceso y paso TOTP.
     private static readonly HashSet<string> Excluidas =
         [nameof(Entidad.Id), nameof(Entidad.VersionFila), nameof(Usuario.IntentosFallidos), nameof(Usuario.BloqueadoHasta), nameof(Usuario.MfaUltimoPaso)];
-    // Las coordenadas del fichaje no se copian a la auditoría: tienen su propio plazo de retención (más corto).
     private static readonly HashSet<string> Sensibles =
     [
-        nameof(Usuario.HashContrasena), nameof(Usuario.MfaSecretoProtegido),
-        nameof(Fichaje.EntradaLatitud), nameof(Fichaje.EntradaLongitud), nameof(Fichaje.SalidaLatitud), nameof(Fichaje.SalidaLongitud)
+        nameof(Usuario.HashContrasena), nameof(Usuario.MfaSecretoProtegido)
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new() { Converters = { new JsonStringEnumConverter() } };

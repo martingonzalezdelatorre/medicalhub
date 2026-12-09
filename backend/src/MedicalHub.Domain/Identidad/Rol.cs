@@ -10,7 +10,9 @@ public enum Rol
     /// <summary>RRHH y Administración: gestiona perfiles, turnos y tarifas de la sociedad.</summary>
     RecursosHumanos = 6,
     /// <summary>Responsable de un hospital (puede ser también profesional sanitario): aprueba los turnos extra de sus centros.</summary>
-    ResponsableHospital = 7
+    ResponsableHospital = 7,
+    /// <summary>Solo lectura: ve cuadrantes e informes permitidos sin poder modificar nada.</summary>
+    SoloLectura = 8
 }
 
 public static class RolExtensiones

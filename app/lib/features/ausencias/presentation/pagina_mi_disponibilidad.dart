@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../portal/data/portal_repositorio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -76,6 +77,19 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Consumer(builder: (context, ref, _) {
+            final saldo = ref.watch(miSaldoProvider).value;
+            if (saldo == null) return const SizedBox.shrink();
+            return Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.beach_access_outlined),
+                title: Text(t.saldoVacaciones(saldo.restantes, saldo.anual)),
+                subtitle: Text(t.saldoDetalle(saldo.aprobadas, saldo.pendientes)),
+              ),
+            );
+          }),
           const SizedBox(height: 16),
           _Seccion(
             titulo: t.ofertasTitulo,
