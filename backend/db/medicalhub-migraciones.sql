@@ -1624,3 +1624,208 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103100000_DisponibilidadHoraDesde'
+)
+BEGIN
+    ALTER TABLE [Disponibilidades] ADD [HoraDesde] time NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103100000_DisponibilidadHoraDesde'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261103100000_DisponibilidadHoraDesde', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Fichajes]') AND [c].[name] = N'AsignacionId');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Fichajes] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [Fichajes] ALTER COLUMN [AsignacionId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    ALTER TABLE [Fichajes] ADD [ServicioId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE TABLE [TarifasHora] (
+        [Id] uniqueidentifier NOT NULL,
+        [CategoriaProfesionalId] uniqueidentifier NOT NULL,
+        [ImportePorHora] decimal(10,2) NOT NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_TarifasHora] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_TarifasHora_CategoriasProfesionales_CategoriaProfesionalId] FOREIGN KEY ([CategoriaProfesionalId]) REFERENCES [CategoriasProfesionales] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE TABLE [TurnosExtra] (
+        [Id] uniqueidentifier NOT NULL,
+        [ProfesionalId] uniqueidentifier NOT NULL,
+        [ServicioId] uniqueidentifier NOT NULL,
+        [Fecha] date NOT NULL,
+        [InicioUtc] datetimeoffset NOT NULL,
+        [FinUtc] datetimeoffset NOT NULL,
+        [MinutosDescontados] int NOT NULL,
+        [Origen] nvarchar(20) NOT NULL,
+        [Estado] nvarchar(20) NOT NULL,
+        [Motivo] nvarchar(300) NULL,
+        [FichajeId] uniqueidentifier NULL,
+        [SolicitadoPorUsuarioId] uniqueidentifier NOT NULL,
+        [FechaSolicitud] datetimeoffset NOT NULL,
+        [ResueltoPorUsuarioId] uniqueidentifier NULL,
+        [FechaResolucion] datetimeoffset NULL,
+        [MotivoResolucion] nvarchar(300) NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_TurnosExtra] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_TurnosExtra_Fichajes_FichajeId] FOREIGN KEY ([FichajeId]) REFERENCES [Fichajes] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_TurnosExtra_Profesionales_ProfesionalId] FOREIGN KEY ([ProfesionalId]) REFERENCES [Profesionales] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_TurnosExtra_Servicios_ServicioId] FOREIGN KEY ([ServicioId]) REFERENCES [Servicios] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE INDEX [IX_TarifasHora_CategoriaProfesionalId] ON [TarifasHora] ([CategoriaProfesionalId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_TarifasHora_OrganizacionId_CategoriaProfesionalId] ON [TarifasHora] ([OrganizacionId], [CategoriaProfesionalId]) WHERE [OrganizacionId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_TurnosExtra_FichajeId] ON [TurnosExtra] ([FichajeId]) WHERE [FichajeId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE INDEX [IX_TurnosExtra_OrganizacionId_Estado] ON [TurnosExtra] ([OrganizacionId], [Estado]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE INDEX [IX_TurnosExtra_OrganizacionId_ProfesionalId_InicioUtc] ON [TurnosExtra] ([OrganizacionId], [ProfesionalId], [InicioUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE INDEX [IX_TurnosExtra_ProfesionalId] ON [TurnosExtra] ([ProfesionalId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    CREATE INDEX [IX_TurnosExtra_ServicioId] ON [TurnosExtra] ([ServicioId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261103111140_TurnosExtraYTarifaHora'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261103111140_TurnosExtraYTarifaHora', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126121035_RestablecimientoContrasena'
+)
+BEGIN
+    CREATE TABLE [TokensRestablecimiento] (
+        [Id] uniqueidentifier NOT NULL,
+        [UsuarioId] uniqueidentifier NOT NULL,
+        [HashToken] nvarchar(64) NOT NULL,
+        [FechaCreacion] datetimeoffset NOT NULL,
+        [Expira] datetimeoffset NOT NULL,
+        [UsadoEn] datetimeoffset NULL,
+        [VersionFila] rowversion NOT NULL,
+        CONSTRAINT [PK_TokensRestablecimiento] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126121035_RestablecimientoContrasena'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_TokensRestablecimiento_HashToken] ON [TokensRestablecimiento] ([HashToken]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126121035_RestablecimientoContrasena'
+)
+BEGIN
+    CREATE INDEX [IX_TokensRestablecimiento_UsuarioId_FechaCreacion] ON [TokensRestablecimiento] ([UsuarioId], [FechaCreacion]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126121035_RestablecimientoContrasena'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261126121035_RestablecimientoContrasena', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
