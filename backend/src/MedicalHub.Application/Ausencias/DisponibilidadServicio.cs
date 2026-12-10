@@ -7,9 +7,9 @@ namespace MedicalHub.Application.Ausencias;
 
 /// <summary>
 /// Disponibilidad declarada por el profesional (disponible, bloqueo o preferencias). Solo lo APROBADO por el coordinador
-/// se tiene en cuenta en las reglas; una preferencia no es una prohibición salvo que la sociedad lo configure.
+/// se tiene en cuenta; una preferencia no es una prohibición.
 /// </summary>
-public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, Planificacion.AutoAsignacionServicio autoAsignacion)
+public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj)
 {
     public const int MaxBloques = 50;
 
@@ -101,8 +101,7 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
         if (d.Estado != EstadoDisponibilidad.Declarada) throw new ExcepcionConflicto("La declaración ya fue resuelta.");
         if (aprobar) d.Aprobar(uid, reloj.GetUtcNow(), motivo); else d.Rechazar(uid, reloj.GetUtcNow(), motivo);
         await db.SaveChangesAsync(ct);
-        var asignados = aprobar ? await AsignarSiOfreceAsync(d, ct) : 0;
-        return (await ComponerAsync([d], ct)).Single() with { TurnosAsignados = asignados };
+        return (await ComponerAsync([d], ct)).Single();
     }
 
     /// <summary>Crea todos los bloques en una sola operación: si alguno no es válido no se guarda ninguno.</summary>
@@ -145,7 +144,6 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
 
         db.Disponibilidades.AddRange(creadas);
         await db.SaveChangesAsync(ct);
-        if (aprobar) foreach (var d in creadas) await AsignarSiOfreceAsync(d, ct);
         return await ComponerAsync(creadas, ct);
     }
 
@@ -293,10 +291,6 @@ public sealed class DisponibilidadServicio(IAppDbContext db, IContextoActual con
             if (x.Ini < y.Fin + desfase && y.Ini + desfase < x.Fin) return true;
         return false;
     }
-
-    /// <summary>Una disponibilidad «Disponible» aprobada coloca al profesional en los turnos ya creados (cuadrantes en borrador) que le encajan.</summary>
-    private async Task<int> AsignarSiOfreceAsync(Disponibilidad d, CancellationToken ct)
-        => d.Tipo == TipoDisponibilidad.Disponible ? await autoAsignacion.AsignarProfesionalAsync(d.ProfesionalId, d.Desde, d.Hasta, ct) : 0;
 
     private async Task<Profesional> ProfesionalPropioAsync(CancellationToken ct)
     {

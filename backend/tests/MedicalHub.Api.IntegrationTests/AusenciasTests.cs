@@ -15,14 +15,14 @@ public class AusenciasTests(FabricaApi fabrica)
     private static async Task<JsonElement> SolicitarAsync(HttpClient c, string desde, string hasta, string tipo = "Vacaciones")
         => await Planif.LeerAsync<JsonElement>(await c.PostAsJsonAsync("/api/mis-ausencias", Ausencia(desde, hasta, tipo)), HttpStatusCode.Created);
 
-    /// <summary>Cuadrante de una semana con el profesional en la mañana de los días indicados.</summary>
-    private async Task<(Escenario e, Guid prof, HttpClient cliente, Guid cuadrante)> EscenarioConTurnosAsync(params string[] diasManana)
+    /// <summary>Turnos de una semana con el profesional en la mañana de los días indicados.</summary>
+    private async Task<(Escenario e, Guid prof, HttpClient cliente)> EscenarioConTurnosAsync(params string[] diasManana)
     {
         var e = await Escenario.CrearAsync(fabrica);
-        var cuadrante = await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         foreach (var dia in diasManana) await e.AsignarOkAsync(await e.NecesidadAsync(dia, e.Manana), prof);
-        return (e, prof, cliente, cuadrante.Id);
+        return (e, prof, cliente);
     }
 
     private static async Task<Guid> VacanteDeAsync(HttpClient c, Guid ausenciaId, string estado = "Abierta")
@@ -34,7 +34,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task El_profesional_solicita_una_ausencia_y_ve_su_estado_y_el_coordinador_la_ve_pendiente()
     {
-        var (e, prof, cliente, _) = await EscenarioConTurnosAsync();
+        var (e, prof, cliente) = await EscenarioConTurnosAsync();
         var a = await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-31"));
 
         Assert.Equal("Solicitada", a.GetProperty("estado").GetString());
@@ -52,7 +52,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Las_solicitudes_validan_fechas_solapes_y_longitud_del_comentario()
     {
-        var (_, _, cliente, _) = await EscenarioConTurnosAsync();
+        var (_, _, cliente) = await EscenarioConTurnosAsync();
         await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-31"));
 
         Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync("/api/mis-ausencias", Ausencia(Fechas.S("2026-12-28"), Fechas.S("2027-01-05")))).StatusCode);          // solapa
@@ -65,7 +65,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task El_profesional_solo_cancela_una_solicitud_pendiente_y_no_una_aprobada()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync();
+        var (e, _, cliente) = await EscenarioConTurnosAsync();
         var a = await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-23"));
         var id = a.GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.OK, (await cliente.PostAsync($"/api/mis-ausencias/{id}/cancelar", null)).StatusCode);
@@ -84,7 +84,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Aprobar_una_ausencia_cancela_las_asignaciones_afectadas_y_abre_una_vacante_por_cada_una()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-03"), Fechas.S("2026-11-06"));
+        var (e, _, cliente) = await EscenarioConTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-03"), Fechas.S("2026-11-06"));
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-03"), Fechas.S("2026-11-05"))).GetProperty("id").GetGuid();   // cubre solo el martes
 
         // Antes de decidir: se ve qué turnos quedarían comprometidos
@@ -119,7 +119,7 @@ public class AusenciasTests(FabricaApi fabrica)
     public async Task Una_noche_que_empieza_antes_de_la_ausencia_pero_termina_dentro_tambien_se_ve_afectada()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2026-11-02"), e.Noche), prof);     // 22:00 del 02 → 08:00 del 03
 
@@ -135,7 +135,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Rechazar_exige_motivo_y_no_toca_las_asignaciones_y_una_solicitud_solo_se_decide_una_vez()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
+        var (e, _, cliente) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).GetProperty("id").GetGuid();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await e.C.PostAsJsonAsync($"/api/ausencias/{id}/rechazar", new { motivo = " " })).StatusCode);
@@ -155,7 +155,7 @@ public class AusenciasTests(FabricaApi fabrica)
     public async Task Las_asignaciones_ya_terminadas_no_se_convierten_en_vacantes()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2020-03-02"), Fechas.S("2020-03-02"));
+        await e.GenerarTurnosAsync(Fechas.S("2020-03-02"), Fechas.S("2020-03-02"));
         var prof = await e.ProfesionalAsync();
         await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2020-03-02"), e.Manana), prof);
 
@@ -168,7 +168,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task El_coordinador_puede_registrar_una_ausencia_ya_aprobada_con_sus_vacantes()
     {
-        var (e, prof, _, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"), Fechas.S("2026-11-04"));
+        var (e, prof, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"), Fechas.S("2026-11-04"));
         var r = await Planif.LeerAsync<JsonElement>(await e.C.PostAsJsonAsync("/api/ausencias",
             new { profesionalId = prof, tipo = "BajaTemporal", desde = Fechas.S("2026-11-03"), hasta = Fechas.S("2026-11-04"), aprobar = true }), HttpStatusCode.Created);
         Assert.Equal("Aprobada", r.GetProperty("ausencia").GetProperty("estado").GetString());
@@ -178,7 +178,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Varias_aprobaciones_simultaneas_de_la_misma_ausencia_solo_producen_un_efecto()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
+        var (e, _, cliente) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).GetProperty("id").GetGuid();
 
         var respuestas = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => e.C.PostAsync($"/api/ausencias/{id}/aprobar", null)));
@@ -188,94 +188,62 @@ public class AusenciasTests(FabricaApi fabrica)
         Assert.Single(await e.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes", AyudaSesion.Json) ?? [], v => v.GetProperty("ausenciaId").GetGuid() == id);
     }
 
-    // ── Cobertura de la vacante en un cuadrante publicado ──
+    // ── Cobertura de la vacante ──
 
     [Fact]
-    public async Task Una_vacante_en_un_cuadrante_publicado_se_cubre_directamente_sin_reabrirlo()
+    public async Task Una_vacante_se_cubre_directamente_y_queda_cerrada()
     {
-        var (e, _, cliente, cuadrante) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
+        var (e, _, cliente) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
         await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2026-11-03"), e.Manana), await e.ProfesionalAsync());
-        await e.C.PostAsync($"/api/cuadrantes/{cuadrante}/publicar", null);
 
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).GetProperty("id").GetGuid();
         await e.C.PostAsync($"/api/ausencias/{id}/aprobar", null);
 
         var vacanteId = await VacanteDeAsync(e.C, id);
-        var vacante = (await e.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes?estado=Abierta", AyudaSesion.Json))!.Single(v => v.GetProperty("id").GetGuid() == vacanteId);
-        Assert.Equal("Publicado", vacante.GetProperty("cuadranteEstado").GetString());
 
-        // Asignar por la vía normal sigue bloqueado en un publicado…
         var sustituto = await e.ProfesionalAsync(nombre: "Sustituto");
-        Assert.Equal(HttpStatusCode.Conflict, (await e.AsignarAsync(vacante.GetProperty("necesidadId").GetGuid(), sustituto)).StatusCode);
-
-        // …pero cubrir la vacante funciona y la cierra
         var ok = await e.C.PostAsJsonAsync($"/api/vacantes/{vacanteId}/cubrir", new { profesionalId = sustituto });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var asignacion = await ok.Content.ReadFromJsonAsync<JsonElement>(AyudaSesion.Json);
+        Assert.Equal(sustituto, asignacion.GetProperty("profesionalId").GetGuid());
+        Assert.False(asignacion.TryGetProperty("advertencias", out _));
         Assert.DoesNotContain(await e.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes?estado=Abierta", AyudaSesion.Json) ?? [], v => v.GetProperty("id").GetGuid() == vacanteId);
         var cubierta = (await e.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes?estado=Cubierta", AyudaSesion.Json))!.Single(v => v.GetProperty("id").GetGuid() == vacanteId);
         Assert.NotNull(cubierta.GetProperty("fechaCierre").GetString());
 
         var turno = (await e.TurnosAsync(Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).Single(t => t.GetProperty("tipoTurnoId").GetGuid() == e.Manana);
         Assert.Equal(2, turno.GetProperty("plazasCubiertas").GetInt32());
-        Assert.Equal("Publicado", turno.GetProperty("cuadranteEstado").GetString());
 
         // Cubrirla otra vez → 409
         Assert.Equal(HttpStatusCode.Conflict, (await e.C.PostAsJsonAsync($"/api/vacantes/{vacanteId}/cubrir", new { profesionalId = await e.ProfesionalAsync() })).StatusCode);
     }
 
     [Fact]
-    public async Task Cubrir_una_vacante_aplica_las_reglas_y_el_ausente_no_puede_volver_sin_excepcion()
+    public async Task Cubrir_una_vacante_aplica_las_validaciones_estructurales_e_ignora_una_excepcion_enviada()
     {
-        var (e, prof, cliente, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
+        var (e, _, cliente) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).GetProperty("id").GetGuid();
         await e.C.PostAsync($"/api/ausencias/{id}/aprobar", null);
         var vacante = await VacanteDeAsync(e.C, id);
 
-        var r = await e.C.PostAsJsonAsync($"/api/vacantes/{vacante}/cubrir", new { profesionalId = prof });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        var problema = await r.Content.ReadFromJsonAsync<JsonElement>(AyudaSesion.Json);
-        Assert.Equal("requiere_excepcion", problema.GetProperty("codigo").GetString());
-        Assert.Equal("AusenciaAprobada", problema.GetProperty("violaciones")[0].GetProperty("codigo").GetString());
-
-        // Un profesional sin competencia tampoco, y la vacante sigue abierta
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.C.PostAsJsonAsync($"/api/vacantes/{vacante}/cubrir", new { profesionalId = await e.ProfesionalAsync(conCompetencia: false) })).StatusCode);
+        // Un profesional no autorizado en el servicio no puede cubrirla, y la vacante sigue abierta
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.C.PostAsJsonAsync($"/api/vacantes/{vacante}/cubrir", new { profesionalId = await e.ProfesionalAsync(autorizado: false) })).StatusCode);
         Assert.Contains(await e.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes?estado=Abierta", AyudaSesion.Json) ?? [], v => v.GetProperty("id").GetGuid() == vacante);
+
+        // Un cuerpo antiguo con «excepcion» se acepta y se ignora
+        var ok = await e.C.PostAsJsonAsync($"/api/vacantes/{vacante}/cubrir", new { profesionalId = await e.ProfesionalAsync(), excepcion = new { justificacion = "ya no se usa" } });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
     }
 
-    // ── Reglas: solo lo aprobado cuenta ──
-
     [Fact]
-    public async Task Una_ausencia_aprobada_bloquea_nuevas_asignaciones_pero_una_pendiente_no()
+    public async Task Una_ausencia_aprobada_ya_no_impide_asignar_al_profesional()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-04"), Fechas.S("2026-11-04"))).GetProperty("id").GetGuid();
-
-        var necesidad = await e.NecesidadAsync(Fechas.S("2026-11-04"), e.Manana);
-        var pendiente = await e.AsignarAsync(necesidad, prof);                  // solicitada: no cuenta todavía
-        Assert.Equal(HttpStatusCode.Created, pendiente.StatusCode);
-        await e.C.DeleteAsync($"/api/asignaciones/{(await pendiente.Content.ReadFromJsonAsync<JsonElement>(AyudaSesion.Json)).GetProperty("id").GetGuid()}");
-
         await e.C.PostAsync($"/api/ausencias/{id}/aprobar", null);
-        var bloqueada = await e.AsignarAsync(necesidad, prof);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, bloqueada.StatusCode);
-        Assert.Contains("ausencia aprobada (vacaciones)", await bloqueada.Content.ReadAsStringAsync());
 
-        // Fuera de las fechas no hay problema, y con excepción justificada se puede
-        Assert.Equal(HttpStatusCode.Created, (await e.AsignarAsync(await e.NecesidadAsync(Fechas.S("2026-11-05"), e.Manana), prof)).StatusCode);
-        var conExcepcion = await e.C.PostAsJsonAsync($"/api/necesidades/{necesidad}/asignaciones", new { profesionalId = prof, excepcion = new { justificacion = "Se ofrece voluntario a trabajar ese día." } });
-        Assert.Equal(HttpStatusCode.Created, conExcepcion.StatusCode);
-    }
-
-    [Fact]
-    public async Task Las_ausencias_rechazadas_no_bloquean()
-    {
-        var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
-        var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
-        var id = (await SolicitarAsync(cliente, Fechas.S("2026-11-04"), Fechas.S("2026-11-04"))).GetProperty("id").GetGuid();
-        await e.C.PostAsJsonAsync($"/api/ausencias/{id}/rechazar", new { motivo = "No procede" });
         Assert.Equal(HttpStatusCode.Created, (await e.AsignarAsync(await e.NecesidadAsync(Fechas.S("2026-11-04"), e.Manana), prof)).StatusCode);
     }
 
@@ -284,7 +252,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Solo_el_administrador_y_el_coordinador_gestionan_ausencias_y_vacantes()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync();
+        var (e, _, cliente) = await EscenarioConTurnosAsync();
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-22"))).GetProperty("id").GetGuid();
         var (_, responsable) = await e.UsuarioAsync("ResponsableCentro");
         var (_, coordinador) = await e.UsuarioAsync("CoordinadorMedico");
@@ -313,7 +281,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Las_ausencias_y_vacantes_de_otra_sociedad_son_invisibles_e_intocables()
     {
-        var (a, profA, clienteA, _) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
+        var (a, profA, clienteA) = await EscenarioConTurnosAsync(Fechas.S("2026-11-03"));
         var b = await Escenario.CrearAsync(fabrica);
         var id = (await SolicitarAsync(clienteA, Fechas.S("2026-11-03"), Fechas.S("2026-11-03"))).GetProperty("id").GetGuid();
         await a.C.PostAsync($"/api/ausencias/{id}/aprobar", null);
@@ -330,7 +298,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task La_ausencia_no_guarda_datos_de_salud_solo_el_tipo_y_un_comentario_acotado()
     {
-        var (_, _, cliente, _) = await EscenarioConTurnosAsync();
+        var (_, _, cliente) = await EscenarioConTurnosAsync();
         var a = await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-22"), "BajaTemporal");
         var campos = a.EnumerateObject().Select(p => p.Name).ToList();
         Assert.DoesNotContain(campos, c => c.Contains("diagn", StringComparison.OrdinalIgnoreCase) || c.Contains("enfermedad", StringComparison.OrdinalIgnoreCase));
@@ -341,7 +309,7 @@ public class AusenciasTests(FabricaApi fabrica)
     [Fact]
     public async Task Las_decisiones_sobre_una_ausencia_quedan_auditadas()
     {
-        var (e, _, cliente, _) = await EscenarioConTurnosAsync();
+        var (e, _, cliente) = await EscenarioConTurnosAsync();
         var id = (await SolicitarAsync(cliente, Fechas.S("2026-12-21"), Fechas.S("2026-12-22"))).GetProperty("id").GetGuid();
         await e.C.PostAsync($"/api/ausencias/{id}/aprobar", null);
 

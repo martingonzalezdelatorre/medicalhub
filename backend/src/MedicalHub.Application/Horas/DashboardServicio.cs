@@ -36,8 +36,6 @@ public sealed class DashboardServicio(IAppDbContext db, IContextoActual contexto
 
         var turnos = from t in db.Turnos
                      where t.Fecha >= hoy && t.Fecha <= hasta
-                     join c in db.Cuadrantes on t.CuadranteId equals c.Id
-                     where c.Estado != EstadoCuadrante.Archivado
                      join s in servicios on t.ServicioId equals s.Id
                      select t;
 
@@ -59,20 +57,16 @@ public sealed class DashboardServicio(IAppDbContext db, IContextoActual contexto
 
         var (semaforo, atencion) = await SemaforoAsync(turnos, ct);
 
-        var borradores = await (from c in db.Cuadrantes where c.Estado == EstadoCuadrante.Borrador && c.Hasta >= hoy join s in servicios on c.ServicioId equals s.Id select c.Id).CountAsync(ct);
-
         PendientesGestionDto? pendientes = null;
         if (contexto.TieneRol(Rol.AdministradorSociedad) || contexto.TieneRol(Rol.CoordinadorMedico))
         {
-            var desde30 = ahora.AddDays(-30);
             pendientes = new PendientesGestionDto(
                 await db.Vacantes.CountAsync(v => v.Estado == EstadoVacante.Abierta, ct),
                 await db.Ausencias.CountAsync(a => a.Estado == EstadoAusencia.Solicitada, ct),
                 await db.Ofertas.CountAsync(o => o.Estado == EstadoOferta.Aceptada, ct),
-                await db.Disponibilidades.CountAsync(d => d.Estado == EstadoDisponibilidad.Declarada, ct),
-                await db.Excepciones.CountAsync(e => e.Fecha >= desde30, ct));
+                await db.Disponibilidades.CountAsync(d => d.Estado == EstadoDisponibilidad.Declarada, ct));
         }
-        return new DashboardGestionDto(hoy, hasta, plazas.Values.Sum(), plazas.Keys.Sum(k => Math.Min(cubiertas.GetValueOrDefault(k), plazas[k])), borradores, sinCubrir, pendientes, semaforo, atencion);
+        return new DashboardGestionDto(hoy, hasta, plazas.Values.Sum(), plazas.Keys.Sum(k => Math.Min(cubiertas.GetValueOrDefault(k), plazas[k])), sinCubrir, pendientes, semaforo, atencion);
     }
 
     /// <summary>Estado de cada turno de la ventana: verde (justo el tope), amarillo (faltan) o rojo (hay más asignados que plazas); y los que piden atención.</summary>
@@ -123,12 +117,11 @@ public sealed class DashboardServicio(IAppDbContext db, IContextoActual contexto
             from a in db.Asignaciones
             where a.ProfesionalId == profesionalId && a.Estado != EstadoAsignacion.Cancelada && a.FinUtc > ahora
             join t in db.Turnos on a.TurnoId equals t.Id
-            join cu in db.Cuadrantes on t.CuadranteId equals cu.Id
             join s in db.Servicios on t.ServicioId equals s.Id
             join c in db.Centros on s.CentroId equals c.Id
             join tt in db.TiposTurno on t.TipoTurnoId equals tt.Id
             orderby a.InicioUtc
-            select new { a.Id, t.Fecha, a.InicioUtc, a.FinUtc, Tipo = tt.Nombre, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria, Estado = cu.Estado }).Take(5).ToListAsync(ct);
+            select new { a.Id, t.Fecha, a.InicioUtc, a.FinUtc, Tipo = tt.Nombre, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria }).Take(5).ToListAsync(ct);
 
         var inicioMes = new DateOnly(hoy.Year, hoy.Month, 1);
         var finMes = inicioMes.AddMonths(1).AddDays(-1);
@@ -138,7 +131,7 @@ public sealed class DashboardServicio(IAppDbContext db, IContextoActual contexto
         return new DashboardProfesionalDto(
             proximos.Select(p => new ProximoTurnoDto(p.Id, p.Fecha,
                 $"{p.Tipo} {CalculadoraHorario.ALocal(p.ZonaHoraria, p.InicioUtc):HH\\:mm}–{CalculadoraHorario.ALocal(p.ZonaHoraria, p.FinUtc):HH\\:mm}", p.Servicio, p.Centro,
-                p.InicioUtc, p.FinUtc, p.Estado)).ToList(),
+                p.InicioUtc, p.FinUtc)).ToList(),
             mes.Sum(m => (int)(m.FinUtc - m.InicioUtc).TotalMinutes),
             await db.Ofertas.CountAsync(o => o.ProfesionalId == profesionalId && o.Estado == EstadoOferta.Pendiente && (o.Caduca == null || o.Caduca > ahora), ct),
             await db.Ausencias.CountAsync(a => a.ProfesionalId == profesionalId && a.Estado == EstadoAusencia.Solicitada, ct));

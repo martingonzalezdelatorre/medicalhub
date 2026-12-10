@@ -1,6 +1,5 @@
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Notificaciones;
-using MedicalHub.Application.Reglas;
 using MedicalHub.Domain.Ausencias;
 using MedicalHub.Domain.Comun;
 using MedicalHub.Domain.Notificaciones;
@@ -15,7 +14,7 @@ namespace MedicalHub.Application.Ausencias;
 /// cancelan y cada plaza liberada pasa a ser una <see cref="Vacante"/> abierta, de forma transaccional.
 /// No se piden ni guardan diagnósticos: solo el tipo y un comentario opcional.
 /// </summary>
-public sealed class AusenciasServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, EvaluacionServicio evaluacion, NotificacionesServicio notificaciones)
+public sealed class AusenciasServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, NotificacionesServicio notificaciones)
 {
     public const string MotivoVacante = "Ausencia aprobada";
 
@@ -180,27 +179,33 @@ public sealed class AusenciasServicio(IAppDbContext db, IContextoActual contexto
     /// <summary>Asignaciones activas, aún no terminadas, cuyo turno ocupa algún día de la ausencia (en la zona del centro).</summary>
     private async Task<List<TurnoComprometidoDto>> TurnosComprometidosAsync(Ausencia a, CancellationToken ct)
     {
-        var datos = await evaluacion.CargarDatosAsync(ct);
         var desde = new DateTimeOffset(a.Desde.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-2);
         var hasta = new DateTimeOffset(a.Hasta.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(3);
         var ahora = reloj.GetUtcNow();
 
-        var ligeras = (await evaluacion.AsignacionesAsync([a.ProfesionalId], desde, hasta, datos, ct)).GetValueOrDefault(a.ProfesionalId) ?? [];
-        var afectadas = ligeras.Where(l => l.Turno.FinUtc > ahora && l.Turno.Fecha <= a.Hasta && a.Desde <= l.Turno.FechaFin).ToList();
-        if (afectadas.Count == 0) return [];
+        var filas = await (
+            from asg in db.Asignaciones
+            where asg.ProfesionalId == a.ProfesionalId && asg.Estado != EstadoAsignacion.Cancelada && asg.FinUtc > desde && asg.InicioUtc < hasta && asg.FinUtc > ahora
+            join t in db.Turnos on asg.TurnoId equals t.Id
+            join tt in db.TiposTurno on t.TipoTurnoId equals tt.Id
+            join s in db.Servicios on t.ServicioId equals s.Id
+            join c in db.Centros on s.CentroId equals c.Id
+            select new { asg.Id, asg.NecesidadId, TurnoId = t.Id, t.Fecha, t.InicioUtc, t.FinUtc, Tipo = tt.Nombre, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria }).ToListAsync(ct);
 
-        var ids = afectadas.Select(l => l.AsignacionId).ToList();
-        var necesidades = await db.Asignaciones.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.NecesidadId, ct);
-        var turnoIds = afectadas.Select(l => l.Turno.TurnoId).ToList();
-        var turnos = await (from t in db.Turnos where turnoIds.Contains(t.Id)
-                            join c in db.Cuadrantes on t.CuadranteId equals c.Id
-                            join s in db.Servicios on t.ServicioId equals s.Id
-                            join ce in db.Centros on s.CentroId equals ce.Id
-                            select new { t.Id, Estado = c.Estado, Centro = ce.Nombre }).ToDictionaryAsync(x => x.Id, ct);
+        return filas
+            .Where(f => f.Fecha <= a.Hasta && a.Desde <= FechaFinLocal(f.ZonaHoraria, f.Fecha, f.FinUtc))
+            .OrderBy(f => f.InicioUtc)
+            .Select(f => new TurnoComprometidoDto(f.Id, f.TurnoId, f.NecesidadId, f.Fecha, $"{f.Tipo} del {f.Fecha:dd/MM/yyyy} ({f.Servicio})",
+                f.Servicio, f.Centro, f.InicioUtc, f.FinUtc)).ToList();
+    }
 
-        return afectadas.OrderBy(l => l.Turno.InicioUtc).Select(l => new TurnoComprometidoDto(l.AsignacionId, l.Turno.TurnoId, necesidades[l.AsignacionId],
-            l.Turno.Fecha, l.Turno.Etiqueta, datos.Servicios.GetValueOrDefault(l.Turno.ServicioId, ""), turnos[l.Turno.TurnoId].Centro, l.Turno.InicioUtc,
-            l.Turno.FinUtc, turnos[l.Turno.TurnoId].Estado)).ToList();
+    /// <summary>Último día local que ocupa un turno (un fin exactamente a medianoche no ocupa el día siguiente).</summary>
+    private static DateOnly FechaFinLocal(string zona, DateOnly fechaInicio, DateTimeOffset finUtc)
+    {
+        var local = CalculadoraHorario.ALocal(zona, finUtc);
+        var dia = DateOnly.FromDateTime(local);
+        if (local.TimeOfDay == TimeSpan.Zero) dia = dia.AddDays(-1);
+        return dia < fechaInicio ? fechaInicio : dia;
     }
 
     private async Task<Ausencia> BuscarAsync(Guid id, CancellationToken ct)

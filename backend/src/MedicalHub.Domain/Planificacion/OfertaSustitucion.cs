@@ -11,7 +11,7 @@ public enum EstadoOferta { Pendiente = 1, Aceptada = 2, Rechazada = 3, Aprobada 
 
 /// <summary>
 /// Oferta de una vacante a un profesional. El profesional solo acepta o rechaza; la asignación real se crea cuando el coordinador
-/// aprueba (momento en el que se vuelven a evaluar las reglas y, si procede, se autoriza una excepción justificada).
+/// aprueba (momento en el que se crea la asignación).
 /// </summary>
 public sealed class OfertaSustitucion : EntidadDeOrganizacion, IAuditable
 {

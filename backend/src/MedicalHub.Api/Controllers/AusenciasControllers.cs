@@ -1,7 +1,7 @@
 using MedicalHub.Api.Seguridad;
 using MedicalHub.Application.Ausencias;
+using MedicalHub.Application.Planificacion;
 using MedicalHub.Application.Notificaciones;
-using MedicalHub.Application.Reglas;
 using MedicalHub.Domain.Ausencias;
 using MedicalHub.Domain.Planificacion;
 using Microsoft.AspNetCore.Authorization;
@@ -134,10 +134,10 @@ public sealed class VacantesController(VacantesServicio servicio) : ControllerBa
     public async Task<ActionResult<IReadOnlyList<VacanteDto>>> Listar([FromQuery] EstadoVacante? estado, CancellationToken ct)
         => Ok(await servicio.ListarAsync(estado, ct));
 
-    /// <summary>Cubre la vacante asignando a un profesional (también en cuadrantes ya publicados). Aplica las reglas y excepciones.</summary>
+    /// <summary>Cubre la vacante asignando a un profesional Aplica las validaciones estructurales de cualquier asignación.</summary>
     [HttpPost("{id:guid}/cubrir")]
     [Authorize(Politicas.GestionPlanificacion)]
-    public async Task<ActionResult<ResultadoAsignacionDto>> Cubrir(Guid id, SolicitudCubrirVacante solicitud, CancellationToken ct)
+    public async Task<ActionResult<AsignacionDto>> Cubrir(Guid id, SolicitudCubrirVacante solicitud, CancellationToken ct)
         => await servicio.CubrirAsync(id, solicitud, ct);
 }
 
@@ -173,11 +173,11 @@ public sealed class OfertasController(OfertasServicio servicio) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Confirma la sustitución creando la asignación. Aplica las reglas y excepciones como cualquier otra asignación.</summary>
+    /// <summary>Confirma la sustitución creando la asignación. Aplica las mismas validaciones que cualquier otra asignación.</summary>
     [HttpPost("api/ofertas/{id:guid}/aprobar")]
     [Authorize(Politicas.GestionPlanificacion)]
-    public async Task<ActionResult<ResultadoAsignacionDto>> Aprobar(Guid id, SolicitudAprobarOferta? solicitud, CancellationToken ct)
-        => await servicio.AprobarAsync(id, solicitud?.Excepcion, ct);
+    public async Task<ActionResult<AsignacionDto>> Aprobar(Guid id, CancellationToken ct)
+        => await servicio.AprobarAsync(id, ct);
 
     // ── Del propio profesional ──
 

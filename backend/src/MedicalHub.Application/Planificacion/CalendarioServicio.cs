@@ -22,7 +22,6 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         var servicioIds = servicios.Select(x => x.Id);
 
         var turnos = db.Turnos.Where(t => t.Fecha >= f.Desde && t.Fecha <= f.Hasta && servicioIds.Contains(t.ServicioId));
-        if (f.CuadranteId is { } cu) turnos = turnos.Where(t => t.CuadranteId == cu);
         if (f.ProfesionalId is { } p)
             turnos = turnos.Where(t => db.Asignaciones.Any(a => a.TurnoId == t.Id && a.ProfesionalId == p && a.Estado != EstadoAsignacion.Cancelada));
         if (f.CategoriaId is { } cat)
@@ -32,7 +31,7 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         return f.SoloSinCubrir ? resultado.Where(t => t.SinCubrir).ToList() : resultado;
     }
 
-    /// <summary>Planificación del profesional conectado: solo sus turnos de cuadrantes publicados y solo su propia asignación.</summary>
+    /// <summary>Planificación del profesional conectado: todos sus turnos y solo su propia asignación.</summary>
     public async Task<IReadOnlyList<TurnoDto>> MiPlanificacionAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
@@ -44,13 +43,12 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         if (profesionalId is null) return [];
 
         var turnos = db.Turnos.Where(t => t.Fecha >= desde && t.Fecha <= hasta
-            && db.Cuadrantes.Any(c => c.Id == t.CuadranteId && c.Estado == EstadoCuadrante.Publicado)
             && db.Asignaciones.Any(a => a.TurnoId == t.Id && a.ProfesionalId == profesionalId && a.Estado != EstadoAsignacion.Cancelada));
         return await ComponerAsync(turnos.OrderBy(t => t.InicioUtc), profesionalId, ct);
     }
 
     /// <summary>
-    /// Turnos del profesional conectado en el rango (cuadrantes publicados), clasificados en completos, medios y dobles.
+    /// Turnos del profesional conectado en el rango, clasificados en completos, medios y dobles.
     /// «Realizado» = el turno ya terminó.
     /// </summary>
     public async Task<IReadOnlyList<TurnoHistorialDto>> MiHistorialAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
@@ -72,9 +70,6 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
                 x.Estado == EstadoTurnoExtra.Aprobado, true, x.Estado, x.Importe, x.Origen)));
         return filas.OrderBy(f => f.Fecha).ThenBy(f => f.InicioLocal).ToList();
     }
-    /// <summary>Todos los turnos de un cuadrante (para instantáneas de versión y exportaciones).</summary>
-    public Task<IReadOnlyList<TurnoDto>> TurnosDeCuadranteAsync(Guid cuadranteId, CancellationToken ct)
-        => ComponerAsync(db.Turnos.Where(t => t.CuadranteId == cuadranteId).OrderBy(t => t.InicioUtc), null, ct);
 
     /// <param name="soloProfesionalId">Si se indica, de cada necesidad solo se muestra la asignación de ese profesional.</param>
     private async Task<IReadOnlyList<TurnoDto>> ComponerAsync(IQueryable<Turno> consulta, Guid? soloProfesionalId, CancellationToken ct)
@@ -85,7 +80,6 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         var turnoIds = turnos.Select(t => t.Id).ToList();
         var servicioIds = turnos.Select(t => t.ServicioId).Distinct().ToList();
         var tipoIds = turnos.Select(t => t.TipoTurnoId).Distinct().ToList();
-        var cuadranteIds = turnos.Select(t => t.CuadranteId).Distinct().ToList();
 
         var necesidades = await db.Necesidades.Where(n => turnoIds.Contains(n.TurnoId)).ToListAsync(ct);
         var asignaciones = await db.Asignaciones.Where(a => turnoIds.Contains(a.TurnoId) && a.Estado != EstadoAsignacion.Cancelada).ToListAsync(ct);
@@ -97,7 +91,6 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         var centroIds = servicios.Values.Select(s => s.CentroId).Distinct().ToList();
         var centros = await db.Centros.Where(c => centroIds.Contains(c.Id)).Select(c => new { c.Id, c.Nombre, c.ZonaHoraria }).ToDictionaryAsync(c => c.Id, ct);
         var tipos = await db.TiposTurno.Where(t => tipoIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
-        var estados = await db.Cuadrantes.Where(c => cuadranteIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Estado, ct);
 
         return turnos.Select(t =>
         {
@@ -118,7 +111,7 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
             var inicioLocal = CalculadoraHorario.ALocal(centro.ZonaHoraria, t.InicioUtc);
             var finLocal = CalculadoraHorario.ALocal(centro.ZonaHoraria, t.FinUtc);
 
-            return new TurnoDto(t.Id, t.CuadranteId, estados.GetValueOrDefault(t.CuadranteId), t.Fecha,
+            return new TurnoDto(t.Id, t.Fecha,
                 inicioLocal.ToString("HH:mm"), finLocal.ToString("HH:mm"), t.InicioUtc, t.FinUtc,
                 DateOnly.FromDateTime(finLocal) > t.Fecha, t.DuracionHoras,
                 servicio.CentroId, centro.Nombre, centro.ZonaHoraria, t.ServicioId, servicio.Nombre,

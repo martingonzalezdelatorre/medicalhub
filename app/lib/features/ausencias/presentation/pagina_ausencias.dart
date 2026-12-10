@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errores/fallo_api.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/justificacion.dart';
 import '../../../shared/widgets/estado_asincrono.dart';
 import '../../../shared/widgets/seleccion.dart';
 import '../../../shared/widgets/utilidades_ui.dart';
@@ -164,7 +163,7 @@ class _ListaVacantes extends ConsumerWidget {
         context: context,
         builder: (_) => DialogoCandidatos(
           necesidadId: v.necesidadId,
-          asignar: (profesionalId, justificacion) => repo.cubrirVacante(v.id, profesionalId, justificacion: justificacion),
+          asignar: (profesionalId) => repo.cubrirVacante(v.id, profesionalId),
         ),
       );
       if (ok == true) {
@@ -190,16 +189,6 @@ class _ListaVacantes extends ConsumerWidget {
       try {
         await repo.aprobarOferta(o.id);
       } on FalloApi catch (f) {
-        // Con infracciones que admiten excepción se pide la justificación y se reintenta
-        final infracciones = [for (final v in f.violaciones.where((v) => v['severidad'] == 'Bloqueante')) '${v['mensaje']}'];
-        final admiten = f.violaciones.isNotEmpty && f.violaciones.every((v) => v['permiteExcepcion'] == true);
-        if (admiten && context.mounted) {
-          final justificacion = await pedirJustificacion(context, titulo: t.conExcepcionTitulo(o.profesional), infracciones: infracciones);
-          if (justificacion != null) {
-            await ejecutar(() => repo.aprobarOferta(o.id, justificacion: justificacion));
-          }
-          return;
-        }
         if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, f));
         return;
       }

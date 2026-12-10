@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 const _meses = [
@@ -8,8 +9,8 @@ const _inicialesDias = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 DateTime _dia(DateTime f) => DateTime(f.year, f.month, f.day);
 
-/// Calendario mensual para elegir un periodo: el primer toque marca el inicio y el segundo el fin
-/// (un solo día si se toca dos veces el mismo).
+/// Calendario mensual para elegir un periodo: arrastrando sobre los días, o con dos toques (el primero marca el inicio
+/// y el segundo el fin; un solo día si se toca dos veces el mismo).
 class CalendarioRango extends StatefulWidget {
   const CalendarioRango({super.key, required this.desde, required this.hasta, required this.alCambiar});
 
@@ -26,6 +27,11 @@ class _EstadoCalendario extends State<CalendarioRango> {
 
   /// Con el inicio ya marcado, el siguiente toque cierra el rango.
   bool _esperandoFin = false;
+
+  /// Día donde empezó el arrastre en curso.
+  DateTime? _ancla;
+
+  static const _altoFila = 38.0;
 
   @override
   void didUpdateWidget(CalendarioRango anterior) {
@@ -97,11 +103,50 @@ class _EstadoCalendario extends State<CalendarioRango> {
           Expanded(child: Center(child: Text(l, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)))),
       ]),
       const SizedBox(height: 4),
-      for (var f = 0; f < filas; f++)
-        SizedBox(
-          height: 38,
-          child: Row(children: [for (var c = 0; c < 7; c++) Expanded(child: celda(f * 7 + c))]),
-        ),
+      LayoutBuilder(builder: (context, caja) {
+        // Día bajo un punto de la rejilla (null si cae en un hueco del mes).
+        DateTime? diaEn(Offset p) {
+          final col = (p.dx / (caja.maxWidth / 7)).floor().clamp(0, 6);
+          final fila = (p.dy / _altoFila).floor().clamp(0, filas - 1);
+          final n = fila * 7 + col - huecos + 1;
+          return n < 1 || n > diasMes ? null : DateTime(_mes.year, _mes.month, n);
+        }
+
+        void empezar(Offset p) {
+          final d = diaEn(p);
+          if (d == null) return;
+          _ancla = d;
+          setState(() => _esperandoFin = false);
+          widget.alCambiar(d, d);
+        }
+
+        void mover(Offset p) {
+          final d = diaEn(p);
+          final a = _ancla;
+          if (d == null || a == null) return;
+          d.isBefore(a) ? widget.alCambiar(d, a) : widget.alCambiar(a, d);
+        }
+
+        // Arrastrar con el ratón; en táctil, mantener pulsado y arrastrar (para no robar el desplazamiento de la página).
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          supportedDevices: const {PointerDeviceKind.mouse, PointerDeviceKind.trackpad, PointerDeviceKind.stylus},
+          onPanStart: (e) => empezar(e.localPosition),
+          onPanUpdate: (e) => mover(e.localPosition),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onLongPressStart: (e) => empezar(e.localPosition),
+            onLongPressMoveUpdate: (e) => mover(e.localPosition),
+            child: Column(children: [
+              for (var f = 0; f < filas; f++)
+                SizedBox(
+                  height: _altoFila,
+                  child: Row(children: [for (var c = 0; c < 7; c++) Expanded(child: celda(f * 7 + c))]),
+                ),
+            ]),
+          ),
+        );
+      }),
     ]);
   }
 }

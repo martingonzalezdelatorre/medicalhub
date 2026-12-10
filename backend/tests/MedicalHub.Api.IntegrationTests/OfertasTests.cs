@@ -15,7 +15,7 @@ public class OfertasTests(FabricaApi fabrica)
     private async Task<Caso> CasoAsync()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (ausente, cliente, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         var necesidad = await e.NecesidadAsync(Dia, e.Manana);
         await e.AsignarOkAsync(necesidad, ausente);
@@ -66,7 +66,7 @@ public class OfertasTests(FabricaApi fabrica)
         Assert.True(Tiene(await NotificacionesAsync(k.E.C), "OfertaAceptada"));
         Assert.Contains("Abierta", await k.E.C.GetStringAsync("/api/vacantes?estado=Abierta"));
 
-        // El coordinador aprueba: asignación creada, vacante cubierta, oferta aprobada, plaza cubierta en el cuadrante
+        // El coordinador aprueba: asignación creada, vacante cubierta, oferta aprobada, plaza cubierta en el turno
         var res = await Planif.LeerAsync<JsonElement>(await k.E.C.PostAsync($"/api/ofertas/{id}/aprobar", null), HttpStatusCode.OK);
         Assert.Equal(sustituto, res.GetProperty("profesionalId").GetGuid());
         Assert.Equal("Cubierta", (await k.E.C.GetFromJsonAsync<List<JsonElement>>("/api/vacantes?estado=Cubierta", AyudaSesion.Json))!.Single().GetProperty("estado").GetString());
@@ -166,18 +166,18 @@ public class OfertasTests(FabricaApi fabrica)
         Assert.True(Tiene(await NotificacionesAsync(cB), "SustitucionDenegada"));
     }
 
-    // ── Reglas ──
+    // ── Candidatos ──
 
     [Fact]
     public async Task Solo_se_ofrece_a_candidatos_validos()
     {
         var k = await CasoAsync();
-        var sinCompetencia = await k.E.ProfesionalAsync(conCompetencia: false);
+        var sinAutorizar = await k.E.ProfesionalAsync(autorizado: false);
         var sinUsuario = await k.E.ProfesionalAsync();
         var (b, _, _, _) = await k.E.ProfesionalConUsuarioAsync();
 
         async Task<HttpResponseMessage> Ofrecer(Guid p) => await k.E.C.PostAsJsonAsync($"/api/vacantes/{k.Vacante}/ofertas", new { profesionalIds = new[] { p } });
-        Assert.Equal(HttpStatusCode.Conflict, (await Ofrecer(sinCompetencia)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Ofrecer(sinAutorizar)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Ofrecer(sinUsuario)).StatusCode);   // no podría responder
         Assert.Equal(HttpStatusCode.NotFound, (await Ofrecer(Guid.NewGuid())).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await Ofrecer(b)).StatusCode);
@@ -188,24 +188,16 @@ public class OfertasTests(FabricaApi fabrica)
     }
 
     [Fact]
-    public async Task Al_aprobar_se_vuelven_a_evaluar_las_reglas_y_una_excepcion_justificada_permite_continuar()
+    public async Task Al_aprobar_se_crea_la_asignacion_y_se_ignora_una_excepcion_enviada()
     {
         var k = await CasoAsync();
         var (b, cB, _, _) = await k.E.ProfesionalConUsuarioAsync();
         var id = (await OfrecerUnoAsync(k.E.C, k.Vacante, b)).GetProperty("id").GetGuid();
         await cB.PostAsJsonAsync($"/api/mis-ofertas/{id}/aceptar", new { });
 
-        // Entre la aceptación y la aprobación al profesional le aprueban unas vacaciones ese día
-        var r = await k.E.C.PostAsJsonAsync("/api/ausencias", new { profesionalId = b, tipo = "Vacaciones", desde = Dia, hasta = Dia, aprobar = true });
-        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-
-        var bloqueada = await k.E.C.PostAsync($"/api/ofertas/{id}/aprobar", null);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, bloqueada.StatusCode);
-        Assert.Contains("AusenciaAprobada", await bloqueada.Content.ReadAsStringAsync());
-        Assert.Equal("Aceptada", (await MiOfertaAsync(cB, id)).GetProperty("estado").GetString());   // nada ha cambiado
-
-        var conExcepcion = await k.E.C.PostAsJsonAsync($"/api/ofertas/{id}/aprobar", new { excepcion = new { justificacion = "El profesional se ofrece voluntario." } });
-        Assert.Equal(HttpStatusCode.OK, conExcepcion.StatusCode);
+        var aprobada = await k.E.C.PostAsJsonAsync($"/api/ofertas/{id}/aprobar", new { excepcion = new { justificacion = "ya no se usa" } });
+        Assert.Equal(HttpStatusCode.OK, aprobada.StatusCode);
+        Assert.Equal(b, (await aprobada.Content.ReadFromJsonAsync<JsonElement>(AyudaSesion.Json)).GetProperty("profesionalId").GetGuid());
         Assert.Equal("Aprobada", (await MiOfertaAsync(cB, id)).GetProperty("estado").GetString());
     }
 

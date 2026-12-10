@@ -72,7 +72,7 @@ void main() {
 
       expect(find.text('Hola, Ana García'), findsOneWidget);
       expect(find.text('Mi planificación'), findsWidgets);
-      for (final gestion in ['Usuarios', 'Profesionales', 'Centros', 'Cuadrantes', 'Catálogos', 'Planificación']) {
+      for (final gestion in ['Usuarios', 'Profesionales', 'Centros', 'Catálogos', 'Planificación']) {
         expect(find.text(gestion), findsNothing, reason: gestion);
       }
       expect(find.text('Profesional sanitario'), findsOneWidget);
@@ -80,7 +80,7 @@ void main() {
 
     testWidgets('el administrador de sociedad ve Usuarios; en escritorio usa raíl lateral', (t) async {
       final servidor = ServidorFalso((p) => p.path.contains('refrescar') ? json(sesionJson()) : json(<dynamic>[]));
-      await _montar(t, servidor, tokenGuardado: 'R');
+      await _montar(t, servidor, tamano: const Size(1200, 1100), tokenGuardado: 'R'); // alto: el menú lateral es una lista perezosa
 
       expect(find.byTooltip('Cerrar sesión'), findsOneWidget); // menú lateral de escritorio
       expect(find.byType(NavigationRail), findsNothing);

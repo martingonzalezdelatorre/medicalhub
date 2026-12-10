@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MedicalHub.Application.Horas;
 
 /// <summary>
-/// Turnos hechos fuera de la planificación. El profesional los añade al terminar y quedan pendientes hasta
+/// Turnos hechos fuera de la planificación. El profesional los añade al terminar (o los genera su fichaje) y quedan pendientes hasta
 /// que los aprueba administración, RR. HH. o un responsable de hospital (este solo en sus centros). Solo los aprobados computan.
 /// El importe es horas × precio por hora de la categoría del profesional.
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class TurnosExtraServicio(IAppDbContext db, IContextoActual contex
                 throw new ExcepcionConflicto("Ese horario coincide con otro turno extra suyo.");
 
             TurnoExtra extra;
-            try { extra = new TurnoExtra(org, profesionalId, servicioId, s.Fecha, inicio, fin, OrigenTurnoExtra.Manual, s.Motivo, uid, ahora); }
+            try { extra = new TurnoExtra(org, profesionalId, servicioId, s.Fecha, inicio, fin, 0, OrigenTurnoExtra.Manual, s.Motivo, null, uid, ahora); }
             catch (ExcepcionDominio e) { throw new ExcepcionValidacion(new Dictionary<string, string[]> { [nameof(s.Fin)] = [e.Message] }); }
             db.TurnosExtra.Add(extra);
             await db.SaveChangesAsync(token);
@@ -154,6 +154,11 @@ public static class ServicioDeTurnoExtra
     /// en el que está autorizado a trabajar.
     /// </summary>
     public static async Task<Guid> ResolverServicioExtraAsync(this IAppDbContext db, Guid profesionalId, DateTimeOffset referencia, CancellationToken ct)
+        => await db.IntentarResolverServicioExtraAsync(profesionalId, referencia, ct)
+           ?? throw new ExcepcionConflicto("No se puede deducir el servicio: no tiene turnos cercanos y trabaja en varios servicios. Contacte con la coordinación.");
+
+    /// <summary>Como <see cref="ResolverServicioExtraAsync"/>, pero devuelve null si el servicio no se puede deducir.</summary>
+    public static async Task<Guid?> IntentarResolverServicioExtraAsync(this IAppDbContext db, Guid profesionalId, DateTimeOffset referencia, CancellationToken ct)
     {
         var desde = referencia - TurnosExtraServicio.VentanaServicio;
         var hasta = referencia + TurnosExtraServicio.VentanaServicio;
@@ -166,8 +171,6 @@ public static class ServicioDeTurnoExtra
 
         var autorizados = await db.Profesionales.Where(p => p.Id == profesionalId).SelectMany(p => p.ServiciosAutorizados)
             .Select(x => x.ServicioId).ToListAsync(ct);
-        return autorizados.Count == 1
-            ? autorizados[0]
-            : throw new ExcepcionConflicto("No se puede deducir el servicio: no tiene turnos cercanos y trabaja en varios servicios. Contacte con la coordinación.");
+        return autorizados.Count == 1 ? autorizados[0] : null;
     }
 }

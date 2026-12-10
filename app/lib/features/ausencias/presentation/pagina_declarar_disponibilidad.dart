@@ -12,37 +12,103 @@ import '../data/ausencias_repositorio.dart';
 import 'calendario_rango.dart';
 import 'etiquetas_ausencias.dart';
 
-const _nombresDias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const _laborables = 31;
-const _finSemana = 96;
+/// Una franja que declara el profesional: un periodo (arrastrando en el calendario o escribiendo las fechas), un hospital
+/// y los turnos de ese hospital. Puede haber varias franjas, también del mismo hospital o con fechas que se cruzan
+/// (p. ej. mañana en un hospital y tarde en otro el mismo día).
+class _Entrada {
+  _Entrada({required this.desde, this.centroId}) : hasta = desde;
+  DateTime desde;
+  DateTime hasta;
+  String? centroId;
 
-/// Días y turnos de un hospital: p. ej. «lunes y miércoles, mañana o tarde».
-class _Franja {
-  int dias = diasTodos;
+  /// Cambia al rechazar un hospital para reconstruir el selector con el valor vigente.
+  int version = 0;
 
   /// Turnos elegidos como `nombre|franja` (agrupan los de igual nombre y horario de los distintos servicios). Vacío = todos.
   final Set<String> turnos = {};
-}
-
-/// Un hospital (`centroId` nulo = cualquiera) con una o varias franjas de días y turnos.
-class _Hospital {
-  _Hospital(this.centroId);
-  String? centroId;
-
-  /// Cambia al rechazar una selección para reconstruir el selector con el valor vigente.
-  int version = 0;
-  final List<_Franja> franjas = [_Franja()];
 }
 
 String _claveTurno(TipoTurnoPropioDto x) => '${x.nombre}|${x.franja}';
 
 String _etiquetaTurno(String clave) => clave.replaceFirst('|', ' · ');
 
-String _textoDias(AppLocalizations t, int mascara) =>
-    mascara == diasTodos ? t.todosLosDias : [for (var i = 0; i < 7; i++) if (mascara & (1 << i) != 0) _nombresDias[i]].join(', ');
+DateTime _soloDia(DateTime f) => DateTime(f.year, f.month, f.day);
 
-/// Declaración de disponibilidad del propio profesional, en pantalla completa: tipo, periodo y, por cada hospital,
-/// los días de la semana con los turnos que se quieren en ellos. En pantallas anchas el resumen queda a un lado.
+/// Interpreta «d/m/aaaa» o «d-m-aaaa» (año de dos cifras = 20aa); null si no es una fecha válida.
+DateTime? _leerFecha(String texto) {
+  final m = RegExp(r'^\s*(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2}|\d{4})\s*$').firstMatch(texto);
+  if (m == null) return null;
+  final d = int.parse(m[1]!);
+  final mes = int.parse(m[2]!);
+  var a = int.parse(m[3]!);
+  if (a < 100) a += 2000;
+  final f = DateTime(a, mes, d);
+  return f.day == d && f.month == mes && f.year == a ? f : null;
+}
+
+/// Campo para escribir una fecha; se mantiene sincronizado con lo que se marque en el calendario.
+class _CampoFecha extends StatefulWidget {
+  const _CampoFecha({super.key, required this.etiqueta, required this.valor, required this.alCambiar});
+  final String etiqueta;
+  final DateTime valor;
+  final ValueChanged<DateTime> alCambiar;
+
+  @override
+  State<_CampoFecha> createState() => _EstadoCampoFecha();
+}
+
+class _EstadoCampoFecha extends State<_CampoFecha> {
+  late final _controlador = TextEditingController(text: _texto(widget.valor));
+  bool _invalida = false;
+
+  static String _texto(DateTime f) => formatearFecha(fechaParaApi(f));
+
+  @override
+  void didUpdateWidget(_CampoFecha anterior) {
+    super.didUpdateWidget(anterior);
+    final escrita = _leerFecha(_controlador.text);
+    if (escrita == null || _soloDia(escrita) != _soloDia(widget.valor)) {
+      _controlador.text = _texto(widget.valor);
+      _invalida = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controlador,
+      keyboardType: TextInputType.datetime,
+      decoration: InputDecoration(
+        labelText: widget.etiqueta,
+        hintText: 'dd/mm/aaaa',
+        errorText: _invalida ? 'Fecha no válida' : null,
+        prefixIcon: const Icon(Icons.edit_calendar_outlined),
+        suffixIcon: IconButton(
+          tooltip: widget.etiqueta,
+          icon: const Icon(Icons.calendar_today_outlined, size: 18),
+          onPressed: () async {
+            final f = await elegirFecha(context, widget.valor);
+            if (f != null) widget.alCambiar(_soloDia(f));
+          },
+        ),
+      ),
+      onChanged: (v) {
+        final f = _leerFecha(v);
+        setState(() => _invalida = f == null && v.trim().isNotEmpty);
+        if (f != null) widget.alCambiar(f);
+      },
+    );
+  }
+}
+
+/// Disponibilidad del propio profesional, en pantalla completa: tipo y una o varias franjas (periodo · hospital · turnos).
+/// Todo queda pendiente hasta que el coordinador o el administrador lo aprueba o lo rechaza.
 class PaginaDeclararDisponibilidad extends ConsumerStatefulWidget {
   const PaginaDeclararDisponibilidad({super.key});
 
@@ -55,9 +121,7 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
 
   final _comentario = TextEditingController();
   TipoDisponibilidad _tipo = TipoDisponibilidad.disponible;
-  DateTime _desde = DateTime.now().add(const Duration(days: 1));
-  late DateTime _hasta = _desde;
-  final List<_Hospital> _hospitales = [];
+  final List<_Entrada> _entradas = [];
   bool _enviando = false;
   String? _error;
 
@@ -69,47 +133,7 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
 
   void _volver() => context.go('/mi-disponibilidad');
 
-  /// Semana (lun–vie) en curso; si hoy es fin de semana, la siguiente.
-  void _periodoSemana() {
-    final hoy = DateTime.now();
-    var lunes = DateTime(hoy.year, hoy.month, hoy.day - (hoy.weekday - 1));
-    if (hoy.weekday > DateTime.friday) lunes = lunes.add(const Duration(days: 7));
-    _aplicarPeriodo(lunes, lunes.add(const Duration(days: 4)), soloLaborables: true);
-  }
-
-  void _periodoMes() {
-    final hoy = DateTime.now();
-    _aplicarPeriodo(DateTime(hoy.year, hoy.month), DateTime(hoy.year, hoy.month + 1, 0));
-  }
-
-  /// Los próximos 15 días sin pasar del fin de mes, solo días hábiles.
-  void _periodo15Dias() {
-    final hoy = DateTime.now();
-    var desde = DateTime(hoy.year, hoy.month, hoy.day);
-    final finMes = DateTime(hoy.year, hoy.month + 1, 0);
-    var hasta = desde.add(const Duration(days: 14));
-    if (hasta.isAfter(finMes)) hasta = finMes;
-    while (desde.weekday > DateTime.friday && !desde.isAfter(hasta)) {
-      desde = desde.add(const Duration(days: 1));
-    }
-    while (hasta.weekday > DateTime.friday && !hasta.isBefore(desde)) {
-      hasta = hasta.subtract(const Duration(days: 1));
-    }
-    if (hasta.isBefore(desde)) hasta = desde;
-    _aplicarPeriodo(desde, hasta, soloLaborables: true);
-  }
-
-  void _aplicarPeriodo(DateTime desde, DateTime hasta, {bool soloLaborables = false}) => setState(() {
-        _desde = desde;
-        _hasta = hasta;
-        if (soloLaborables) {
-          for (final h in _hospitales) {
-            for (final f in h.franjas) {
-              f.dias = _laborables;
-            }
-          }
-        }
-      });
+  DateTime get _manana => _soloDia(DateTime.now()).add(const Duration(days: 1));
 
   /// Hospitales donde el profesional tiene turnos, por id → nombre.
   Map<String, String> _hospitalesDisponibles(List<TipoTurnoPropioDto> tipos) =>
@@ -127,17 +151,15 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
 
   List<BloqueDisponibilidad> _bloques(List<TipoTurnoPropioDto> tipos) {
     final bloques = <BloqueDisponibilidad>[];
-    for (final h in _hospitales) {
-      final grupos = _turnosDe(tipos, h.centroId);
-      for (final f in h.franjas) {
-        final claves = f.turnos.where(grupos.containsKey).toList();
-        if (claves.isEmpty) {
-          bloques.add(BloqueDisponibilidad(dias: f.dias, centroId: h.centroId));
-        } else {
-          for (final c in claves) {
-            for (final id in grupos[c]!) {
-              bloques.add(BloqueDisponibilidad(dias: f.dias, centroId: h.centroId, tipoTurnoId: id));
-            }
+    for (final e in _entradas) {
+      final grupos = _turnosDe(tipos, e.centroId);
+      final claves = e.turnos.where(grupos.containsKey).toList();
+      if (claves.isEmpty) {
+        bloques.add(BloqueDisponibilidad(desde: e.desde, hasta: e.hasta, centroId: e.centroId));
+      } else {
+        for (final c in claves) {
+          for (final id in grupos[c]!) {
+            bloques.add(BloqueDisponibilidad(desde: e.desde, hasta: e.hasta, centroId: e.centroId, tipoTurnoId: id));
           }
         }
       }
@@ -147,10 +169,6 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
 
   Future<void> _enviar(List<TipoTurnoPropioDto> tipos) async {
     final t = AppLocalizations.of(context);
-    if (_hospitales.map((h) => h.centroId).toSet().length != _hospitales.length) {
-      setState(() => _error = t.hospitalYaElegido);
-      return;
-    }
     setState(() {
       _enviando = true;
       _error = null;
@@ -158,8 +176,6 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
     try {
       await ref.read(ausenciasRepositorioProvider).declararLote(
             tipo: _tipo,
-            desde: _desde,
-            hasta: _hasta,
             bloques: _bloques(tipos),
             comentario: _comentario.text.trim().isEmpty ? null : _comentario.text.trim(),
           );
@@ -198,120 +214,91 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
     );
   }
 
-  Widget _selectorFecha(String etiqueta, DateTime valor, ValueChanged<DateTime> alElegir) => OutlinedButton.icon(
-        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-        style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16)),
-        onPressed: () async {
-          final f = await elegirFecha(context, valor);
-          if (f != null) alElegir(f);
-        },
-        label: Text('$etiqueta: ${formatearFecha(fechaParaApi(valor))}', overflow: TextOverflow.ellipsis),
-      );
-
-  /// Días de la semana y turnos de una franja de un hospital.
-  Widget _franja(AppLocalizations t, _Hospital h, _Franja f, Map<String, List<String>> grupos, {required bool quitable}) {
-    final tema = Theme.of(context);
-    final cs = tema.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(12), border: Border.all(color: cs.outlineVariant)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(t.campoDiasSemana, style: tema.textTheme.labelLarge)),
-          if (quitable)
-            IconButton(
-              tooltip: t.quitarBloque,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close, size: 18),
-              onPressed: () => setState(() => h.franjas.remove(f)),
-            ),
-        ]),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (var i = 0; i < 7; i++)
-            FilterChip(
-              label: Text(_nombresDias[i]),
-              selected: f.dias & (1 << i) != 0,
-              onSelected: (v) => setState(() {
-                final nuevo = v ? f.dias | (1 << i) : f.dias & ~(1 << i);
-                if (nuevo != 0) f.dias = nuevo; // siempre al menos un día
-              }),
-            ),
-        ]),
-        const SizedBox(height: 4),
-        Wrap(spacing: 4, children: [
-          ActionChip(visualDensity: VisualDensity.compact, label: Text(t.diasLaborables), onPressed: () => setState(() => f.dias = _laborables)),
-          ActionChip(visualDensity: VisualDensity.compact, label: Text(t.diasFinSemana), onPressed: () => setState(() => f.dias = _finSemana)),
-          ActionChip(visualDensity: VisualDensity.compact, label: Text(t.diasTodosAtajo), onPressed: () => setState(() => f.dias = diasTodos)),
-        ]),
-        const SizedBox(height: 14),
-        Text(t.turnosEnLosDias, style: tema.textTheme.labelLarge),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          ChoiceChip(label: Text(t.todosLosTurnos), selected: f.turnos.isEmpty, onSelected: (_) => setState(f.turnos.clear)),
-          for (final clave in grupos.keys)
-            FilterChip(
-              label: Text(_etiquetaTurno(clave)),
-              selected: f.turnos.contains(clave),
-              onSelected: (v) => setState(() => v ? f.turnos.add(clave) : f.turnos.remove(clave)),
-            ),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _tarjetaHospital(AppLocalizations t, List<TipoTurnoPropioDto> tipos, _Hospital h, int indice) {
+  Widget _tarjetaEntrada(AppLocalizations t, List<TipoTurnoPropioDto> tipos, _Entrada e, int indice) {
     final nombres = _hospitalesDisponibles(tipos);
-    final usados = {for (final o in _hospitales) if (o != h) o.centroId};
-    final grupos = _turnosDe(tipos, h.centroId);
+    final grupos = _turnosDe(tipos, e.centroId);
     return _tarjeta(
-      Icons.local_hospital_outlined,
-      '${t.campoHospital} ${indice + 1}',
+      Icons.event_available_outlined,
+      'Franja ${indice + 1}',
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.seccionPeriodo, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        Text('Arrastre sobre los días del calendario o escriba las fechas.', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        CalendarioRango(
+          desde: e.desde,
+          hasta: e.hasta,
+          alCambiar: (d, h) => setState(() {
+            e.desde = _soloDia(d);
+            e.hasta = _soloDia(h);
+          }),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(builder: (context, c) {
+          final desde = _CampoFecha(
+            key: ValueKey('desde-${e.hashCode}'),
+            etiqueta: t.campoDesde,
+            valor: e.desde,
+            alCambiar: (f) => setState(() {
+              e.desde = f;
+              if (e.hasta.isBefore(f)) e.hasta = f;
+            }),
+          );
+          final hasta = _CampoFecha(
+            key: ValueKey('hasta-${e.hashCode}'),
+            etiqueta: t.campoHasta,
+            valor: e.hasta,
+            alCambiar: (f) => setState(() => e.hasta = f.isBefore(e.desde) ? e.desde : f),
+          );
+          return c.maxWidth >= 420
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: desde), const SizedBox(width: 12), Expanded(child: hasta)])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [desde, const SizedBox(height: 10), hasta]);
+        }),
+        const SizedBox(height: 16),
+        Text(t.campoHospital, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
         DropdownButtonFormField<String?>(
-          key: ValueKey('${h.hashCode}-${h.centroId}-${h.version}'),
-          initialValue: h.centroId,
+          key: ValueKey('${e.hashCode}-${e.centroId}-${e.version}'),
+          initialValue: e.centroId,
           isExpanded: true,
           decoration: const InputDecoration(prefixIcon: Icon(Icons.apartment_outlined)),
           items: [
             DropdownMenuItem(value: null, child: Text(t.cualquierHospital)),
-            for (final e in nombres.entries) DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+            for (final h in nombres.entries) DropdownMenuItem(value: h.key, child: Text(h.value, overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() {
-            if (usados.contains(v)) {
-              // Se restaura el valor anterior en el selector y se avisa.
-              h.version++;
-              mostrarMensaje(context, t.hospitalYaElegido);
-              return;
-            }
-            h.centroId = v;
+            e.centroId = v;
             // Los turnos elegidos solo valen para el hospital seleccionado.
             final validos = _turnosDe(tipos, v).keys.toSet();
-            for (final f in h.franjas) {
-              f.turnos.removeWhere((c) => !validos.contains(c));
-            }
+            e.turnos.removeWhere((c) => !validos.contains(c));
           }),
         ),
-        for (final f in h.franjas) ...[
-          const SizedBox(height: 12),
-          _franja(t, h, f, grupos, quitable: h.franjas.length > 1),
-        ],
+        const SizedBox(height: 16),
+        Text(t.turnosEnLosDias, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(icon: const Icon(Icons.add), label: Text(t.anadirFranja), onPressed: () => setState(() => h.franjas.add(_Franja()))),
-        ),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          ChoiceChip(label: Text(t.todosLosTurnos), selected: e.turnos.isEmpty, onSelected: (_) => setState(e.turnos.clear)),
+          for (final clave in grupos.keys)
+            FilterChip(
+              label: Text(_etiquetaTurno(clave)),
+              selected: e.turnos.contains(clave),
+              onSelected: (v) => setState(() => v ? e.turnos.add(clave) : e.turnos.remove(clave)),
+            ),
+        ]),
+        if (e.centroId == null && nombres.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('Elija un hospital para poder escoger turnos concretos.', style: Theme.of(context).textTheme.bodySmall),
+          ),
       ]),
-      accion: _hospitales.length > 1
-          ? IconButton(tooltip: t.quitarBloque, icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _hospitales.remove(h)))
+      accion: _entradas.length > 1
+          ? IconButton(tooltip: t.quitarBloque, icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _entradas.remove(e)))
           : null,
     );
   }
 
   Widget _formulario(AppLocalizations t, List<TipoTurnoPropioDto> tipos) {
     final nombres = _hospitalesDisponibles(tipos);
-    final usados = {for (final h in _hospitales) h.centroId};
-    final quedanHospitales = nombres.keys.any((id) => !usados.contains(id)) || !usados.contains(null);
-
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _tarjeta(
         Icons.tune_outlined,
@@ -321,53 +308,29 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
             ChoiceChip(label: Text(etiquetaTipoDisponibilidad(t, x)), selected: _tipo == x, onSelected: (_) => setState(() => _tipo = x)),
         ]),
       ),
-      const SizedBox(height: 12),
-      _tarjeta(
-        Icons.date_range_outlined,
-        t.seccionPeriodo,
-        LayoutBuilder(builder: (context, c) {
-          final desde = _selectorFecha(t.campoDesde, _desde, (f) => setState(() {
-                _desde = f;
-                if (_hasta.isBefore(f)) _hasta = f;
-              }));
-          final hasta = _selectorFecha(t.campoHasta, _hasta, (f) => setState(() => _hasta = f.isBefore(_desde) ? _desde : f));
-          final calendario = CalendarioRango(desde: _desde, hasta: _hasta, alCambiar: (d, h) => setState(() {
-                _desde = d;
-                _hasta = h;
-              }));
-          final fechas = c.maxWidth >= 420
-              ? Row(children: [Expanded(child: desde), const SizedBox(width: 12), Expanded(child: hasta)])
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [desde, const SizedBox(height: 10), hasta]);
-          final atajos = Wrap(spacing: 8, runSpacing: 4, children: [
-            ActionChip(avatar: const Icon(Icons.view_week_outlined, size: 18), label: const Text('Semana (lun–vie)'), onPressed: _periodoSemana),
-            ActionChip(avatar: const Icon(Icons.calendar_month_outlined, size: 18), label: const Text('Mes entero'), onPressed: _periodoMes),
-            ActionChip(avatar: const Icon(Icons.date_range_outlined, size: 18), label: const Text('Próximos 15 días'), onPressed: _periodo15Dias),
-          ]);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [atajos, const SizedBox(height: 12), calendario, const SizedBox(height: 12), fechas]);
-        }),
-      ),
       if (tipos.isEmpty) ...[
         const SizedBox(height: 12),
         Text(t.sinTurnosPropios, style: Theme.of(context).textTheme.bodySmall),
       ],
-      for (var i = 0; i < _hospitales.length; i++) ...[
+      for (var i = 0; i < _entradas.length; i++) ...[
         const SizedBox(height: 12),
-        _tarjetaHospital(t, tipos, _hospitales[i], i),
+        _tarjetaEntrada(t, tipos, _entradas[i], i),
       ],
-      if (tipos.isNotEmpty && quedanHospitales) ...[
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.add_business_outlined),
-            label: Text(t.anadirHospital),
-            onPressed: () => setState(() {
-              final libre = nombres.keys.where((id) => !usados.contains(id)).firstOrNull;
-              _hospitales.add(_Hospital(libre));
-            }),
-          ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.add),
+          label: const Text('Añadir otra franja'),
+          onPressed: () => setState(() {
+            // La nueva franja parte del día siguiente al último periodo y del mismo hospital.
+            final ultima = _entradas.lastOrNull;
+            final e = _Entrada(desde: ultima?.desde ?? _manana, centroId: ultima?.centroId ?? nombres.keys.firstOrNull);
+            e.hasta = ultima?.hasta ?? e.desde;
+            _entradas.add(e);
+          }),
         ),
-      ],
+      ),
       const SizedBox(height: 12),
       _tarjeta(
         Icons.notes_outlined,
@@ -394,16 +357,17 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
       t.resumenTitulo,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         fila(Icons.tune_outlined, etiquetaTipoDisponibilidad(t, _tipo), negrita: true),
-        fila(Icons.date_range_outlined, rangoFechasApi(fechaParaApi(_desde), fechaParaApi(_hasta))),
-        for (final h in _hospitales) ...[
+        for (final e in _entradas) ...[
           const Divider(height: 20),
-          fila(Icons.local_hospital_outlined, h.centroId == null ? t.cualquierHospital : nombres[h.centroId] ?? '', negrita: true),
-          for (final f in h.franjas)
-            fila(Icons.schedule_outlined,
-                '${_textoDias(t, f.dias)} · ${f.turnos.isEmpty ? t.todosLosTurnos : f.turnos.map(_etiquetaTurno).join(', ')}'),
+          fila(Icons.date_range_outlined, rangoFechasApi(fechaParaApi(e.desde), fechaParaApi(e.hasta)), negrita: true),
+          fila(Icons.local_hospital_outlined, e.centroId == null ? t.cualquierHospital : nombres[e.centroId] ?? ''),
+          fila(Icons.schedule_outlined, e.turnos.isEmpty ? t.todosLosTurnos : e.turnos.map(_etiquetaTurno).join(', ')),
         ],
         const SizedBox(height: 10),
-        Text(t.avisoDisponibilidad, style: tema.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        Text(
+          'Quedará pendiente hasta que el coordinador del hospital o el administrador la apruebe o la rechace.',
+          style: tema.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+        ),
       ]),
     );
   }
@@ -417,8 +381,8 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
     final dosColumnas = ancho >= _anchoDosColumnas;
 
     // Al llegar los turnos propios se parte de su primer hospital; sin ellos, de «cualquier hospital».
-    if (_hospitales.isEmpty && ref.read(misTiposTurnoProvider).hasValue) {
-      _hospitales.add(_Hospital(_hospitalesDisponibles(tipos).keys.firstOrNull));
+    if (_entradas.isEmpty && ref.read(misTiposTurnoProvider).hasValue) {
+      _entradas.add(_Entrada(desde: _manana, centroId: _hospitalesDisponibles(tipos).keys.firstOrNull));
     }
 
     final contenido = dosColumnas
@@ -455,7 +419,7 @@ class _EstadoPagina extends ConsumerState<PaginaDeclararDisponibilidad> {
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   icon: const Icon(Icons.check),
-                  onPressed: _enviando || _hospitales.isEmpty ? null : () => _enviar(tipos),
+                  onPressed: _enviando || _entradas.isEmpty ? null : () => _enviar(tipos),
                   label: Text(t.declarar),
                 ),
               ]),

@@ -21,7 +21,7 @@ public sealed record FilaInformeHorasDto(Guid ProfesionalId, string Profesional,
 
 public sealed record InformeHorasDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<FilaInformeHorasDto> Filas, FilaInformeHorasDto Total);
 
-public sealed record FilaInformeCoberturaDto(Guid ServicioId, string Servicio, string Centro, int Plazas, int Cubiertas, int VacantesAbiertas, int Excepciones)
+public sealed record FilaInformeCoberturaDto(Guid ServicioId, string Servicio, string Centro, int Plazas, int Cubiertas, int VacantesAbiertas)
 {
     public int Libres => Plazas - Cubiertas;
     public double PorcentajeCobertura => Plazas == 0 ? 100 : Math.Round(100.0 * Cubiertas / Plazas, 1);
@@ -32,8 +32,7 @@ public sealed record InformeCoberturaDto(DateOnly Desde, DateOnly Hasta, IReadOn
 // ── Dashboard ──
 public sealed record TurnoSinCubrirDto(Guid TurnoId, DateOnly Fecha, string Turno, string Servicio, string Centro, int PlazasLibres);
 
-public sealed record ProximoTurnoDto(Guid AsignacionId, DateOnly Fecha, string Turno, string Servicio, string Centro, DateTimeOffset InicioUtc, DateTimeOffset FinUtc,
-    EstadoCuadrante CuadranteEstado);
+public sealed record ProximoTurnoDto(Guid AsignacionId, DateOnly Fecha, string Turno, string Servicio, string Centro, DateTimeOffset InicioUtc, DateTimeOffset FinUtc);
 
 /// <param name="Pendientes">Solo para administración y coordinación; null para el responsable de centro.</param>
 /// <summary>Verde = justo las plazas previstas, amarillo = faltan profesionales, rojo = hay más de los permitidos.</summary>
@@ -44,11 +43,11 @@ public sealed record SemaforoCoberturaDto(int Verde, int Amarillo, int Rojo);
 /// <param name="Detalle">Por categoría, asignados/plazas (p. ej. «Anestesiología 5/4 · Enfermería 3/3»).</param>
 public sealed record TurnoSemaforoDto(Guid TurnoId, DateOnly Fecha, string Turno, string Servicio, string Centro, EstadoSemaforo Estado, string Detalle);
 
-public sealed record DashboardGestionDto(DateOnly Desde, DateOnly Hasta, int PlazasTotales, int PlazasCubiertas, int CuadrantesBorrador,
+public sealed record DashboardGestionDto(DateOnly Desde, DateOnly Hasta, int PlazasTotales, int PlazasCubiertas,
     IReadOnlyList<TurnoSinCubrirDto> ProximosSinCubrir, PendientesGestionDto? Pendientes,
     SemaforoCoberturaDto? Semaforo = null, IReadOnlyList<TurnoSemaforoDto>? Atencion = null);
 
-public sealed record PendientesGestionDto(int VacantesAbiertas, int AusenciasSolicitadas, int OfertasPorAprobar, int DisponibilidadesPendientes, int ExcepcionesUltimos30Dias);
+public sealed record PendientesGestionDto(int VacantesAbiertas, int AusenciasSolicitadas, int OfertasPorAprobar, int DisponibilidadesPendientes);
 
 public sealed record DashboardProfesionalDto(IReadOnlyList<ProximoTurnoDto> ProximosTurnos, int HorasPlanificadasMesMin, int OfertasPendientes, int AusenciasSolicitadas);
 

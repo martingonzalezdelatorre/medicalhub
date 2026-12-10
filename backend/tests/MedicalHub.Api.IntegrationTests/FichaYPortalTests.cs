@@ -64,20 +64,20 @@ public class FichaYPortalTests(FabricaApi fabrica)
     public async Task El_rol_de_solo_lectura_consulta_pero_no_modifica()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        var cuadrante = await e.CuadranteAsync();
+        await e.GenerarTurnosAsync();
         var (_, lector) = await e.UsuarioAsync("SoloLectura");
 
-        Assert.Equal(HttpStatusCode.OK, (await lector.GetAsync("/api/cuadrantes")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await lector.GetAsync($"/api/cuadrantes/{cuadrante.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await lector.PostAsync($"/api/cuadrantes/{cuadrante.Id}/publicar", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await lector.PostAsJsonAsync("/api/cuadrantes", new { servicioId = e.Servicio, nombre = "x", desde = "2026-12-01", hasta = "2026-12-07" })).StatusCode);
+        var turnoId = (await e.TurnosAsync())[0].GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await lector.GetAsync("/api/turnos?desde=2026-11-02&hasta=2026-11-08")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lector.DeleteAsync($"/api/turnos/{turnoId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lector.PostAsJsonAsync("/api/turnos", new { servicioId = e.Servicio, fecha = "2026-12-01", tipoTurnoId = e.Manana })).StatusCode);
     }
 
     [Fact]
     public async Task El_registro_de_actividad_solo_lo_consulta_el_administrador_general()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync();
+        await e.GenerarTurnosAsync();
         var registros = await e.C.GetFromJsonAsync<List<JsonElement>>("/api/auditoria", AyudaSesion.Json);
         Assert.NotEmpty(registros!);
 

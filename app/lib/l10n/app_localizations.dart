@@ -769,12 +769,6 @@ abstract class AppLocalizations {
   /// **'Competencias requeridas'**
   String get campoCompetenciasRequeridas;
 
-  /// No description provided for @campoReglas.
-  ///
-  /// In es, this message translates to:
-  /// **'Reglas específicas (JSON, opcional)'**
-  String get campoReglas;
-
   /// No description provided for @tiposTurnoTitulo.
   ///
   /// In es, this message translates to:
@@ -997,144 +991,6 @@ abstract class AppLocalizations {
   /// **'Planificación'**
   String get menuPlanificacion;
 
-  /// No description provided for @menuCobertura.
-  ///
-  /// In es, this message translates to:
-  /// **'Cobertura'**
-  String get menuCobertura;
-
-  /// No description provided for @cobRango.
-  ///
-  /// In es, this message translates to:
-  /// **'Rango'**
-  String get cobRango;
-
-  /// No description provided for @cobElegirRango.
-  ///
-  /// In es, this message translates to:
-  /// **'Elegir intervalo de días'**
-  String get cobElegirRango;
-
-  /// No description provided for @cobRangoMaximo.
-  ///
-  /// In es, this message translates to:
-  /// **'El intervalo máximo es de {n} días; se ha ajustado.'**
-  String cobRangoMaximo(int n);
-
-  /// No description provided for @cobHospital.
-  ///
-  /// In es, this message translates to:
-  /// **'Hospital'**
-  String get cobHospital;
-
-  /// No description provided for @cobProfesional.
-  ///
-  /// In es, this message translates to:
-  /// **'Profesional'**
-  String get cobProfesional;
-
-  /// No description provided for @cobTodosHospitales.
-  ///
-  /// In es, this message translates to:
-  /// **'Todos los hospitales'**
-  String get cobTodosHospitales;
-
-  /// No description provided for @cobTodosProfesionales.
-  ///
-  /// In es, this message translates to:
-  /// **'Todos los profesionales'**
-  String get cobTodosProfesionales;
-
-  /// No description provided for @cobLimpiar.
-  ///
-  /// In es, this message translates to:
-  /// **'Quitar filtros'**
-  String get cobLimpiar;
-
-  /// No description provided for @cobBuscarProfesional.
-  ///
-  /// In es, this message translates to:
-  /// **'Escriba al menos 3 letras para buscar'**
-  String get cobBuscarProfesional;
-
-  /// No description provided for @cobTurnos.
-  ///
-  /// In es, this message translates to:
-  /// **'Turnos'**
-  String get cobTurnos;
-
-  /// No description provided for @cobCobertura.
-  ///
-  /// In es, this message translates to:
-  /// **'Cobertura'**
-  String get cobCobertura;
-
-  /// No description provided for @cobPlazasSinCubrir.
-  ///
-  /// In es, this message translates to:
-  /// **'Plazas sin cubrir'**
-  String get cobPlazasSinCubrir;
-
-  /// No description provided for @cobProfesionales.
-  ///
-  /// In es, this message translates to:
-  /// **'Profesionales'**
-  String get cobProfesionales;
-
-  /// No description provided for @cobPorDia.
-  ///
-  /// In es, this message translates to:
-  /// **'Por día'**
-  String get cobPorDia;
-
-  /// No description provided for @cobPorHospital.
-  ///
-  /// In es, this message translates to:
-  /// **'Por hospital'**
-  String get cobPorHospital;
-
-  /// No description provided for @cobPorProfesional.
-  ///
-  /// In es, this message translates to:
-  /// **'Por profesional'**
-  String get cobPorProfesional;
-
-  /// No description provided for @cobSinResultados.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay turnos con estos filtros'**
-  String get cobSinResultados;
-
-  /// No description provided for @cobSinAsignar.
-  ///
-  /// In es, this message translates to:
-  /// **'Sin asignar'**
-  String get cobSinAsignar;
-
-  /// No description provided for @cobBorrador.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrante en borrador'**
-  String get cobBorrador;
-
-  /// No description provided for @cobNTurnos.
-  ///
-  /// In es, this message translates to:
-  /// **'{n, plural, =1{1 turno} other{{n} turnos}}'**
-  String cobNTurnos(int n);
-
-  /// No description provided for @cobHoras.
-  ///
-  /// In es, this message translates to:
-  /// **'{h} h'**
-  String cobHoras(String h);
-
-  /// No description provided for @menuCuadrantes.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrantes'**
-  String get menuCuadrantes;
-
   /// No description provided for @menuMiPlanificacion.
   ///
   /// In es, this message translates to:
@@ -1273,29 +1129,11 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1{Disponibilidad aprobada: asignado automáticamente a 1 turno} other{Disponibilidad aprobada: asignado automáticamente a {n} turnos}}'**
   String dispAprobadaAsignada(int n);
 
-  /// No description provided for @cobCualquierCategoria.
-  ///
-  /// In es, this message translates to:
-  /// **'Cualquier categoría'**
-  String get cobCualquierCategoria;
-
   /// No description provided for @dispAprobadaSinTurnos.
   ///
   /// In es, this message translates to:
   /// **'Disponibilidad aprobada. Se asignará sola cuando existan los turnos de esos días.'**
   String get dispAprobadaSinTurnos;
-
-  /// No description provided for @cuadranteSinTurnos.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrante creado sin turnos: defina los requisitos de cobertura del servicio (médicos, enfermería…) para poder generarlos.'**
-  String get cuadranteSinTurnos;
-
-  /// No description provided for @cuadranteCreadoResumen.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrante creado: {turnos} turnos, {cubiertas} plazas ya cubiertas con la disponibilidad aprobada'**
-  String cuadranteCreadoResumen(int turnos, int cubiertas);
 
   /// No description provided for @dashSemaforoTitulo.
   ///
@@ -1326,12 +1164,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Turnos que requieren atención'**
   String get dashSemaforoAtencion;
-
-  /// No description provided for @cuadranteNoEditable.
-  ///
-  /// In es, this message translates to:
-  /// **'El cuadrante no está en borrador: reábralo para modificarlo.'**
-  String get cuadranteNoEditable;
 
   /// No description provided for @asignarProfesional.
   ///
@@ -1375,36 +1207,6 @@ abstract class AppLocalizations {
   /// **'Asignar'**
   String get asignar;
 
-  /// No description provided for @estadoBorrador.
-  ///
-  /// In es, this message translates to:
-  /// **'Borrador'**
-  String get estadoBorrador;
-
-  /// No description provided for @estadoPublicado.
-  ///
-  /// In es, this message translates to:
-  /// **'Publicado'**
-  String get estadoPublicado;
-
-  /// No description provided for @estadoArchivado.
-  ///
-  /// In es, this message translates to:
-  /// **'Archivado'**
-  String get estadoArchivado;
-
-  /// No description provided for @nuevoCuadrante.
-  ///
-  /// In es, this message translates to:
-  /// **'Nuevo cuadrante'**
-  String get nuevoCuadrante;
-
-  /// No description provided for @desdePlantilla.
-  ///
-  /// In es, this message translates to:
-  /// **'Desde plantilla'**
-  String get desdePlantilla;
-
   /// No description provided for @plazasCubiertasDe.
   ///
   /// In es, this message translates to:
@@ -1429,107 +1231,11 @@ abstract class AppLocalizations {
   /// **'Hasta'**
   String get campoHasta;
 
-  /// No description provided for @generarTurnos.
-  ///
-  /// In es, this message translates to:
-  /// **'Generar turnos con los requisitos del servicio'**
-  String get generarTurnos;
-
-  /// No description provided for @plantilla.
-  ///
-  /// In es, this message translates to:
-  /// **'Plantilla'**
-  String get plantilla;
-
-  /// No description provided for @sinPlantillas.
-  ///
-  /// In es, this message translates to:
-  /// **'Todavía no hay plantillas. Guarde un cuadrante como plantilla para reutilizarlo.'**
-  String get sinPlantillas;
-
-  /// No description provided for @diasPlantilla.
-  ///
-  /// In es, this message translates to:
-  /// **'{n} días'**
-  String diasPlantilla(int n);
-
-  /// No description provided for @turnosCuenta.
-  ///
-  /// In es, this message translates to:
-  /// **'{n, plural, =1{1 turno} other{{n} turnos}}'**
-  String turnosCuenta(int n);
-
-  /// No description provided for @versionPublicada.
-  ///
-  /// In es, this message translates to:
-  /// **'Versión publicada: {v}'**
-  String versionPublicada(int v);
-
-  /// No description provided for @verCalendario.
-  ///
-  /// In es, this message translates to:
-  /// **'Ver calendario'**
-  String get verCalendario;
-
-  /// No description provided for @validarYPublicar.
-  ///
-  /// In es, this message translates to:
-  /// **'Validar y publicar'**
-  String get validarYPublicar;
-
-  /// No description provided for @publicar.
-  ///
-  /// In es, this message translates to:
-  /// **'Publicar'**
-  String get publicar;
-
-  /// No description provided for @cuadrantePublicado.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrante publicado'**
-  String get cuadrantePublicado;
-
   /// No description provided for @anadirTurno.
   ///
   /// In es, this message translates to:
   /// **'Añadir turno'**
   String get anadirTurno;
-
-  /// No description provided for @eliminarCuadrante.
-  ///
-  /// In es, this message translates to:
-  /// **'Eliminar cuadrante'**
-  String get eliminarCuadrante;
-
-  /// No description provided for @confirmaEliminarCuadrante.
-  ///
-  /// In es, this message translates to:
-  /// **'Se eliminará el borrador con todos sus turnos y asignaciones.'**
-  String get confirmaEliminarCuadrante;
-
-  /// No description provided for @reabrir.
-  ///
-  /// In es, this message translates to:
-  /// **'Reabrir'**
-  String get reabrir;
-
-  /// No description provided for @archivar.
-  ///
-  /// In es, this message translates to:
-  /// **'Archivar'**
-  String get archivar;
-
-  /// No description provided for @guardarPlantilla.
-  ///
-  /// In es, this message translates to:
-  /// **'Guardar como plantilla'**
-  String get guardarPlantilla;
-
-  /// No description provided for @plantillaGuardada.
-  ///
-  /// In es, this message translates to:
-  /// **'Plantilla guardada'**
-  String get plantillaGuardada;
 
   /// No description provided for @exportarCsv.
   ///
@@ -1543,263 +1249,17 @@ abstract class AppLocalizations {
   /// **'Este dispositivo no permite descargar archivos: el CSV se ha copiado al portapapeles.'**
   String get csvCopiado;
 
-  /// No description provided for @versiones.
-  ///
-  /// In es, this message translates to:
-  /// **'Versiones publicadas'**
-  String get versiones;
-
-  /// No description provided for @sinVersiones.
-  ///
-  /// In es, this message translates to:
-  /// **'Todavía no se ha publicado.'**
-  String get sinVersiones;
-
-  /// No description provided for @versionTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Versión {n}'**
-  String versionTitulo(int n);
-
-  /// No description provided for @sinIncidencias.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay incidencias: el cuadrante está listo para publicarse.'**
-  String get sinIncidencias;
-
   /// No description provided for @errores.
   ///
   /// In es, this message translates to:
   /// **'Errores (impiden publicar)'**
   String get errores;
 
-  /// No description provided for @advertencias.
-  ///
-  /// In es, this message translates to:
-  /// **'Advertencias (revisables)'**
-  String get advertencias;
-
-  /// No description provided for @yMasAvisos.
-  ///
-  /// In es, this message translates to:
-  /// **'… y {n} avisos más'**
-  String yMasAvisos(int n);
-
-  /// No description provided for @menuReglas.
-  ///
-  /// In es, this message translates to:
-  /// **'Reglas'**
-  String get menuReglas;
-
-  /// No description provided for @reglasTabReglas.
-  ///
-  /// In es, this message translates to:
-  /// **'Reglas'**
-  String get reglasTabReglas;
-
-  /// No description provided for @reglasTabExcepciones.
-  ///
-  /// In es, this message translates to:
-  /// **'Excepciones'**
-  String get reglasTabExcepciones;
-
-  /// No description provided for @nuevaRegla.
-  ///
-  /// In es, this message translates to:
-  /// **'Nueva regla'**
-  String get nuevaRegla;
-
-  /// No description provided for @editarRegla.
-  ///
-  /// In es, this message translates to:
-  /// **'Editar regla'**
-  String get editarRegla;
-
-  /// No description provided for @campoTipoRegla.
-  ///
-  /// In es, this message translates to:
-  /// **'Tipo de regla'**
-  String get campoTipoRegla;
-
-  /// No description provided for @campoAmbito.
-  ///
-  /// In es, this message translates to:
-  /// **'Ámbito'**
-  String get campoAmbito;
-
-  /// No description provided for @ambitoSociedad.
-  ///
-  /// In es, this message translates to:
-  /// **'Toda la sociedad'**
-  String get ambitoSociedad;
-
-  /// No description provided for @severidadBloqueante.
-  ///
-  /// In es, this message translates to:
-  /// **'Bloqueante'**
-  String get severidadBloqueante;
-
-  /// No description provided for @severidadAdvertencia.
-  ///
-  /// In es, this message translates to:
-  /// **'Advertencia'**
-  String get severidadAdvertencia;
-
-  /// No description provided for @campoPermiteExcepcion.
-  ///
-  /// In es, this message translates to:
-  /// **'Permitir excepción justificada'**
-  String get campoPermiteExcepcion;
-
-  /// No description provided for @campoExcepcionAdmin.
-  ///
-  /// In es, this message translates to:
-  /// **'Solo el administrador puede autorizar la excepción'**
-  String get campoExcepcionAdmin;
-
-  /// No description provided for @campoFundamento.
-  ///
-  /// In es, this message translates to:
-  /// **'Fundamento (convenio, acuerdo o norma)'**
-  String get campoFundamento;
-
-  /// No description provided for @fundamentoAyuda.
-  ///
-  /// In es, this message translates to:
-  /// **'Lo completa la sociedad: el sistema no incluye límites legales por defecto'**
-  String get fundamentoAyuda;
-
-  /// No description provided for @pendienteRevision.
-  ///
-  /// In es, this message translates to:
-  /// **'Pendiente de revisión'**
-  String get pendienteRevision;
-
-  /// No description provided for @revisadaPor.
-  ///
-  /// In es, this message translates to:
-  /// **'Revisada por {nombre} el {fecha}'**
-  String revisadaPor(String nombre, String fecha);
-
-  /// No description provided for @marcarRevisada.
-  ///
-  /// In es, this message translates to:
-  /// **'Marcar como revisada'**
-  String get marcarRevisada;
-
-  /// No description provided for @reglasAviso.
-  ///
-  /// In es, this message translates to:
-  /// **'Las reglas las define y revisa su sociedad. Los límites (descansos, horas, guardias…) no existen hasta que los configure según su convenio o acuerdo; consulte la normativa aplicable a cada colectivo.'**
-  String get reglasAviso;
-
-  /// No description provided for @reglasVacio.
-  ///
-  /// In es, this message translates to:
-  /// **'Todavía no ha configurado ninguna regla.'**
-  String get reglasVacio;
-
-  /// No description provided for @excepcionSoloAdmin.
-  ///
-  /// In es, this message translates to:
-  /// **'excepción solo del administrador'**
-  String get excepcionSoloAdmin;
-
-  /// No description provided for @excepcionPosible.
-  ///
-  /// In es, this message translates to:
-  /// **'admite excepción'**
-  String get excepcionPosible;
-
-  /// No description provided for @comportamientoPorDefecto.
-  ///
-  /// In es, this message translates to:
-  /// **'Comportamiento cuando no hay regla configurada'**
-  String get comportamientoPorDefecto;
-
-  /// No description provided for @sinExcepciones.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay excepciones registradas.'**
-  String get sinExcepciones;
-
-  /// No description provided for @excepcionAnulada.
-  ///
-  /// In es, this message translates to:
-  /// **'Asignación anulada'**
-  String get excepcionAnulada;
-
   /// No description provided for @validaRango.
   ///
   /// In es, this message translates to:
   /// **'Número entre {min} y {max}'**
   String validaRango(int min, int max);
-
-  /// No description provided for @conExcepcion.
-  ///
-  /// In es, this message translates to:
-  /// **'Con excepción'**
-  String get conExcepcion;
-
-  /// No description provided for @conExcepcionTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Asignar a {nombre} con excepción'**
-  String conExcepcionTitulo(String nombre);
-
-  /// No description provided for @soloAdministrador.
-  ///
-  /// In es, this message translates to:
-  /// **'Requiere al administrador'**
-  String get soloAdministrador;
-
-  /// No description provided for @asignadoConAdvertencias.
-  ///
-  /// In es, this message translates to:
-  /// **'{n, plural, =1{Asignado con 1 advertencia} other{Asignado con {n} advertencias}}'**
-  String asignadoConAdvertencias(int n);
-
-  /// No description provided for @asignadoConExcepcion.
-  ///
-  /// In es, this message translates to:
-  /// **'Asignado con excepción registrada'**
-  String get asignadoConExcepcion;
-
-  /// No description provided for @excepcionAviso.
-  ///
-  /// In es, this message translates to:
-  /// **'Esta asignación incumple las siguientes reglas. Puede autorizarla como excepción: quedará registrada con su justificación y su nombre.'**
-  String get excepcionAviso;
-
-  /// No description provided for @justificacion.
-  ///
-  /// In es, this message translates to:
-  /// **'Justificación'**
-  String get justificacion;
-
-  /// No description provided for @justificacionMinimo.
-  ///
-  /// In es, this message translates to:
-  /// **'Explique el motivo (mínimo {n} caracteres)'**
-  String justificacionMinimo(int n);
-
-  /// No description provided for @autorizarExcepcion.
-  ///
-  /// In es, this message translates to:
-  /// **'Autorizar excepción'**
-  String get autorizarExcepcion;
-
-  /// No description provided for @excepcionesAutorizadas.
-  ///
-  /// In es, this message translates to:
-  /// **'Excepciones autorizadas'**
-  String get excepcionesAutorizadas;
-
-  /// No description provided for @autorizadaPor.
-  ///
-  /// In es, this message translates to:
-  /// **'Autorizada por {nombre}'**
-  String autorizadaPor(String nombre);
 
   /// No description provided for @ausenciaVacaciones.
   ///
@@ -2533,12 +1993,6 @@ abstract class AppLocalizations {
   /// **'Vacantes'**
   String get colVacantes;
 
-  /// No description provided for @colExcepciones.
-  ///
-  /// In es, this message translates to:
-  /// **'Excepciones'**
-  String get colExcepciones;
-
   /// No description provided for @registrarHoras.
   ///
   /// In es, this message translates to:
@@ -2652,18 +2106,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Disponibilidades por aprobar'**
   String get dashDisponibilidades;
-
-  /// No description provided for @dashExcepciones.
-  ///
-  /// In es, this message translates to:
-  /// **'Excepciones (30 días)'**
-  String get dashExcepciones;
-
-  /// No description provided for @dashBorradores.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuadrantes en borrador'**
-  String get dashBorradores;
 
   /// No description provided for @dashSinCubrir.
   ///
@@ -2845,42 +2287,6 @@ abstract class AppLocalizations {
   /// **'Quién cambió cada turno, ausencia, regla o tarifa, y cuándo.'**
   String get auditoriaAyuda;
 
-  /// No description provided for @verLecturas.
-  ///
-  /// In es, this message translates to:
-  /// **'Lecturas del cuadrante'**
-  String get verLecturas;
-
-  /// No description provided for @lecturaConfirmada.
-  ///
-  /// In es, this message translates to:
-  /// **'Ha confirmado la lectura'**
-  String get lecturaConfirmada;
-
-  /// No description provided for @lecturaPendiente.
-  ///
-  /// In es, this message translates to:
-  /// **'Pendiente de leer'**
-  String get lecturaPendiente;
-
-  /// No description provided for @confirmarLectura.
-  ///
-  /// In es, this message translates to:
-  /// **'He leído mi cuadrante'**
-  String get confirmarLectura;
-
-  /// No description provided for @lecturaRegistrada.
-  ///
-  /// In es, this message translates to:
-  /// **'Lectura confirmada. Gracias.'**
-  String get lecturaRegistrada;
-
-  /// No description provided for @cuadrantesSinLeer.
-  ///
-  /// In es, this message translates to:
-  /// **'Tiene cuadrantes publicados sin confirmar'**
-  String get cuadrantesSinLeer;
-
   /// No description provided for @quienTrabajaHoy.
   ///
   /// In es, this message translates to:
@@ -2940,12 +2346,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Guardado'**
   String get guardado;
-
-  /// No description provided for @lecturasResumen.
-  ///
-  /// In es, this message translates to:
-  /// **'{leidos} de {total} han confirmado la lectura'**
-  String lecturasResumen(int leidos, int total);
 
   /// No description provided for @descargaNoDisponible.
   ///
@@ -3120,12 +2520,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cambio de turno aplicado.'**
   String get cambioAprobado;
-
-  /// No description provided for @cambioAprobarConExcepcion.
-  ///
-  /// In es, this message translates to:
-  /// **'Autorizar el cambio con excepción'**
-  String get cambioAprobarConExcepcion;
 
   /// No description provided for @cambioCancelar.
   ///
@@ -3354,6 +2748,204 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay incidencias.'**
   String get sinIncidenciasDia;
+
+  /// No description provided for @menuFichaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichaje'**
+  String get menuFichaje;
+
+  /// No description provided for @fichajeSinTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay turno de fichaje: no tiene ningún turno asignado en este momento.'**
+  String get fichajeSinTurno;
+
+  /// No description provided for @fichajeTurnoActual.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno: {turno}'**
+  String fichajeTurnoActual(String turno);
+
+  /// No description provided for @fichajeCentro.
+  ///
+  /// In es, this message translates to:
+  /// **'Centro: {centro}'**
+  String fichajeCentro(String centro);
+
+  /// No description provided for @fichajeEstadoEnCurso.
+  ///
+  /// In es, this message translates to:
+  /// **'Jornada en curso'**
+  String get fichajeEstadoEnCurso;
+
+  /// No description provided for @fichajeEstadoEnPausa.
+  ///
+  /// In es, this message translates to:
+  /// **'En pausa'**
+  String get fichajeEstadoEnPausa;
+
+  /// No description provided for @fichajeEstadoCerrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Jornada cerrada'**
+  String get fichajeEstadoCerrado;
+
+  /// No description provided for @fichajeDesde.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde las {hora}'**
+  String fichajeDesde(String hora);
+
+  /// No description provided for @fichajeTrabajado.
+  ///
+  /// In es, this message translates to:
+  /// **'Trabajado: {tiempo}'**
+  String fichajeTrabajado(String tiempo);
+
+  /// No description provided for @fichajePausas.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausas: {tiempo}'**
+  String fichajePausas(String tiempo);
+
+  /// No description provided for @fichajeEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichar entrada'**
+  String get fichajeEntrada;
+
+  /// No description provided for @fichajeEntradaExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichar igualmente (sin turno)'**
+  String get fichajeEntradaExtra;
+
+  /// No description provided for @fichajeSinTurnoExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Puede fichar igualmente como excepción: el fichaje quedará marcado como «sin turno asignado» para que la coordinación lo revise y, si procede, se computará como turno extra pendiente de aprobación.'**
+  String get fichajeSinTurnoExtra;
+
+  /// No description provided for @fichajePausa.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa'**
+  String get fichajePausa;
+
+  /// No description provided for @fichajeReanudar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reanudar'**
+  String get fichajeReanudar;
+
+  /// No description provided for @fichajeSalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichar salida'**
+  String get fichajeSalida;
+
+  /// No description provided for @fichajeRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichaje registrado'**
+  String get fichajeRegistrado;
+
+  /// No description provided for @fichajeFueraDeZona.
+  ///
+  /// In es, this message translates to:
+  /// **'Se ha registrado fuera de la zona del centro. La coordinación podrá revisarlo.'**
+  String get fichajeFueraDeZona;
+
+  /// No description provided for @fichajeSinUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrado sin ubicación.'**
+  String get fichajeSinUbicacion;
+
+  /// No description provided for @fichajeUbicacionNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'No se ha podido obtener su ubicación (permiso denegado, GPS desactivado o sin señal). ¿Desea fichar sin ubicación?'**
+  String get fichajeUbicacionNoDisponible;
+
+  /// No description provided for @fichajeFicharSinUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichar sin ubicación'**
+  String get fichajeFicharSinUbicacion;
+
+  /// No description provided for @fichajeUbicacionAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Al fichar se registra su ubicación solo en la entrada y la salida, para comprobar que está en el centro.'**
+  String get fichajeUbicacionAviso;
+
+  /// No description provided for @fichajeHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis fichajes recientes'**
+  String get fichajeHistorial;
+
+  /// No description provided for @fichajeSinHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay fichajes en los últimos 7 días.'**
+  String get fichajeSinHistorial;
+
+  /// No description provided for @fichajeFueraDeZonaEtiqueta.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuera de zona'**
+  String get fichajeFueraDeZonaEtiqueta;
+
+  /// No description provided for @fichajeUbicacionEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada: {coordenadas}'**
+  String fichajeUbicacionEntrada(String coordenadas);
+
+  /// No description provided for @fichajeUbicacionSalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Salida: {coordenadas}'**
+  String fichajeUbicacionSalida(String coordenadas);
+
+  /// No description provided for @fichajeCoordenadasCopiadas.
+  ///
+  /// In es, this message translates to:
+  /// **'Coordenadas copiadas'**
+  String get fichajeCoordenadasCopiadas;
+
+  /// No description provided for @cambiosPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes'**
+  String get cambiosPendientes;
+
+  /// No description provided for @cambiosHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get cambiosHistorial;
+
+  /// No description provided for @cambioPasoCompanero.
+  ///
+  /// In es, this message translates to:
+  /// **'Compañero'**
+  String get cambioPasoCompanero;
+
+  /// No description provided for @cambioPasoPlanificacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Planificación'**
+  String get cambioPasoPlanificacion;
+
+  /// No description provided for @cambioPasoAplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicado'**
+  String get cambioPasoAplicado;
 }
 
 class _AppLocalizationsDelegate

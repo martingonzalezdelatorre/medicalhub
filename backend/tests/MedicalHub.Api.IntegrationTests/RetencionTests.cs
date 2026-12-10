@@ -22,11 +22,11 @@ public class RetencionTests(FabricaApi fabrica)
     public async Task La_depuracion_borra_solo_lo_que_supera_su_plazo_y_respeta_los_desactivados()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2026-11-03"), e.Manana), prof);
         await cliente.PostAsJsonAsync("/api/mis-ausencias", new { tipo = "Vacaciones", desde = Fechas.S("2026-11-03"), hasta = Fechas.S("2026-11-03") });   // genera notificaciones
-        await e.C.GetAsync("/api/cuadrantes");                                                                                          // asegura eventos de sesión
+        await e.C.GetAsync("/api/centros");                                                                                             // asegura eventos de sesión
 
         using var ambito = fabrica.Services.CreateScope();
         var db = ambito.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -41,7 +41,7 @@ public class RetencionTests(FabricaApi fabrica)
         Assert.Equal((notifAntes, eventosAntes), await ContarAsync(db, orgId));
 
         // Con todos los plazos a 0 no se borra nada aunque pase el tiempo
-        var desactivado = new OpcionesRetencion { NotificacionesLeidasDias = 0, NotificacionesDias = 0, EventosSeguridadDias = 0, TokensRefrescoDias = 0, AuditoriaDias = 0 };
+        var desactivado = new OpcionesRetencion { NotificacionesLeidasDias = 0, NotificacionesDias = 0, EventosSeguridadDias = 0, TokensRefrescoDias = 0, AuditoriaDias = 0, UbicacionesFichajeDias = 0 };
         Assert.Equal(0, (await new RetencionServicio(db, new RelojAdelantado(TimeSpan.FromDays(4000))).DepurarAsync(desactivado, CancellationToken.None)).Total);
         Assert.Equal((notifAntes, eventosAntes), await ContarAsync(db, orgId));
 

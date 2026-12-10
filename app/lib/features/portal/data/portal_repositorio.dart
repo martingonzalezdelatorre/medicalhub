@@ -33,30 +33,6 @@ class TurnoHoy {
   final List<CompaneroHoy> companeros;
 }
 
-class LecturaProfesional {
-  const LecturaProfesional({required this.profesional, required this.leido, this.fecha});
-  factory LecturaProfesional.fromJson(Map<String, dynamic> j) => LecturaProfesional(
-        profesional: j['profesional'] as String,
-        leido: j['leido'] as bool,
-        fecha: j['fecha'] == null ? null : DateTime.parse(j['fecha'] as String),
-      );
-  final String profesional;
-  final bool leido;
-  final DateTime? fecha;
-}
-
-class LecturasCuadrante {
-  const LecturasCuadrante({required this.total, required this.leidos, required this.profesionales});
-  factory LecturasCuadrante.fromJson(Map<String, dynamic> j) => LecturasCuadrante(
-        total: j['total'] as int,
-        leidos: j['leidos'] as int,
-        profesionales: [for (final p in j['profesionales'] as List<dynamic>) LecturaProfesional.fromJson(p as Map<String, dynamic>)],
-      );
-  final int total;
-  final int leidos;
-  final List<LecturaProfesional> profesionales;
-}
-
 class RegistroAuditoria {
   const RegistroAuditoria({required this.fecha, this.usuario, required this.entidad, required this.accion, this.cambios});
   factory RegistroAuditoria.fromJson(Map<String, dynamic> j) => RegistroAuditoria(
@@ -88,18 +64,6 @@ class PortalRepositorio {
   Future<List<TurnoHoy>> quienTrabajaHoy() => protegerApi(() async {
         final r = await _dio.get<List<dynamic>>('/api/quien-trabaja-hoy');
         return [for (final j in r.data!) TurnoHoy.fromJson(j as Map<String, dynamic>)];
-      });
-
-  Future<List<String>> cuadrantesSinLeer() => protegerApi(() async {
-        final r = await _dio.get<List<dynamic>>('/api/mis-cuadrantes-sin-leer');
-        return [for (final j in r.data!) j as String];
-      });
-
-  Future<void> confirmarLectura(String cuadranteId) => protegerApi(() => _dio.post<void>('/api/cuadrantes/$cuadranteId/confirmar-lectura'));
-
-  Future<LecturasCuadrante> lecturas(String cuadranteId) => protegerApi(() async {
-        final r = await _dio.get<Map<String, dynamic>>('/api/cuadrantes/$cuadranteId/lecturas');
-        return LecturasCuadrante.fromJson(r.data!);
       });
 
   Future<SaldoAusencias> miSaldo() => protegerApi(() async {
@@ -140,12 +104,6 @@ class PortalRepositorio {
 final portalRepositorioProvider = Provider((ref) => PortalRepositorio(ref.watch(clienteApiProvider)));
 
 final quienTrabajaHoyProvider = FutureProvider.autoDispose<List<TurnoHoy>>((ref) => ref.watch(portalRepositorioProvider).quienTrabajaHoy());
-
-final cuadrantesSinLeerProvider = FutureProvider.autoDispose<List<String>>((ref) => ref.watch(portalRepositorioProvider).cuadrantesSinLeer());
-
-final lecturasProvider = FutureProvider.autoDispose.family<LecturasCuadrante, String>(
-  (ref, id) => ref.watch(portalRepositorioProvider).lecturas(id),
-);
 
 final miSaldoProvider = FutureProvider.autoDispose<SaldoAusencias>((ref) => ref.watch(portalRepositorioProvider).miSaldo());
 

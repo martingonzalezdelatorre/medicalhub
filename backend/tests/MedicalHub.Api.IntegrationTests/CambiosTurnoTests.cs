@@ -14,7 +14,7 @@ public class CambiosTurnoTests(FabricaApi fabrica)
     private async Task<Caso> CasoAsync()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (elena, cElena, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         var (luis, cLuis, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Luis");
         var asignacion = await e.AsignarOkAsync(await e.NecesidadAsync(Dia, e.Manana), elena);
@@ -82,7 +82,7 @@ public class CambiosTurnoTests(FabricaApi fabrica)
     }
 
     [Fact]
-    public async Task El_rechazo_y_la_cancelacion_dejan_el_cuadrante_como_estaba()
+    public async Task El_rechazo_y_la_cancelacion_dejan_la_planificacion_como_estaba()
     {
         var k = await CasoAsync();
         var id = (await SolicitarAsync(k)).GetProperty("id").GetGuid();

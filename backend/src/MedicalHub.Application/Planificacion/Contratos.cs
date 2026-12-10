@@ -10,8 +10,9 @@ public sealed record SolicitudCatalogo(string Nombre, string? Descripcion);
 
 // ── Centros ──
 public sealed record CentroDto(Guid Id, string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, bool Activo,
-    IReadOnlyList<Guid> ResponsablesIds);
-public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria);
+    IReadOnlyList<Guid> ResponsablesIds, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
+/// <summary>Latitud, longitud y radio (geovalla) van juntos o ninguno; sin ellos el centro queda sin geovalla.</summary>
+public sealed record SolicitudCentro(string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, double? Latitud = null, double? Longitud = null, int? RadioMetros = null);
 public sealed record SolicitudResponsables(IReadOnlyList<Guid> UsuariosIds);
 
 // ── Servicios ──
@@ -20,11 +21,11 @@ public sealed record TipoTurnoDto(Guid Id, string Nombre, TimeOnly HoraInicio, T
     int DescansoMinutos = 0, int DiasSemana = 127, double DuracionComputableHoras = 0);
 public sealed record RequisitoDto(Guid Id, Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);
 public sealed record ServicioDto(Guid Id, Guid CentroId, string CentroNombre, string Nombre, string? Descripcion,
-    Guid? CoordinadorUsuarioId, string? ConfiguracionReglas, bool Activo,
+    Guid? CoordinadorUsuarioId, bool Activo,
     IReadOnlyList<Guid> CategoriasAdmitidasIds, IReadOnlyList<Guid> CompetenciasRequeridasIds,
     IReadOnlyList<TipoTurnoDto> TiposTurno, IReadOnlyList<RequisitoDto> Requisitos);
 public sealed record SolicitudServicio(Guid CentroId, string Nombre, string? Descripcion, Guid? CoordinadorUsuarioId,
-    string? ConfiguracionReglas, IReadOnlyList<Guid>? CategoriasAdmitidasIds, IReadOnlyList<Guid>? CompetenciasRequeridasIds);
+    IReadOnlyList<Guid>? CategoriasAdmitidasIds, IReadOnlyList<Guid>? CompetenciasRequeridasIds);
 public sealed record SolicitudTipoTurno(string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia,
     NaturalezaTurno? Naturaleza = null, string? Color = null, int DescansoMinutos = 0, int DiasSemana = 127);
 public sealed record LineaRequisito(Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);

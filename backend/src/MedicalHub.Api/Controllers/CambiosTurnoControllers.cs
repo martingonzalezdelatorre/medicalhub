@@ -59,8 +59,8 @@ public sealed class CambiosTurnoController(CambiosTurnoServicio servicio) : Cont
 
     [HttpPost("api/cambios-turno/{id:guid}/aprobar")]
     [Authorize(Politicas.GestionPlanificacion)]
-    public async Task<ActionResult<CambioTurnoDto>> Aprobar(Guid id, SolicitudAprobarCambio? solicitud, CancellationToken ct)
-        => await servicio.AprobarAsync(id, solicitud?.Excepcion, ct);
+    public async Task<ActionResult<CambioTurnoDto>> Aprobar(Guid id, CancellationToken ct)
+        => await servicio.AprobarAsync(id, ct);
 
     [HttpPost("api/cambios-turno/{id:guid}/denegar")]
     [Authorize(Politicas.GestionPlanificacion)]

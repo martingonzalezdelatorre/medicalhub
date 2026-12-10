@@ -15,12 +15,11 @@ Map<String, dynamic> _turno({
   String inicio = '08:00',
   String fin = '15:00',
   bool cruza = false,
-  String estado = 'Borrador',
   int plazas = 2,
   List<Map<String, dynamic>> asignados = const [],
 }) =>
     {
-      'id': id, 'cuadranteId': 'c1', 'cuadranteEstado': estado, 'fecha': _hoyIso,
+      'id': id, 'fecha': _hoyIso,
       'inicioLocal': inicio, 'finLocal': fin, 'cruzaMedianoche': cruza, 'duracionHoras': 7.0,
       'centroId': 'cen1', 'centro': 'Hospital Norte', 'servicioId': 's1', 'servicio': 'Quirófano',
       'tipoTurnoId': 'tt1', 'tipoTurno': tipo, 'esGuardia': false,
@@ -30,21 +29,22 @@ Map<String, dynamic> _turno({
       'plazasTotales': plazas, 'plazasCubiertas': asignados.length,
     };
 
-Map<String, dynamic> _cuadrante({String estado = 'Borrador', int version = 0}) => {
-      'id': 'c1', 'servicioId': 's1', 'servicioNombre': 'Quirófano', 'centroId': 'cen1', 'centroNombre': 'Hospital Norte',
-      'nombre': 'Quirófano semana 1', 'desde': _hoyIso, 'hasta': _hoyIso, 'estado': estado, 'version': version,
-      'fechaPublicacion': null, 'totalTurnos': 2, 'plazasTotales': 3, 'plazasCubiertas': 1,
-    };
-
 final _ana = {'id': 'a1', 'profesionalId': 'p1', 'profesional': 'Ana García', 'estado': 'Confirmada'};
 
+final _servicio = {
+  'id': 's1', 'centroId': 'cen1', 'centroNombre': 'Hospital Norte', 'nombre': 'Quirófano', 'descripcion': null,
+  'coordinadorUsuarioId': null, 'activo': true, 'categoriasAdmitidasIds': <String>[], 'competenciasRequeridasIds': <String>[],
+  'tiposTurno': [
+    {'id': 'tt1', 'nombre': 'Mañana', 'horaInicio': '08:00:00', 'horaFin': '15:00:00', 'esGuardia': false, 'activo': true, 'cruzaMedianoche': false, 'duracionHoras': 7.0},
+  ],
+  'requisitos': <dynamic>[],
+};
+
 class _Servidor {
-  _Servidor({this.roles = const ['AdministradorSociedad'], this.turnos, this.estado = 'Borrador', this.validacion, this.errorAsignar});
+  _Servidor({this.roles = const ['AdministradorSociedad'], this.turnos, this.errorAsignar});
 
   final List<String> roles;
   final List<Map<String, dynamic>>? turnos;
-  final String estado;
-  final Map<String, dynamic>? validacion;
   final Map<String, dynamic>? errorAsignar;
   final peticiones = <RequestOptions>[];
 
@@ -55,19 +55,6 @@ class _Servidor {
         return json(sesionJson(roles: roles));
       case ('GET', '/api/turnos' || '/api/mi-planificacion'):
         return json(turnos ?? [_turno(asignados: [_ana]), _turno(id: 't2', tipo: 'Noche', inicio: '22:00', fin: '08:00', cruza: true, plazas: 1)]);
-      case ('GET', '/api/cuadrantes'):
-        return json([_cuadrante(estado: estado)]);
-      case ('GET', '/api/cuadrantes/c1'):
-        return json(_cuadrante(estado: estado, version: estado == 'Borrador' ? 0 : 1));
-      case ('GET', '/api/cuadrantes/c1/validacion'):
-        return json(validacion ?? {
-          'puedePublicarse': true,
-          'incidencias': [{'severidad': 'Advertencia', 'codigo': 'SIN_CUBRIR', 'mensaje': 'Noche: faltan 1 de 1 plazas.'}],
-        });
-      case ('GET', '/api/cuadrantes/c1/versiones'):
-        return json(<dynamic>[]);
-      case ('POST', '/api/cuadrantes/c1/publicar'):
-        return json(_cuadrante(estado: 'Publicado', version: 1));
       case ('GET', '/api/necesidades/n-t1/candidatos'):
         return json([
           {'profesionalId': 'p2', 'nombreCompleto': 'Luis Pérez', 'elegible': true, 'libre': true, 'motivos': <String>[]},
@@ -83,9 +70,11 @@ class _Servidor {
       case ('GET', '/api/centros'):
         return json([{'id': 'cen1', 'nombre': 'Hospital Norte', 'tipo': 'Hospital', 'direccion': null, 'zonaHoraria': 'Europe/Madrid', 'activo': true, 'responsablesIds': <String>[]}]);
       case ('GET', '/api/servicios'):
-        return json([]);
-      case ('GET', '/api/plantillas-cuadrante'):
-        return json(<dynamic>[]);
+        return json([_servicio]);
+      case ('GET', '/api/servicios/s1'):
+        return json(_servicio);
+      case ('POST', '/api/turnos'):
+        return json({'id': 't9'}, 201);
       default:
         return json(problema(404, 'No encontrado'), 404);
     }
@@ -183,6 +172,16 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('08:00–15:00'), findsOneWidget);
       expect(t.takeException(), isNull);
+
+      // Mes y día tampoco desbordan en móvil; los filtros se eligen en una hoja inferior
+      for (final vista in ['Mes', 'Día']) {
+        await t.tap(_botonVista(vista));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: vista);
+      }
+      await t.tap(find.widgetWithText(ActionChip, 'Centro').first);
+      await t.pumpAndSettle();
+      expect(find.text('Todos'), findsOneWidget);
     });
 
     testWidgets('el filtro «solo sin cubrir» se envía a la API', (t) async {
@@ -234,18 +233,26 @@ void main() {
       expect(find.text('Candidatos'), findsOneWidget);
     });
 
-    testWidgets('en un cuadrante publicado no se puede modificar', (t) async {
-      final publicado = [_turno(estado: 'Publicado', asignados: [_ana])];
-      await montarApp(t, _Servidor(turnos: publicado, estado: 'Publicado').falso);
+    testWidgets('el administrador crea un turno desde Planificación', (t) async {
+      final s = _Servidor();
+      await montarApp(t, s.falso);
       await _ir(t, 'Planificación');
-      await t.tap(find.textContaining('08:00–15:00'));
+      await t.tap(find.text('Añadir turno'));
       await t.pumpAndSettle();
-
-      expect(find.textContaining('reábralo para modificarlo'), findsOneWidget);
-      expect(find.textContaining('Asignar profesional'), findsNothing);
-      expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
-      expect(find.text('Eliminar turno'), findsNothing);
+      await t.tap(find.byType(DropdownButtonFormField<String>).first);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Quirófano · Hospital Norte').last);
+      await t.pumpAndSettle();
+      await t.tap(find.byType(DropdownButtonFormField<String>).last);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Mañana (').last);
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Crear'));
+      await t.pumpAndSettle();
+      final post = s.peticiones.singleWhere((p) => p.method == 'POST' && p.path == '/api/turnos');
+      expect(post.data, {'servicioId': 's1', 'fecha': _hoyIso, 'tipoTurnoId': 'tt1'});
     });
+
 
     testWidgets('el responsable de centro consulta pero no puede asignar', (t) async {
       await montarApp(t, _Servidor(roles: ['ResponsableCentro']).falso);
@@ -253,6 +260,7 @@ void main() {
       await t.tap(find.textContaining('08:00–15:00'));
       await t.pumpAndSettle();
 
+      expect(find.text('Añadir turno'), findsNothing);
       expect(find.text('Ana García'), findsWidgets);
       expect(find.textContaining('Asignar profesional'), findsNothing);
       expect(find.text('Eliminar turno'), findsNothing);
@@ -260,74 +268,9 @@ void main() {
     });
   });
 
-  group('Cuadrantes', () {
-    testWidgets('la lista muestra estado y cobertura, y el administrador puede crear', (t) async {
-      await montarApp(t, _Servidor().falso);
-      await _ir(t, 'Cuadrantes');
-
-      expect(find.text('Quirófano semana 1'), findsOneWidget);
-      expect(find.text('Borrador'), findsOneWidget);
-      expect(find.textContaining('1/3 plazas cubiertas'), findsOneWidget);
-      expect(find.text('Nuevo cuadrante'), findsOneWidget);
-    });
-
-    testWidgets('el responsable de centro no ve botones de creación', (t) async {
-      await montarApp(t, _Servidor(roles: ['ResponsableCentro']).falso);
-      await _ir(t, 'Cuadrantes');
-      expect(find.text('Quirófano semana 1'), findsOneWidget);
-      expect(find.text('Nuevo cuadrante'), findsNothing);
-    });
-
-    testWidgets('validar y publicar: las advertencias son revisables y la publicación se envía', (t) async {
-      final s = _Servidor();
-      await montarApp(t, s.falso);
-      await _ir(t, 'Cuadrantes');
-      await t.tap(find.text('Quirófano semana 1'));
-      await t.pumpAndSettle();
-
-      await t.tap(find.text('Validar y publicar'));
-      await t.pumpAndSettle();
-      expect(find.textContaining('Advertencias'), findsOneWidget);
-      expect(find.text('Noche: faltan 1 de 1 plazas.'), findsOneWidget);
-
-      await t.tap(find.widgetWithText(FilledButton, 'Publicar'));
-      await t.pumpAndSettle();
-      expect(s.peticiones.any((p) => p.method == 'POST' && p.path == '/api/cuadrantes/c1/publicar'), isTrue);
-    });
-
-    testWidgets('con errores bloqueantes el botón Publicar está desactivado', (t) async {
-      final s = _Servidor(validacion: {
-        'puedePublicarse': false,
-        'incidencias': [{'severidad': 'Bloqueante', 'codigo': 'ASIGNACION_NO_ELEGIBLE', 'mensaje': 'Ana García en Mañana: El profesional está inactivo.'}],
-      });
-      await montarApp(t, s.falso);
-      await _ir(t, 'Cuadrantes');
-      await t.tap(find.text('Quirófano semana 1'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Validar y publicar'));
-      await t.pumpAndSettle();
-
-      expect(find.textContaining('impiden publicar'), findsOneWidget);
-      expect(find.textContaining('está inactivo'), findsOneWidget);
-      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Publicar')).onPressed, isNull);
-    });
-
-    testWidgets('un cuadrante publicado ofrece reabrir y archivar, no publicar', (t) async {
-      await montarApp(t, _Servidor(estado: 'Publicado').falso);
-      await _ir(t, 'Cuadrantes');
-      await t.tap(find.text('Quirófano semana 1'));
-      await t.pumpAndSettle();
-
-      expect(find.text('Reabrir'), findsOneWidget);
-      expect(find.text('Archivar'), findsOneWidget);
-      expect(find.text('Validar y publicar'), findsNothing);
-      expect(find.text('Exportar CSV'), findsOneWidget);
-    });
-  });
-
   group('Mi planificación', () {
     testWidgets('el profesional ve sus turnos sin filtros de gestión', (t) async {
-      final s = _Servidor(roles: ['ProfesionalSanitario'], turnos: [_turno(estado: 'Publicado', asignados: [_ana])]);
+      final s = _Servidor(roles: ['ProfesionalSanitario'], turnos: [_turno(asignados: [_ana])]);
       await montarApp(t, s.falso);
       await _ir(t, 'Mi planificación');
 

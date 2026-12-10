@@ -58,7 +58,6 @@ internal sealed class ServicioConfiguracion : IEntityTypeConfiguration<Servicio>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Nombre).HasMaxLength(200).IsRequired();
         b.Property(x => x.Descripcion).HasMaxLength(1000);
-        b.Property(x => x.ConfiguracionReglas).HasMaxLength(4000);
         b.HasOne<Centro>().WithMany().HasForeignKey(x => x.CentroId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.CentroId, x.Nombre }).IsUnique();
 

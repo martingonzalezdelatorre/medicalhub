@@ -14,7 +14,6 @@ public enum TipoNotificacion
     SustitucionAprobada = 8,
     SustitucionDenegada = 9,
     OfertaRetirada = 10,
-    CuadrantePublicado = 11,
     TurnoModificado = 12,
     MensajeAdministracion = 13,
     CambioTurnoSolicitado = 14,

@@ -62,12 +62,24 @@ public sealed class Escenario
         return id;
     }
 
-    public async Task<CuadranteResp> CuadranteAsync(string desde = "2026-11-02", string hasta = "2026-11-08", bool generar = true, Guid? servicio = null)
+    /// <summary>Crea con POST api/turnos un turno por día y tipo de turno con requisitos de cobertura definidos en el servicio.</summary>
+    public async Task GenerarTurnosAsync(string desde = "2026-11-02", string hasta = "2026-11-08", Guid? servicio = null, HttpClient? cliente = null)
     {
-        var r = await C.PostAsJsonAsync("/api/cuadrantes", new { servicioId = servicio ?? Servicio, nombre = Planif.Unico("Cuad"), desde, hasta, generarTurnos = generar });
-        var json = await Planif.LeerAsync<JsonElement>(r, HttpStatusCode.Created);
-        return new CuadranteResp(json.GetProperty("id").GetGuid(), json);
+        var c = cliente ?? C;
+        var id = servicio ?? Servicio;
+        var detalle = await Planif.LeerAsync<JsonElement>(await C.GetAsync($"/api/servicios/{id}"));
+        var conRequisitos = detalle.GetProperty("requisitos").EnumerateArray().Select(r => r.GetProperty("tipoTurnoId").GetGuid()).ToHashSet();
+        var tipos = detalle.GetProperty("tiposTurno").EnumerateArray().Select(t => t.GetProperty("id").GetGuid()).Where(conRequisitos.Contains).ToList();
+        for (var dia = DateOnly.Parse(desde); dia <= DateOnly.Parse(hasta); dia = dia.AddDays(1))
+            foreach (var tipo in tipos)
+                Assert.Equal(HttpStatusCode.Created, (await c.PostAsJsonAsync("/api/turnos",
+                    new { servicioId = id, fecha = dia.ToString("yyyy-MM-dd"), tipoTurnoId = tipo, necesidades = (object?)null })).StatusCode);
     }
+
+    /// <summary>Crea un turno concreto con POST api/turnos y devuelve su id.</summary>
+    public async Task<Guid> CrearTurnoAsync(string fecha, Guid tipoTurno, object[]? necesidades = null, Guid? servicio = null)
+        => (await Planif.LeerAsync<IdDto>(await C.PostAsJsonAsync("/api/turnos",
+            new { servicioId = servicio ?? Servicio, fecha, tipoTurnoId = tipoTurno, necesidades }), HttpStatusCode.Created)).Id;
 
     public async Task<List<JsonElement>> TurnosAsync(string desde = "2026-11-02", string hasta = "2026-11-08", string extra = "", HttpClient? cliente = null)
         => (await (cliente ?? C).GetFromJsonAsync<List<JsonElement>>($"/api/turnos?desde={desde}&hasta={hasta}{extra}", AyudaSesion.Json))!;
@@ -96,5 +108,3 @@ public sealed class Escenario
         return (u, (await AyudaSesion.LoginAsync(Fabrica.CreateClient(), u.Email, pwd)).Cliente(Fabrica));
     }
 }
-
-public sealed record CuadranteResp(Guid Id, JsonElement Json);

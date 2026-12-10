@@ -1,6 +1,6 @@
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Notificaciones;
-using MedicalHub.Application.Reglas;
+using MedicalHub.Domain.Comun;
 using MedicalHub.Domain.Identidad;
 using MedicalHub.Domain.Notificaciones;
 using MedicalHub.Domain.Planificacion;
@@ -11,7 +11,6 @@ namespace MedicalHub.Application.Planificacion;
 
 public sealed record SolicitudCambioTurno(Guid AsignacionOrigenId, Guid CompaneroId, Guid? AsignacionDestinoId, string? Motivo);
 public sealed record SolicitudRespuestaCambio(string? Motivo);
-public sealed record SolicitudAprobarCambio(SolicitudExcepcion? Excepcion);
 public sealed record SolicitudDenegarCambio(string Motivo);
 public sealed record ConfiguracionCambiosDto(bool AprobacionAutomatica);
 
@@ -26,7 +25,7 @@ public sealed record CompaneroCambioDto(Guid ProfesionalId, string Nombre, IRead
 
 /// <summary>
 /// Cambios de turno entre compañeros. El solicitante propone (cesión o intercambio), el compañero acepta o rechaza y, según la sociedad,
-/// el cambio se aplica solo (si cumple las reglas) o lo autoriza la planificación. El cuadrante solo cambia cuando se aprueba.
+/// el cambio se aplica solo o lo autoriza la planificación. La planificación solo cambia cuando se aprueba.
 /// </summary>
 public sealed class CambiosTurnoServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, AsignacionesServicio asignaciones, NotificacionesServicio notificaciones)
 {
@@ -131,10 +130,10 @@ public sealed class CambiosTurnoServicio(IAppDbContext db, IContextoActual conte
 
         if (automatico)
         {
-            try { await AplicarAsync(id, null, null, ct); }
-            catch (Exception e) when (e is ExcepcionReglas or ExcepcionConflicto)
+            try { await AplicarAsync(id, null, ct); }
+            catch (Exception e) when (e is ExcepcionConflicto or ExcepcionDominio)
             {
-                // No cumple las reglas o cambió la situación: queda a la espera de la planificación, que decide con la información completa.
+                // Cambió la situación: queda a la espera de la planificación, que decide con la información completa.
                 await db.EnTransaccionAsync(async token =>
                 {
                     await notificaciones.CrearParaCoordinacionAsync(org, TipoNotificacion.CambioTurnoAceptado, "Cambio de turno por autorizar",
@@ -192,11 +191,11 @@ public sealed class CambiosTurnoServicio(IAppDbContext db, IContextoActual conte
         return await ComponerAsync(await q.OrderByDescending(c => c.FechaSolicitud).Take(200).ToListAsync(ct), ct);
     }
 
-    public async Task<CambioTurnoDto> AprobarAsync(Guid id, SolicitudExcepcion? excepcion, CancellationToken ct)
+    public async Task<CambioTurnoDto> AprobarAsync(Guid id, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
         var uid = contexto.UsuarioId ?? throw new ExcepcionNoAutenticado("No autenticado.");
-        await AplicarAsync(id, uid, excepcion, ct);
+        await AplicarAsync(id, uid, ct);
         return (await ComponerAsync([await db.CambiosTurno.FirstAsync(c => c.Id == id, ct)], ct)).Single();
     }
 
@@ -237,8 +236,8 @@ public sealed class CambiosTurnoServicio(IAppDbContext db, IContextoActual conte
 
     // ───────────── Internos ─────────────
 
-    /// <summary>Aplica el cambio en el cuadrante y lo marca como aprobado. <paramref name="usuarioId"/> null = aprobación automática.</summary>
-    private async Task AplicarAsync(Guid id, Guid? usuarioId, SolicitudExcepcion? excepcion, CancellationToken ct)
+    /// <summary>Aplica el cambio en la planificación y lo marca como aprobado. <paramref name="usuarioId"/> null = aprobación automática.</summary>
+    private async Task AplicarAsync(Guid id, Guid? usuarioId, CancellationToken ct)
     {
         var org = contexto.ExigirOrganizacion();
         var c = await db.CambiosTurno.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new ExcepcionNoEncontrado("Solicitud no encontrada.");
@@ -251,7 +250,7 @@ public sealed class CambiosTurnoServicio(IAppDbContext db, IContextoActual conte
             if (!visible) throw new ExcepcionNoEncontrado("Solicitud no encontrada.");
         }
 
-        await asignaciones.IntercambiarAsync(c.AsignacionOrigenId, c.AsignacionDestinoId, c.CompaneroId, excepcion, ct);
+        await asignaciones.IntercambiarAsync(c.AsignacionOrigenId, c.AsignacionDestinoId, c.CompaneroId, ct);
 
         await db.EnTransaccionAsync(async token =>
         {

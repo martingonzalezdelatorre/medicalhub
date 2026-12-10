@@ -204,7 +204,6 @@ class _TablaCobertura extends ConsumerWidget {
                     DataColumn(label: Text(t.colLibres), numeric: true),
                     DataColumn(label: Text(t.colPorcentaje), numeric: true),
                     DataColumn(label: Text(t.colVacantes), numeric: true),
-                    DataColumn(label: Text(t.colExcepciones), numeric: true),
                   ],
                   rows: [
                     for (final f in [...i.filas, i.total])
@@ -216,7 +215,6 @@ class _TablaCobertura extends ConsumerWidget {
                         DataCell(Text('${f.libres}')),
                         DataCell(Text('${f.porcentajeCobertura.toStringAsFixed(1).replaceAll('.', ',')} %')),
                         DataCell(Text('${f.vacantesAbiertas}')),
-                        DataCell(Text('${f.excepciones}')),
                       ]),
                   ],
                 )),

@@ -172,8 +172,7 @@ public sealed class Profesional : EntidadDeOrganizacion, IAuditable
 public sealed record ResultadoElegibilidad(bool Elegible, IReadOnlyList<string> Motivos);
 
 /// <summary>
-/// Regla de dominio: un profesional solo puede ser asignado a un servicio si cumple estas condiciones.
-/// (Solapamientos, ausencias y descansos los valida el motor de reglas de planificación, E4.)
+/// Condición de dominio: un profesional solo puede ser asignado a un servicio si cumple estas condiciones.
 /// </summary>
 public static class EvaluadorElegibilidad
 {

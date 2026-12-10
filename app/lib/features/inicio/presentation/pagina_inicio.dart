@@ -31,7 +31,8 @@ class PaginaInicio extends ConsumerWidget {
         anchoMaximo: 1000,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Cabecera(perfil: perfil),
-          if (perfil.tieneRol(Rol.profesionalSanitario)) ...const [_AccionesRapidas(), _AvisoLectura(), _QuienTrabajaHoy(), _MisDatos()],
+          if (perfil.tieneRol(Rol.profesionalSanitario)) ...const [_AccionesRapidas(), _QuienTrabajaHoy(), _MisDatos()]
+          else if (perfil.puedeFichar) const _AccesoFichaje(),
           if (panel?.gestion != null) _PanelGestion(panel!.gestion!),
           if (panel?.profesional != null) _PanelProfesional(panel!.profesional!),
         ]),
@@ -106,7 +107,20 @@ class _Cabecera extends StatelessWidget {
   }
 }
 
-/// Pantalla inicial del profesional: cuatro botones grandes.
+/// Acceso al fichaje propio para quien no tiene los botones del profesional (administración, coordinación, RR. HH.…).
+class _AccesoFichaje extends StatelessWidget {
+  const _AccesoFichaje();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _Acceso(icono: Icons.fingerprint, titulo: t.menuFichaje, color: const Color(0xFF00796B), onTap: () => context.go('/fichaje')),
+    );
+  }
+}
+/// Pantalla inicial del profesional: botones grandes de acceso rápido (fichaje, calendario, ausencias, cambios de turno, horas).
 class _AccionesRapidas extends StatelessWidget {
   const _AccionesRapidas();
 
@@ -114,8 +128,10 @@ class _AccionesRapidas extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final accesos = [
+      (Icons.fingerprint, t.menuFichaje, const Color(0xFF00796B), '/fichaje'),
       (Icons.calendar_month_outlined, t.accesoMiCalendario, const Color(0xFF0B6E8A), '/mi-planificacion'),
       (Icons.beach_access_outlined, t.solicitarAusencia, const Color(0xFF7C5CE0), '/mi-disponibilidad/ausencia'),
+      (Icons.edit_calendar_outlined, t.menuMiDisponibilidad, const Color(0xFFC2185B), '/mi-disponibilidad/nueva'),
       (Icons.swap_horiz_outlined, t.accesoCambiarTurno, const Color(0xFFE08A00), '/cambios-turno'),
       (Icons.schedule_outlined, t.accesoMisHoras, const Color(0xFF2E7D32), '/mis-turnos'),
     ];
@@ -133,41 +149,6 @@ class _AccionesRapidas extends StatelessWidget {
   }
 }
 
-/// Aviso de cuadrantes publicados que el profesional aún no ha confirmado haber leído.
-class _AvisoLectura extends ConsumerWidget {
-  const _AvisoLectura();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context);
-    final ids = ref.watch(cuadrantesSinLeerProvider).value ?? const <String>[];
-    if (ids.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          leading: const Icon(Icons.mark_email_unread_outlined, color: _alerta),
-          title: Text(t.cuadrantesSinLeer),
-          trailing: FilledButton(
-            onPressed: () async {
-              try {
-                for (final id in ids) {
-                  await ref.read(portalRepositorioProvider).confirmarLectura(id);
-                }
-                ref.invalidate(cuadrantesSinLeerProvider);
-                if (context.mounted) mostrarMensaje(context, t.lecturaRegistrada);
-              } catch (e) {
-                if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
-              }
-            },
-            child: Text(t.confirmarLectura),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// «Quién trabaja hoy» en mis turnos, con el teléfono de cada compañero.
 class _QuienTrabajaHoy extends ConsumerWidget {
@@ -388,15 +369,6 @@ class _PanelGestion extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t.dashPlazasCubiertas(g.plazasCubiertas, g.plazasTotales),
                   style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              Row(children: [
-                Icon(Icons.edit_note_outlined, size: 18, color: tema.colorScheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text('${t.dashBorradores}: ${g.cuadrantesBorrador}',
-                      style: tema.textTheme.bodyMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant)),
-                ),
-              ]),
             ]),
           ),
         ]),
@@ -422,7 +394,6 @@ class _PanelGestion extends StatelessWidget {
               ind(t.dashAusencias, p.ausenciasSolicitadas, Icons.beach_access_outlined, '/ausencias', const Color(0xFFE08A00), alertar: p.ausenciasSolicitadas > 0),
               ind(t.dashOfertas, p.ofertasPorAprobar, Icons.local_offer_outlined, '/ausencias', const Color(0xFF7C5CE0), alertar: p.ofertasPorAprobar > 0),
               ind(t.dashDisponibilidades, p.disponibilidadesPendientes, Icons.event_available_outlined, '/ausencias?tab=disponibilidad', const Color(0xFF0B6E8A), alertar: p.disponibilidadesPendientes > 0),
-              ind(t.dashExcepciones, p.excepcionesUltimos30Dias, Icons.rule_outlined, '/reglas', const Color(0xFF2E9E6B)),
             ]);
           }),
         ),
@@ -501,7 +472,7 @@ class _SemaforoCobertura extends StatelessWidget {
             title: Text('${formatearFecha(a.fecha)} · ${a.turno}'),
             subtitle: Text('${a.centro} · ${a.servicio}\n${a.detalle}'),
             isThreeLine: true,
-            onTap: () => context.go('/cobertura'),
+            onTap: () => context.go('/planificacion?fecha=${a.fecha}'),
           ),
       ],
     ]);

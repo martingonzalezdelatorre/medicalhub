@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errores/fallo_api.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/estado_asincrono.dart';
-import '../../../shared/widgets/justificacion.dart';
 import '../../../shared/widgets/seleccion.dart';
 import '../../../shared/widgets/utilidades_ui.dart';
 import '../data/planificacion_repositorio.dart';
@@ -34,13 +33,11 @@ class HojaTurno extends ConsumerWidget {
       return AlertDialog(content: EstadoAsincrono(valor: turnos, constructor: (_) => Text(t.sinElementos)), actions: [_Cerrar(t)]);
     }
 
-    final editable = puedeGestionar && turno.editable;
+    final editable = puedeGestionar;
     Future<void> ejecutar(Future<void> Function() accion, {bool cerrar = false}) async {
       try {
         await accion();
         ref.invalidate(turnosProvider(filtro));
-        ref.invalidate(cuadrantesProvider);
-        ref.invalidate(cuadranteProvider(turno.cuadranteId));
         if (cerrar && context.mounted) Navigator.pop(context);
       } catch (e) {
         if (context.mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
@@ -56,11 +53,6 @@ class HojaTurno extends ConsumerWidget {
             Text('${formatearFecha(turno.fecha)} · ${turno.servicio} · ${turno.centro}'),
             Text(t.duracionHoras(turno.duracionHoras.toStringAsFixed(turno.duracionHoras % 1 == 0 ? 0 : 1)) +
                 (turno.cruzaMedianoche ? ' · ${t.cruzaMedianoche}' : '')),
-            if (!turno.editable)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(t.cuadranteNoEditable, style: Theme.of(context).textTheme.bodySmall),
-              ),
             for (final n in turno.necesidades) ...[
               const Divider(height: 24),
               Text('${n.categoria ?? t.cualquierCategoria} · ${n.asignaciones.length}/${n.numeroPlazas}', style: Theme.of(context).textTheme.titleSmall),
@@ -84,11 +76,9 @@ class HojaTurno extends ConsumerWidget {
                           onPressed: () async {
                             if (await showDialog<bool>(context: context, builder: (_) => DialogoCandidatos(
                                 necesidadId: n.id,
-                                asignar: (profesionalId, justificacion) => repo.asignar(n.id, profesionalId, justificacion: justificacion),
+                                asignar: (profesionalId) => repo.asignar(n.id, profesionalId),
                               )) == true) {
                               ref.invalidate(turnosProvider(filtro));
-                              ref.invalidate(cuadrantesProvider);
-                              ref.invalidate(cuadranteProvider(turno.cuadranteId));
                             }
                           },
                         )
@@ -136,8 +126,8 @@ class DialogoCandidatos extends ConsumerStatefulWidget {
   const DialogoCandidatos({super.key, required this.necesidadId, required this.asignar});
   final String necesidadId;
 
-  /// Realiza la asignación (normal o de una vacante). Recibe el profesional y la justificación de la excepción, si la hay.
-  final Future<ResultadoAsignacionDto> Function(String profesionalId, String? justificacion) asignar;
+  /// Realiza la asignación (normal o de una vacante) del profesional elegido.
+  final Future<ResultadoAsignacionDto> Function(String profesionalId) asignar;
 
   @override
   ConsumerState<DialogoCandidatos> createState() => _EstadoDialogoCandidatos();
@@ -147,17 +137,15 @@ class _EstadoDialogoCandidatos extends ConsumerState<DialogoCandidatos> {
   String? _error;
   String? _asignando;
 
-  Future<void> _asignar(CandidatoDto c, {String? justificacion}) async {
+  Future<void> _asignar(CandidatoDto c) async {
     final t = AppLocalizations.of(context);
     setState(() {
       _asignando = c.profesionalId;
       _error = null;
     });
     try {
-      final r = await widget.asignar(c.profesionalId, justificacion);
+      await widget.asignar(c.profesionalId);
       if (!mounted) return;
-      if (r.advertencias.isNotEmpty) mostrarMensaje(context, t.asignadoConAdvertencias(r.advertencias.length));
-      if (r.excepciones.isNotEmpty) mostrarMensaje(context, t.asignadoConExcepcion);
       Navigator.pop(context, true);
     } on FalloApi catch (f) {
       if (mounted) {
@@ -169,21 +157,10 @@ class _EstadoDialogoCandidatos extends ConsumerState<DialogoCandidatos> {
     }
   }
 
-  Future<void> _conExcepcion(CandidatoDto c) async {
-    final t = AppLocalizations.of(context);
-    final justificacion = await pedirJustificacion(
-      context,
-      titulo: t.conExcepcionTitulo(c.nombreCompleto),
-      infracciones: [for (final v in c.violaciones.where((v) => v.bloquea)) v.mensaje],
-    );
-    if (justificacion != null) await _asignar(c, justificacion: justificacion);
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final candidatos = ref.watch(candidatosProvider(widget.necesidadId));
-    final aviso = Colors.orange.shade800;
     return AlertDialog(
       title: Text(t.candidatosTitulo),
       content: SizedBox(
@@ -202,36 +179,15 @@ class _EstadoDialogoCandidatos extends ConsumerState<DialogoCandidatos> {
                 itemBuilder: (_, i) {
                   final c = lista[i];
                   final ocupado = _asignando != null;
-                  final bloqueos = c.violaciones.where((v) => v.bloquea).map((v) => v.mensaje).toList();
-                  final avisos = c.advertencias.map((v) => v.mensaje).toList();
-                  // Sin detalle estructurado (API antigua) se muestran los motivos tal cual
-                  final motivosSueltos = c.violaciones.isEmpty ? c.motivos : const <String>[];
-                  final estado = c.elegible ? 0 : (c.requiereExcepcion ? 1 : 2);
-
                   return ListTile(
                     dense: true,
-                    enabled: estado != 2,
-                    leading: Icon(
-                      switch (estado) { 0 => Icons.check_circle_outline, 1 => Icons.rule_folder_outlined, _ => Icons.block },
-                      color: switch (estado) { 0 => Colors.green, 1 => aviso, _ => null },
-                    ),
+                    enabled: c.elegible,
+                    leading: Icon(c.elegible ? Icons.check_circle_outline : Icons.block, color: c.elegible ? Colors.green : null),
                     title: Text(c.nombreCompleto),
-                    subtitle: (bloqueos.isEmpty && avisos.isEmpty && motivosSueltos.isEmpty && c.notas.isEmpty)
-                        ? null
-                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            for (final m in [...bloqueos, ...motivosSueltos]) Text(m),
-                            for (final m in avisos) Text(m, style: TextStyle(color: aviso)),
-                            for (final m in c.notas) Text(m, style: const TextStyle(color: Colors.green)),
-                          ]),
+                    subtitle: c.motivos.isEmpty ? null : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final m in c.motivos) Text(m)]),
                     trailing: _asignando == c.profesionalId
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : switch (estado) {
-                            0 => FilledButton.tonal(onPressed: ocupado ? null : () => _asignar(c), child: Text(t.asignar)),
-                            1 => c.puedeAutorizar
-                                ? OutlinedButton(onPressed: ocupado ? null : () => _conExcepcion(c), child: Text(t.conExcepcion))
-                                : Text(t.soloAdministrador, style: Theme.of(context).textTheme.bodySmall),
-                            _ => null,
-                          },
+                        : (c.elegible ? FilledButton.tonal(onPressed: ocupado ? null : () => _asignar(c), child: Text(t.asignar)) : null),
                   );
                 },
               ),

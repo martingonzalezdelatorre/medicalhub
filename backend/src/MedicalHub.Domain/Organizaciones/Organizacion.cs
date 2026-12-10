@@ -10,7 +10,7 @@ public sealed class Organizacion : Entidad, IAuditable
     public bool Activa { get; private set; } = true;
     /// <summary>Si es true, administradores y coordinadores de la sociedad deben usar MFA.</summary>
     public bool MfaObligatorio { get; private set; } = true;
-    /// <summary>Si es true, un cambio de turno aceptado por el compañero se aplica sin esperar a la planificación (siempre que cumpla las reglas).</summary>
+    /// <summary>Si es true, un cambio de turno aceptado por el compañero se aplica sin esperar a la planificación.</summary>
     public bool AprobacionAutomaticaCambios { get; private set; }
     public DateTimeOffset FechaCreacion { get; private set; }
 

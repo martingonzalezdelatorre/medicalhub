@@ -103,7 +103,7 @@ public class TarifasTests(FabricaApi fabrica)
         Assert.Equal(HttpStatusCode.Forbidden, (await rrhh.PostAsync($"/api/servicios/{servicio}/desactivar", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await rrhh.GetAsync("/api/usuarios")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await rrhh.GetAsync("/api/profesionales")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await rrhh.GetAsync("/api/cuadrantes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await rrhh.GetAsync("/api/turnos?desde=2026-11-02&hasta=2026-11-02")).StatusCode);
     }
 
     [Fact]

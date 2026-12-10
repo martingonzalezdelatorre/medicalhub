@@ -18,7 +18,7 @@ public sealed record SolicitudDecision(string? Motivo);
 
 /// <summary>Asignación futura que cae dentro de la ausencia.</summary>
 public sealed record TurnoComprometidoDto(Guid AsignacionId, Guid TurnoId, Guid NecesidadId, DateOnly Fecha, string Turno, string Servicio,
-    string Centro, DateTimeOffset InicioUtc, DateTimeOffset FinUtc, EstadoCuadrante CuadranteEstado);
+    string Centro, DateTimeOffset InicioUtc, DateTimeOffset FinUtc);
 
 /// <param name="Vacantes">Turnos que han quedado sin cubrir al aprobar la ausencia.</param>
 public sealed record ResultadoAusenciaDto(AusenciaDto Ausencia, IReadOnlyList<TurnoComprometidoDto> Vacantes);
@@ -26,7 +26,7 @@ public sealed record ResultadoAusenciaDto(AusenciaDto Ausencia, IReadOnlyList<Tu
 // ── Disponibilidad ──
 public sealed record DisponibilidadDto(Guid Id, Guid ProfesionalId, string Profesional, TipoDisponibilidad Tipo, DateOnly Desde, DateOnly Hasta,
     int Dias, Guid? TipoTurnoId, string? TipoTurno, string? Comentario, EstadoDisponibilidad Estado, DateTimeOffset FechaDeclaracion,
-    string? MotivoDecision, Guid? CentroId = null, string? Centro = null, int? TurnosAsignados = null, TimeOnly? HoraDesde = null);
+    string? MotivoDecision, Guid? CentroId = null, string? Centro = null, TimeOnly? HoraDesde = null);
 
 /// <summary>Varios bloques (hospital · días · turno) declarados a la vez: se guardan todos o ninguno.</summary>
 public sealed record SolicitudDisponibilidadLote(IReadOnlyList<SolicitudDisponibilidad> Bloques);
@@ -41,7 +41,6 @@ public sealed record TipoTurnoPropioDto(Guid Id, string Nombre, string Franja, s
 
 // ── Vacantes ──
 public sealed record VacanteDto(Guid Id, EstadoVacante Estado, string Motivo, DateTimeOffset FechaCreacion, DateTimeOffset? FechaCierre, Guid NecesidadId,
-    Guid TurnoId, DateOnly Fecha, string Turno, string Servicio, string Centro, string? Categoria, string ProfesionalAusente, Guid? AusenciaId,
-    EstadoCuadrante CuadranteEstado);
+    Guid TurnoId, DateOnly Fecha, string Turno, string Servicio, string Centro, string? Categoria, string ProfesionalAusente, Guid? AusenciaId);
 
-public sealed record SolicitudCubrirVacante(Guid ProfesionalId, MedicalHub.Application.Reglas.SolicitudExcepcion? Excepcion);
+public sealed record SolicitudCubrirVacante(Guid ProfesionalId);

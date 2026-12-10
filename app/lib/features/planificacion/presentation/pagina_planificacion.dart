@@ -14,6 +14,7 @@ import '../../profesionales/data/profesionales_repositorio.dart';
 import '../../estructura/data/estructura_repositorio.dart';
 import '../data/planificacion_repositorio.dart';
 import 'hoja_turno.dart';
+import 'nuevo_turno.dart';
 import 'tarjeta_turno.dart';
 
 enum VistaCalendario { dia, semana, mes, agenda }
@@ -24,9 +25,8 @@ DateTime lunesDe(DateTime d) => soloFecha(d).subtract(Duration(days: d.weekday -
 /// Calendario de planificación (día, semana, mes y agenda). En pantallas estrechas la cuadrícula semanal
 /// se muestra como agenda vertical y se propone la agenda por defecto.
 class PaginaPlanificacion extends ConsumerStatefulWidget {
-  const PaginaPlanificacion({super.key, this.cuadranteId, this.fechaInicial, this.propia = false});
+  const PaginaPlanificacion({super.key, this.fechaInicial, this.propia = false});
 
-  final String? cuadranteId;
   final DateTime? fechaInicial;
 
   /// true = «mi planificación» (solo los turnos del profesional conectado).
@@ -90,7 +90,6 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
       hasta: rango.$2,
       centroId: _centroId,
       servicioId: _servicioId,
-      cuadranteId: widget.cuadranteId,
       soloSinCubrir: _soloSinCubrir,
       propia: widget.propia,
     );
@@ -111,7 +110,6 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
         if (mounted) mostrarMensaje(context, mensajeDeFallo(t, e));
       }
       ref.invalidate(turnosProvider(filtro));
-      ref.invalidate(cuadrantesProvider);
       if (mounted) setState(() {});
     }
 
@@ -125,8 +123,6 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
       }
       void refrescar() {
         ref.invalidate(turnosProvider(filtro));
-        ref.invalidate(cuadrantesProvider);
-        ref.invalidate(cuadranteProvider(turno.cuadranteId));
       }
 
       if (a.grupo.isNotEmpty) {
@@ -173,11 +169,10 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
         });
         if (_cambios.length > 20) _cambios.removeAt(0);
         setState(() {});
-        final aviso = r.advertencias.isEmpty ? '' : ' · ${t.asignadoConAdvertencias(r.advertencias.length)}';
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
-            content: Text('${a.asignacionOrigenId == null ? t.asignadoA(a.nombre) : t.movidoA(a.nombre)}$aviso'),
+            content: Text(a.asignacionOrigenId == null ? t.asignadoA(a.nombre) : t.movidoA(a.nombre)),
             action: SnackBarAction(
               label: t.deshacer,
               onPressed: deshacerUltimo,
@@ -190,7 +185,7 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
         if (await showDialog<bool>(
                 context: context,
                 builder: (_) => DialogoCandidatos(
-                    necesidadId: n.id, asignar: (profesionalId, justificacion) => repo.asignar(n.id, profesionalId, justificacion: justificacion))) ==
+                    necesidadId: n.id, asignar: (profesionalId) => repo.asignar(n.id, profesionalId))) ==
             true) {
           refrescar();
         }
@@ -202,7 +197,21 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
           _vista = VistaCalendario.dia;
         });
 
-    return Column(children: [
+    final estrecho = ancho < _estrecho;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: arrastrar
+          ? FloatingActionButton.extended(
+              icon: const Icon(Icons.add),
+              label: Text(AppLocalizations.of(context).anadirTurno),
+              onPressed: () async {
+                if (await showDialog<bool>(context: context, builder: (_) => DialogoNuevoTurno(fechaInicial: _ancla, centroId: _centroId, servicioId: _servicioId)) == true) {
+                  ref.invalidate(turnosProvider(filtro));
+                }
+              },
+            )
+          : null,
+      body: Column(children: [
       _Cabecera(
         titulo: _titulo(vista, rango),
         vista: vista,
@@ -216,13 +225,14 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
           centroId: _centroId,
           servicioId: _servicioId,
           soloSinCubrir: _soloSinCubrir,
+          estrecho: estrecho,
           alCambiar: (c, s, v) => setState(() {
             _centroId = c;
             _servicioId = s;
             _soloSinCubrir = v;
           }),
         ),
-      if (arrastrar)
+      if (arrastrar && (_cambios.isNotEmpty || ancho >= 1000))
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
@@ -246,24 +256,54 @@ class _EstadoPaginaPlanificacion extends ConsumerState<PaginaPlanificacion> {
       Expanded(
         child: Row(children: [
           Expanded(
-        child: EstadoAsincrono(
-          valor: turnos,
-          alReintentar: () => ref.invalidate(turnosProvider(filtro)),
-          constructor: (lista) => switch (vista) {
-            VistaCalendario.mes => _VistaMes(ancla: _ancla, rango: rango, turnos: lista, ofrecidas: ofrecidas, alPulsarDia: irADia),
-            VistaCalendario.semana when ancho >= _estrecho =>
-              _VistaSemana(lunes: rango.$1, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, alPulsarDia: irADia, alSoltar: arrastrar ? soltar : null),
-            VistaCalendario.dia => _VistaAgenda(desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: true, alSoltar: arrastrar ? soltar : null),
-            // Semana en pantalla estrecha y agenda: lista vertical por días
-            _ => _VistaAgenda(
-                desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: vista == VistaCalendario.semana, alSoltar: arrastrar ? soltar : null),
-          },
-        ),
-      ),
+            // En móvil, deslizar hacia los lados avanza o retrocede el periodo.
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: estrecho
+                  ? (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v.abs() > 400) _mover(v < 0 ? 1 : -1, vista);
+                    }
+                  : null,
+              child: EstadoAsincrono(
+                valor: turnos,
+                alReintentar: () => ref.invalidate(turnosProvider(filtro)),
+                constructor: (lista) {
+                  final cuerpo = switch (vista) {
+                    VistaCalendario.mes => _VistaMes(ancla: _ancla, rango: rango, turnos: lista, ofrecidas: ofrecidas, alPulsarDia: irADia),
+                    VistaCalendario.semana when !estrecho =>
+                      _VistaSemana(lunes: rango.$1, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, alPulsarDia: irADia, alSoltar: arrastrar ? soltar : null),
+                    // Semana en móvil: tira de días con semáforo y los turnos del día elegido.
+                    VistaCalendario.semana => _VistaSemanaMovil(
+                        lunes: rango.$1,
+                        seleccionado: _ancla,
+                        turnos: lista,
+                        ofrecidas: ofrecidas,
+                        alElegirDia: (d) => setState(() => _ancla = d),
+                        alPulsarTurno: abrirTurno,
+                        alSoltar: arrastrar ? soltar : null),
+                    VistaCalendario.dia => _VistaAgenda(desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: true, alSoltar: arrastrar ? soltar : null),
+                    _ => _VistaAgenda(
+                        desde: rango.$1, hasta: rango.$2, turnos: lista, ofrecidas: ofrecidas, alPulsarTurno: abrirTurno, mostrarDiasVacios: false, alSoltar: arrastrar ? soltar : null),
+                  };
+                  if (widget.propia || lista.isEmpty) return cuerpo;
+                  return Column(children: [
+                    _Resumen(
+                      turnos: lista,
+                      soloSinCubrir: _soloSinCubrir,
+                      alAlternarSinCubrir: () => setState(() => _soloSinCubrir = !_soloSinCubrir),
+                    ),
+                    Expanded(child: cuerpo),
+                  ]);
+                },
+              ),
+            ),
+          ),
           if (arrastrar && ancho >= 1000 && _panelProfesionales) const _PanelProfesionales(),
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 }
 
@@ -303,11 +343,24 @@ class _Cabecera extends StatelessWidget {
       onSelectionChanged: (v) => alCambiarVista(v.first),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      padding: EdgeInsets.fromLTRB(ancho < 600 ? 16 : 20, ancho < 600 ? 12 : 20, ancho < 600 ? 16 : 20, 8),
       child: ancho < 600
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [Expanded(child: tituloW), navegacion]),
-              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(titulo, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                  ),
+                ),
+                IconButton.filledTonal(tooltip: t.hoy, visualDensity: VisualDensity.compact, icon: const Icon(Icons.today_outlined), onPressed: alHoy),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(tooltip: t.anterior, visualDensity: VisualDensity.compact, icon: const Icon(Icons.chevron_left), onPressed: () => alMover(-1)),
+                const SizedBox(width: 4),
+                IconButton.filledTonal(tooltip: t.siguiente, visualDensity: VisualDensity.compact, icon: const Icon(Icons.chevron_right), onPressed: () => alMover(1)),
+              ]),
+              const SizedBox(height: 10),
               selector,
             ])
           : Row(children: [
@@ -321,18 +374,84 @@ class _Cabecera extends StatelessWidget {
 }
 
 class _Filtros extends ConsumerWidget {
-  const _Filtros({required this.centroId, required this.servicioId, required this.soloSinCubrir, required this.alCambiar});
+  const _Filtros({required this.centroId, required this.servicioId, required this.soloSinCubrir, required this.alCambiar, this.estrecho = false});
 
   final String? centroId;
   final String? servicioId;
   final bool soloSinCubrir;
+  final bool estrecho;
   final void Function(String? centro, String? servicio, bool soloSinCubrir) alCambiar;
+
+  /// Hoja inferior para elegir una opción con el dedo; devuelve `(id,)` (id nulo = «todos») o null si se cierra sin elegir.
+  Future<(String?,)?> _elegir(BuildContext context, String titulo, String? actual, List<(String?, String)> opciones) {
+    return showModalBottomSheet<(String?,)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(titulo, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (final o in opciones)
+                  ListTile(
+                    title: Text(o.$2),
+                    trailing: o.$1 == actual ? Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary) : null,
+                    onTap: () => Navigator.pop(ctx, (o.$1,)),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final centros = ref.watch(centrosProvider).value ?? const <CentroDto>[];
     final servicios = (ref.watch(serviciosActivosProvider).value ?? const <ServicioDto>[]).where((s) => centroId == null || s.centroId == centroId).toList();
+
+    if (estrecho) {
+      // Móvil: una sola fila deslizable de chips; cada selector abre una hoja inferior.
+      final centro = centros.where((c) => c.id == centroId).firstOrNull;
+      final servicio = servicios.where((s) => s.id == servicioId).firstOrNull;
+      Widget selector(IconData icono, String etiqueta, String? valor, VoidCallback alPulsar) => ActionChip(
+            avatar: Icon(icono, size: 18),
+            label: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(valor == null ? etiqueta : '$etiqueta: $valor'),
+              const Icon(Icons.arrow_drop_down, size: 20),
+            ]),
+            backgroundColor: valor == null ? null : Theme.of(context).colorScheme.primaryContainer,
+            onPressed: alPulsar,
+          );
+      return SizedBox(
+        height: 52,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          children: [
+            selector(Icons.local_hospital_outlined, t.filtroCentro, centro?.nombre, () async {
+              final r = await _elegir(context, t.filtroCentro, centroId, [(null, t.todos), for (final c in centros) (c.id, c.nombre)]);
+              if (r != null) alCambiar(r.$1, null, soloSinCubrir);
+            }),
+            const SizedBox(width: 8),
+            selector(Icons.layers_outlined, t.filtroServicio, servicio?.nombre, () async {
+              final r = await _elegir(context, t.filtroServicio, servicioId, [(null, t.todos), for (final s in servicios) (s.id, s.nombre)]);
+              if (r != null) alCambiar(centroId, r.$1, soloSinCubrir);
+            }),
+            const SizedBox(width: 8),
+            FilterChip(label: Text(t.soloSinCubrir), selected: soloSinCubrir, onSelected: (v) => alCambiar(centroId, servicioId, v)),
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
@@ -404,6 +523,28 @@ class _VistaAgenda extends StatelessWidget {
           final d = visibles[idx];
           final esHoy = d == hoy;
           final vacio = porDia[d]!.isEmpty && !ofrecidas.any((o) => o.dia == d);
+          if (MediaQuery.sizeOf(context).width < 600) {
+            // Móvil: cabecera del día a todo el ancho y tarjetas ocupando la pantalla entera.
+            final semaforo = colorDia(context, porDia[d]!);
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(children: [
+                  _FichaFecha(dia: d, esHoy: esHoy),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(_nombreDia(d), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: esHoy ? cs.primary : null))),
+                  if (semaforo != null) _PildoraDia(turnos: porDia[d]!, color: semaforo),
+                ]),
+              ),
+              for (final o in ofrecidas.where((o) => o.dia == d)) _TarjetaOfrecida(o),
+              if (vacio)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 4),
+                  child: Text(t.sinTurnos, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.outline)),
+                ),
+              for (final turno in porDia[d]!) TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), mostrarNombres: true, alSoltar: alSoltar == null ? null : (a) => alSoltar!(turno, a)),
+            ]);
+          }
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
               width: 56,
@@ -439,6 +580,198 @@ class _VistaAgenda extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+/// Fecha en bloque (día de la semana + número), con el degradado de marca si es hoy.
+class _FichaFecha extends StatelessWidget {
+  const _FichaFecha({required this.dia, required this.esHoy});
+  final DateTime dia;
+  final bool esHoy;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: 48,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(gradient: esHoy ? TemaApp.degradadoMarca : null, color: esHoy ? null : cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(14)),
+      child: Column(children: [
+        Text(DateFormat('EEE', 'es_ES').format(dia).toUpperCase().replaceAll('.', ''),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 0.6, fontWeight: FontWeight.w700, color: esHoy ? Colors.white70 : cs.onSurfaceVariant)),
+        Text('${dia.day}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: esHoy ? Colors.white : null)),
+      ]),
+    );
+  }
+}
+
+/// Píldora con el semáforo del día y el número de turnos.
+class _PildoraDia extends StatelessWidget {
+  const _PildoraDia({required this.turnos, required this.color});
+  final List<TurnoDto> turnos;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text('${turnos.length}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color)),
+      ]),
+    );
+  }
+}
+
+/// Resumen del periodo: anillo de cobertura, plazas cubiertas y acceso rápido al filtro «solo sin cubrir».
+class _Resumen extends StatelessWidget {
+  const _Resumen({required this.turnos, required this.soloSinCubrir, required this.alAlternarSinCubrir});
+  final List<TurnoDto> turnos;
+  final bool soloSinCubrir;
+  final VoidCallback alAlternarSinCubrir;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final total = turnos.fold<int>(0, (a, x) => a + x.plazasTotales);
+    final cubiertas = turnos.fold<int>(0, (a, x) => a + (x.plazasCubiertas > x.plazasTotales ? x.plazasTotales : x.plazasCubiertas));
+    final sinCubrir = turnos.where((x) => x.sinCubrir).length;
+    final valor = total == 0 ? 1.0 : (cubiertas / total).clamp(0.0, 1.0);
+    final color = turnos.any((x) => x.excedido) ? cs.error : (sinCubrir > 0 ? Colors.amber.shade700 : Colors.green.shade600);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        SizedBox(
+          width: 44,
+          height: 44,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: valor, strokeWidth: 5, strokeCap: StrokeCap.round, color: color, backgroundColor: color.withValues(alpha: 0.18))),
+            Text('${(valor * 100).round()}%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(t.plazasCubiertasDe(cubiertas, total), style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+            if (sinCubrir > 0)
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(Icons.error_outline, size: 18, color: soloSinCubrir ? cs.onPrimaryContainer : color),
+                label: Text('$sinCubrir · ${t.soloSinCubrir}'),
+                backgroundColor: soloSinCubrir ? cs.primaryContainer : color.withValues(alpha: 0.12),
+                side: BorderSide.none,
+                onPressed: alAlternarSinCubrir,
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Semana en móvil: tira de siete días con semáforo de cobertura y, debajo, los turnos del día elegido.
+class _VistaSemanaMovil extends StatelessWidget {
+  const _VistaSemanaMovil({required this.lunes, required this.seleccionado, required this.turnos, required this.ofrecidas, required this.alElegirDia, required this.alPulsarTurno, this.alSoltar});
+
+  final DateTime lunes;
+  final DateTime seleccionado;
+  final List<TurnoDto> turnos;
+  final List<DiaOfrecido> ofrecidas;
+  final ValueChanged<DateTime> alElegirDia;
+  final ValueChanged<TurnoDto> alPulsarTurno;
+  final Future<void> Function(TurnoDto, ArrastreProfesional)? alSoltar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final hoy = soloFecha(DateTime.now());
+    final delDia = turnos.where((x) => soloFecha(x.dia) == seleccionado).toList();
+    final ofrecidasDia = ofrecidas.where((o) => o.dia == seleccionado).toList();
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Row(children: [
+          for (var i = 0; i < 7; i++)
+            Builder(builder: (context) {
+              final dia = lunes.add(Duration(days: i));
+              final turnosDia = turnos.where((x) => soloFecha(x.dia) == dia).toList();
+              final semaforo = colorDia(context, turnosDia);
+              final elegido = dia == seleccionado;
+              final esHoy = dia == hoy;
+              final texto = elegido ? Colors.white : null;
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: elegido,
+                  label: '${DateFormat('d MMMM', 'es_ES').format(dia)}: ${t.resumenDia(turnosDia.length, turnosDia.where((x) => x.sinCubrir).length)}',
+                  child: ExcludeSemantics(
+                    child: InkWell(
+                      onTap: () => alElegirDia(dia),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: elegido ? TemaApp.degradadoMarca : null,
+                          color: elegido ? null : cs.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: esHoy && !elegido ? cs.primary : Colors.transparent, width: 1.5),
+                        ),
+                        child: Column(children: [
+                          Text(DateFormat('EEE', 'es_ES').format(dia).toUpperCase().replaceAll('.', ''),
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: elegido ? Colors.white70 : cs.onSurfaceVariant)),
+                          const SizedBox(height: 2),
+                          Text('${dia.day}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: texto)),
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: semaforo ?? Colors.transparent,
+                              shape: BoxShape.circle,
+                              border: elegido && semaforo != null ? Border.all(color: Colors.white, width: 1.5) : null,
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ]),
+      ),
+      Expanded(
+        child: ContenidoCentrado(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10, left: 2),
+                child: Text(_nombreDia(seleccionado), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              ),
+              for (final o in ofrecidasDia) _TarjetaOfrecida(o),
+              if (delDia.isEmpty && ofrecidasDia.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Column(children: [
+                    Icon(Icons.event_busy_outlined, size: 40, color: cs.outline),
+                    const SizedBox(height: 8),
+                    Text(t.sinTurnos, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.outline)),
+                  ]),
+                ),
+              for (final turno in delDia) TarjetaTurno(turno: turno, alPulsar: () => alPulsarTurno(turno), mostrarNombres: true, alSoltar: alSoltar == null ? null : (a) => alSoltar!(turno, a)),
+            ],
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -523,6 +856,7 @@ class _VistaMes extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     final hoy = soloFecha(DateTime.now());
     final semanas = (rango.$2.difference(rango.$1).inDays + 1) ~/ 7;
+    final estrecho = MediaQuery.sizeOf(context).width < 600;
     final iniciales = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
     return SingleChildScrollView(
@@ -545,6 +879,7 @@ class _VistaMes extends StatelessWidget {
                 final sinCubrir = delDia.where((x) => x.sinCubrir).length;
                 final ofrecidasDia = ofrecidas.where((o) => o.dia == dia).length;
                 final delMes = dia.month == ancla.month;
+                final semaforo = colorDia(context, delDia);
                 return Expanded(
                   child: Semantics(
                     label: '${DateFormat('d MMMM', 'es_ES').format(dia)}: ${t.resumenDia(delDia.length, sinCubrir)}',
@@ -553,13 +888,14 @@ class _VistaMes extends StatelessWidget {
                       onTap: () => alPulsarDia(dia),
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
-                        height: 84,
-                        margin: const EdgeInsets.all(3),
-                        padding: const EdgeInsets.all(8),
+                        height: estrecho ? 62 : 84,
+                        margin: EdgeInsets.all(estrecho ? 2 : 3),
+                        padding: EdgeInsets.all(estrecho ? 6 : 8),
                         decoration: BoxDecoration(
+                          // Mapa de calor: el fondo del día refleja el peor estado de cobertura de sus turnos.
                           color: dia == hoy
                               ? esquema.primary.withValues(alpha: 0.12)
-                              : (delMes ? esquema.surfaceContainerLow : Colors.transparent),
+                              : (delMes ? (semaforo?.withValues(alpha: 0.13) ?? esquema.surfaceContainerLow) : Colors.transparent),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                               color: dia == hoy
@@ -571,6 +907,22 @@ class _VistaMes extends StatelessWidget {
                           Text('${dia.day}',
                               style: TextStyle(fontWeight: FontWeight.w700, color: dia == hoy ? esquema.primary : (delMes ? null : esquema.outline))),
                           const Spacer(),
+                          if (estrecho)
+                            // Móvil: celda estrecha; el semáforo es un punto y el contenido se reduce si no cabe.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (delDia.isNotEmpty) Container(width: 9, height: 9, decoration: BoxDecoration(color: semaforo, shape: BoxShape.circle)),
+                                if (ofrecidasDia > 0) Padding(padding: const EdgeInsets.only(left: 3), child: Icon(Icons.event_available_outlined, size: 14, color: esquema.tertiary)),
+                                if (sinCubrir > 0)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 4),
+                                    child: Text('!$sinCubrir', style: TextStyle(color: esquema.error, fontSize: 11, fontWeight: FontWeight.bold)),
+                                  ),
+                              ]),
+                            )
+                          else
                           Row(children: [
                             if (delDia.isNotEmpty)
                               Container(

@@ -24,6 +24,7 @@ class CambioTurnoDto {
     this.motivo,
     this.motivoRespuesta,
     this.motivoDecision,
+    this.fechaSolicitud,
     this.aprobadoAutomaticamente = false,
     this.soySolicitante = false,
     this.soyCompanero = false,
@@ -41,6 +42,7 @@ class CambioTurnoDto {
         motivo: j['motivo'] as String?,
         motivoRespuesta: j['motivoRespuesta'] as String?,
         motivoDecision: j['motivoDecision'] as String?,
+        fechaSolicitud: j['fechaSolicitud'] == null ? null : DateTime.tryParse(j['fechaSolicitud'] as String),
         aprobadoAutomaticamente: j['aprobadoAutomaticamente'] as bool? ?? false,
         soySolicitante: j['soySolicitante'] as bool? ?? false,
         soyCompanero: j['soyCompanero'] as bool? ?? false,
@@ -57,6 +59,7 @@ class CambioTurnoDto {
   final String? motivo;
   final String? motivoRespuesta;
   final String? motivoDecision;
+  final DateTime? fechaSolicitud;
   final bool aprobadoAutomaticamente;
   final bool soySolicitante;
   final bool soyCompanero;
@@ -94,6 +97,9 @@ class CambiosRepositorio {
   Future<List<CambioTurnoDto>> porAutorizar() => protegerApi(() async =>
       _lista(await _dio.get<List<dynamic>>('/api/cambios-turno', queryParameters: {'estado': EstadoCambio.pendienteAutorizacion}), CambioTurnoDto.fromJson));
 
+  /// Todas las solicitudes visibles para la planificación (más recientes primero, hasta 200), en cualquier estado.
+  Future<List<CambioTurnoDto>> historial() => protegerApi(() async => _lista(await _dio.get<List<dynamic>>('/api/cambios-turno'), CambioTurnoDto.fromJson));
+
   Future<List<TurnoCambiable>> misTurnos() => protegerApi(() async => _lista(await _dio.get<List<dynamic>>('/api/mis-turnos-cambiables'), TurnoCambiable.fromJson));
 
   Future<List<CompaneroCambio>> companeros(String asignacionId) =>
@@ -106,8 +112,7 @@ class CambiosRepositorio {
   Future<void> rechazar(String id, {String? motivo}) => protegerApi(() => _dio.post<void>('/api/cambios-turno/$id/rechazar', data: {'motivo': motivo}));
   Future<void> cancelar(String id) => protegerApi(() => _dio.post<void>('/api/cambios-turno/$id/cancelar'));
 
-  Future<void> aprobar(String id, {String? justificacion}) => protegerApi(() => _dio.post<void>('/api/cambios-turno/$id/aprobar',
-      data: {if (justificacion != null) 'excepcion': {'justificacion': justificacion}}));
+  Future<void> aprobar(String id) => protegerApi(() => _dio.post<void>('/api/cambios-turno/$id/aprobar'));
 
   Future<void> denegar(String id, String motivo) => protegerApi(() => _dio.post<void>('/api/cambios-turno/$id/denegar', data: {'motivo': motivo}));
 
@@ -124,3 +129,4 @@ final cambiosRepositorioProvider = Provider((ref) => CambiosRepositorio(ref.watc
 final misCambiosProvider = FutureProvider.autoDispose<List<CambioTurnoDto>>((ref) => ref.watch(cambiosRepositorioProvider).mios());
 final cambiosPorAutorizarProvider = FutureProvider.autoDispose<List<CambioTurnoDto>>((ref) => ref.watch(cambiosRepositorioProvider).porAutorizar());
 final aprobacionAutomaticaProvider = FutureProvider.autoDispose<bool>((ref) => ref.watch(cambiosRepositorioProvider).aprobacionAutomatica());
+final cambiosHistorialProvider = FutureProvider.autoDispose<List<CambioTurnoDto>>((ref) => ref.watch(cambiosRepositorioProvider).historial());

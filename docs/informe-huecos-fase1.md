@@ -26,9 +26,11 @@ Comparación del código existente (E0–E9 + extras) con la especificación fun
 | Registro de acciones administrativas | Se guardaba, pero no se podía consultar | Pantalla «Registro de actividad» (administrador general) |
 | Administrador ve quién ha leído el cuadrante | No existía | Endpoint y recuento por cuadrante |
 
-## 3. Contradecía la especificación (eliminado)
+## 3. Contradecía la especificación (eliminado y después restablecido)
 
-- **Fichaje de entrada y salida con geolocalización, geovalla por centro y revisión «fuera de zona»**: la especificación dice «No hay fichaje de entrada y salida en esta versión». Se eliminan completos backend, pantallas y pruebas (y la recogida de ubicación, que además era un riesgo RGPD sin cerrar).
+- **Fichaje de entrada y salida con geolocalización, geovalla por centro y revisión «fuera de zona»**: la especificación dice «No hay fichaje de entrada y salida en esta versión». Se eliminaron completos backend, pantallas y pruebas (y la recogida de ubicación, que además era un riesgo RGPD sin cerrar).
+
+  > **Actualización 2026-12-10:** el fichaje se ha restablecido a petición del titular del proyecto, con la funcionalidad completa de [E9](e9-fichaje.md) (geolocalización, geovalla por centro, pausas, «fuera de zona» y turno extra por fichaje). Mantiene abiertos los puntos de RGPD de [rgpd.md](rgpd.md): EIPD, información a los profesionales y a su representación legal.
 
 ## 4. Falta (no incluido en esta entrega)
 

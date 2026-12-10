@@ -366,9 +366,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get campoCompetenciasRequeridas => 'Competencias requeridas';
 
   @override
-  String get campoReglas => 'Reglas específicas (JSON, opcional)';
-
-  @override
   String get tiposTurnoTitulo => 'Tipos de turno';
 
   @override
@@ -484,87 +481,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get menuPlanificacion => 'Planificación';
 
   @override
-  String get menuCobertura => 'Cobertura';
-
-  @override
-  String get cobRango => 'Rango';
-
-  @override
-  String get cobElegirRango => 'Elegir intervalo de días';
-
-  @override
-  String cobRangoMaximo(int n) {
-    return 'El intervalo máximo es de $n días; se ha ajustado.';
-  }
-
-  @override
-  String get cobHospital => 'Hospital';
-
-  @override
-  String get cobProfesional => 'Profesional';
-
-  @override
-  String get cobTodosHospitales => 'Todos los hospitales';
-
-  @override
-  String get cobTodosProfesionales => 'Todos los profesionales';
-
-  @override
-  String get cobLimpiar => 'Quitar filtros';
-
-  @override
-  String get cobBuscarProfesional => 'Escriba al menos 3 letras para buscar';
-
-  @override
-  String get cobTurnos => 'Turnos';
-
-  @override
-  String get cobCobertura => 'Cobertura';
-
-  @override
-  String get cobPlazasSinCubrir => 'Plazas sin cubrir';
-
-  @override
-  String get cobProfesionales => 'Profesionales';
-
-  @override
-  String get cobPorDia => 'Por día';
-
-  @override
-  String get cobPorHospital => 'Por hospital';
-
-  @override
-  String get cobPorProfesional => 'Por profesional';
-
-  @override
-  String get cobSinResultados => 'No hay turnos con estos filtros';
-
-  @override
-  String get cobSinAsignar => 'Sin asignar';
-
-  @override
-  String get cobBorrador => 'Cuadrante en borrador';
-
-  @override
-  String cobNTurnos(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n turnos',
-      one: '1 turno',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String cobHoras(String h) {
-    return '$h h';
-  }
-
-  @override
-  String get menuCuadrantes => 'Cuadrantes';
-
-  @override
   String get menuMiPlanificacion => 'Mi planificación';
 
   @override
@@ -662,20 +578,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get cobCualquierCategoria => 'Cualquier categoría';
-
-  @override
   String get dispAprobadaSinTurnos =>
       'Disponibilidad aprobada. Se asignará sola cuando existan los turnos de esos días.';
-
-  @override
-  String get cuadranteSinTurnos =>
-      'Cuadrante creado sin turnos: defina los requisitos de cobertura del servicio (médicos, enfermería…) para poder generarlos.';
-
-  @override
-  String cuadranteCreadoResumen(int turnos, int cubiertas) {
-    return 'Cuadrante creado: $turnos turnos, $cubiertas plazas ya cubiertas con la disponibilidad aprobada';
-  }
 
   @override
   String get dashSemaforoTitulo => 'Cobertura por turno';
@@ -691,10 +595,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dashSemaforoAtencion => 'Turnos que requieren atención';
-
-  @override
-  String get cuadranteNoEditable =>
-      'El cuadrante no está en borrador: reábralo para modificarlo.';
 
   @override
   String asignarProfesional(int n) {
@@ -736,21 +636,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get asignar => 'Asignar';
 
   @override
-  String get estadoBorrador => 'Borrador';
-
-  @override
-  String get estadoPublicado => 'Publicado';
-
-  @override
-  String get estadoArchivado => 'Archivado';
-
-  @override
-  String get nuevoCuadrante => 'Nuevo cuadrante';
-
-  @override
-  String get desdePlantilla => 'Desde plantilla';
-
-  @override
   String plazasCubiertasDe(int cubiertas, int total) {
     return '$cubiertas/$total plazas cubiertas';
   }
@@ -765,69 +650,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get campoHasta => 'Hasta';
 
   @override
-  String get generarTurnos => 'Generar turnos con los requisitos del servicio';
-
-  @override
-  String get plantilla => 'Plantilla';
-
-  @override
-  String get sinPlantillas =>
-      'Todavía no hay plantillas. Guarde un cuadrante como plantilla para reutilizarlo.';
-
-  @override
-  String diasPlantilla(int n) {
-    return '$n días';
-  }
-
-  @override
-  String turnosCuenta(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n turnos',
-      one: '1 turno',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String versionPublicada(int v) {
-    return 'Versión publicada: $v';
-  }
-
-  @override
-  String get verCalendario => 'Ver calendario';
-
-  @override
-  String get validarYPublicar => 'Validar y publicar';
-
-  @override
-  String get publicar => 'Publicar';
-
-  @override
-  String get cuadrantePublicado => 'Cuadrante publicado';
-
-  @override
   String get anadirTurno => 'Añadir turno';
-
-  @override
-  String get eliminarCuadrante => 'Eliminar cuadrante';
-
-  @override
-  String get confirmaEliminarCuadrante =>
-      'Se eliminará el borrador con todos sus turnos y asignaciones.';
-
-  @override
-  String get reabrir => 'Reabrir';
-
-  @override
-  String get archivar => 'Archivar';
-
-  @override
-  String get guardarPlantilla => 'Guardar como plantilla';
-
-  @override
-  String get plantillaGuardada => 'Plantilla guardada';
 
   @override
   String get exportarCsv => 'Exportar CSV';
@@ -837,160 +660,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este dispositivo no permite descargar archivos: el CSV se ha copiado al portapapeles.';
 
   @override
-  String get versiones => 'Versiones publicadas';
-
-  @override
-  String get sinVersiones => 'Todavía no se ha publicado.';
-
-  @override
-  String versionTitulo(int n) {
-    return 'Versión $n';
-  }
-
-  @override
-  String get sinIncidencias =>
-      'No hay incidencias: el cuadrante está listo para publicarse.';
-
-  @override
   String get errores => 'Errores (impiden publicar)';
-
-  @override
-  String get advertencias => 'Advertencias (revisables)';
-
-  @override
-  String yMasAvisos(int n) {
-    return '… y $n avisos más';
-  }
-
-  @override
-  String get menuReglas => 'Reglas';
-
-  @override
-  String get reglasTabReglas => 'Reglas';
-
-  @override
-  String get reglasTabExcepciones => 'Excepciones';
-
-  @override
-  String get nuevaRegla => 'Nueva regla';
-
-  @override
-  String get editarRegla => 'Editar regla';
-
-  @override
-  String get campoTipoRegla => 'Tipo de regla';
-
-  @override
-  String get campoAmbito => 'Ámbito';
-
-  @override
-  String get ambitoSociedad => 'Toda la sociedad';
-
-  @override
-  String get severidadBloqueante => 'Bloqueante';
-
-  @override
-  String get severidadAdvertencia => 'Advertencia';
-
-  @override
-  String get campoPermiteExcepcion => 'Permitir excepción justificada';
-
-  @override
-  String get campoExcepcionAdmin =>
-      'Solo el administrador puede autorizar la excepción';
-
-  @override
-  String get campoFundamento => 'Fundamento (convenio, acuerdo o norma)';
-
-  @override
-  String get fundamentoAyuda =>
-      'Lo completa la sociedad: el sistema no incluye límites legales por defecto';
-
-  @override
-  String get pendienteRevision => 'Pendiente de revisión';
-
-  @override
-  String revisadaPor(String nombre, String fecha) {
-    return 'Revisada por $nombre el $fecha';
-  }
-
-  @override
-  String get marcarRevisada => 'Marcar como revisada';
-
-  @override
-  String get reglasAviso =>
-      'Las reglas las define y revisa su sociedad. Los límites (descansos, horas, guardias…) no existen hasta que los configure según su convenio o acuerdo; consulte la normativa aplicable a cada colectivo.';
-
-  @override
-  String get reglasVacio => 'Todavía no ha configurado ninguna regla.';
-
-  @override
-  String get excepcionSoloAdmin => 'excepción solo del administrador';
-
-  @override
-  String get excepcionPosible => 'admite excepción';
-
-  @override
-  String get comportamientoPorDefecto =>
-      'Comportamiento cuando no hay regla configurada';
-
-  @override
-  String get sinExcepciones => 'No hay excepciones registradas.';
-
-  @override
-  String get excepcionAnulada => 'Asignación anulada';
 
   @override
   String validaRango(int min, int max) {
     return 'Número entre $min y $max';
-  }
-
-  @override
-  String get conExcepcion => 'Con excepción';
-
-  @override
-  String conExcepcionTitulo(String nombre) {
-    return 'Asignar a $nombre con excepción';
-  }
-
-  @override
-  String get soloAdministrador => 'Requiere al administrador';
-
-  @override
-  String asignadoConAdvertencias(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Asignado con $n advertencias',
-      one: 'Asignado con 1 advertencia',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get asignadoConExcepcion => 'Asignado con excepción registrada';
-
-  @override
-  String get excepcionAviso =>
-      'Esta asignación incumple las siguientes reglas. Puede autorizarla como excepción: quedará registrada con su justificación y su nombre.';
-
-  @override
-  String get justificacion => 'Justificación';
-
-  @override
-  String justificacionMinimo(int n) {
-    return 'Explique el motivo (mínimo $n caracteres)';
-  }
-
-  @override
-  String get autorizarExcepcion => 'Autorizar excepción';
-
-  @override
-  String get excepcionesAutorizadas => 'Excepciones autorizadas';
-
-  @override
-  String autorizadaPor(String nombre) {
-    return 'Autorizada por $nombre';
   }
 
   @override
@@ -1375,9 +1049,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get colVacantes => 'Vacantes';
 
   @override
-  String get colExcepciones => 'Excepciones';
-
-  @override
   String get registrarHoras => 'Registrar horas';
 
   @override
@@ -1436,12 +1107,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dashDisponibilidades => 'Disponibilidades por aprobar';
-
-  @override
-  String get dashExcepciones => 'Excepciones (30 días)';
-
-  @override
-  String get dashBorradores => 'Cuadrantes en borrador';
 
   @override
   String get dashSinCubrir => 'Próximos turnos sin cubrir';
@@ -1537,24 +1202,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Quién cambió cada turno, ausencia, regla o tarifa, y cuándo.';
 
   @override
-  String get verLecturas => 'Lecturas del cuadrante';
-
-  @override
-  String get lecturaConfirmada => 'Ha confirmado la lectura';
-
-  @override
-  String get lecturaPendiente => 'Pendiente de leer';
-
-  @override
-  String get confirmarLectura => 'He leído mi cuadrante';
-
-  @override
-  String get lecturaRegistrada => 'Lectura confirmada. Gracias.';
-
-  @override
-  String get cuadrantesSinLeer => 'Tiene cuadrantes publicados sin confirmar';
-
-  @override
   String get quienTrabajaHoy => '¿Quién trabaja hoy?';
 
   @override
@@ -1584,11 +1231,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get guardado => 'Guardado';
-
-  @override
-  String lecturasResumen(int leidos, int total) {
-    return '$leidos de $total han confirmado la lectura';
-  }
 
   @override
   String get descargaNoDisponible =>
@@ -1697,9 +1339,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cambioAprobado => 'Cambio de turno aplicado.';
-
-  @override
-  String get cambioAprobarConExcepcion => 'Autorizar el cambio con excepción';
 
   @override
   String get cambioCancelar => 'Retirar solicitud';
@@ -1824,4 +1463,123 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sinIncidenciasDia => 'No hay incidencias.';
+
+  @override
+  String get menuFichaje => 'Fichaje';
+
+  @override
+  String get fichajeSinTurno =>
+      'No hay turno de fichaje: no tiene ningún turno asignado en este momento.';
+
+  @override
+  String fichajeTurnoActual(String turno) {
+    return 'Turno: $turno';
+  }
+
+  @override
+  String fichajeCentro(String centro) {
+    return 'Centro: $centro';
+  }
+
+  @override
+  String get fichajeEstadoEnCurso => 'Jornada en curso';
+
+  @override
+  String get fichajeEstadoEnPausa => 'En pausa';
+
+  @override
+  String get fichajeEstadoCerrado => 'Jornada cerrada';
+
+  @override
+  String fichajeDesde(String hora) {
+    return 'Desde las $hora';
+  }
+
+  @override
+  String fichajeTrabajado(String tiempo) {
+    return 'Trabajado: $tiempo';
+  }
+
+  @override
+  String fichajePausas(String tiempo) {
+    return 'Pausas: $tiempo';
+  }
+
+  @override
+  String get fichajeEntrada => 'Fichar entrada';
+
+  @override
+  String get fichajeEntradaExtra => 'Fichar igualmente (sin turno)';
+
+  @override
+  String get fichajeSinTurnoExtra =>
+      'Puede fichar igualmente como excepción: el fichaje quedará marcado como «sin turno asignado» para que la coordinación lo revise y, si procede, se computará como turno extra pendiente de aprobación.';
+
+  @override
+  String get fichajePausa => 'Pausa';
+
+  @override
+  String get fichajeReanudar => 'Reanudar';
+
+  @override
+  String get fichajeSalida => 'Fichar salida';
+
+  @override
+  String get fichajeRegistrado => 'Fichaje registrado';
+
+  @override
+  String get fichajeFueraDeZona =>
+      'Se ha registrado fuera de la zona del centro. La coordinación podrá revisarlo.';
+
+  @override
+  String get fichajeSinUbicacion => 'Registrado sin ubicación.';
+
+  @override
+  String get fichajeUbicacionNoDisponible =>
+      'No se ha podido obtener su ubicación (permiso denegado, GPS desactivado o sin señal). ¿Desea fichar sin ubicación?';
+
+  @override
+  String get fichajeFicharSinUbicacion => 'Fichar sin ubicación';
+
+  @override
+  String get fichajeUbicacionAviso =>
+      'Al fichar se registra su ubicación solo en la entrada y la salida, para comprobar que está en el centro.';
+
+  @override
+  String get fichajeHistorial => 'Mis fichajes recientes';
+
+  @override
+  String get fichajeSinHistorial =>
+      'Aún no hay fichajes en los últimos 7 días.';
+
+  @override
+  String get fichajeFueraDeZonaEtiqueta => 'Fuera de zona';
+
+  @override
+  String fichajeUbicacionEntrada(String coordenadas) {
+    return 'Entrada: $coordenadas';
+  }
+
+  @override
+  String fichajeUbicacionSalida(String coordenadas) {
+    return 'Salida: $coordenadas';
+  }
+
+  @override
+  String get fichajeCoordenadasCopiadas => 'Coordenadas copiadas';
+
+  @override
+  String get cambiosPendientes => 'Pendientes';
+
+  @override
+  String get cambiosHistorial => 'Historial';
+
+  @override
+  String get cambioPasoCompanero => 'Compañero';
+
+  @override
+  String get cambioPasoPlanificacion => 'Planificación';
+
+  @override
+  String get cambioPasoAplicado => 'Aplicado';
 }

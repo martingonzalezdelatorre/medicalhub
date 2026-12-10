@@ -176,7 +176,6 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
     private static void Aplicar(Servicio servicio, SolicitudServicio s)
     {
         servicio.EstablecerCoordinador(s.CoordinadorUsuarioId);
-        servicio.EstablecerConfiguracionReglas(s.ConfiguracionReglas);
         servicio.EstablecerCategoriasAdmitidas(s.CategoriasAdmitidasIds ?? []);
         servicio.EstablecerCompetenciasRequeridas(s.CompetenciasRequeridasIds ?? []);
     }
@@ -205,7 +204,7 @@ public sealed class ServiciosServicio(IAppDbContext db, IContextoActual contexto
 
         return servicios.Select(s => new ServicioDto(
             s.Id, s.CentroId, centros.GetValueOrDefault(s.CentroId, ""), s.Nombre, s.Descripcion, s.CoordinadorUsuarioId,
-            s.ConfiguracionReglas, s.Activo,
+            s.Activo,
             s.CategoriasAdmitidas.Select(c => c.CategoriaProfesionalId).ToList(),
             s.CompetenciasRequeridas.Select(c => c.CompetenciaId).ToList(),
             tipos.Where(t => t.ServicioId == s.Id).Select(ATipoDto).ToList(),

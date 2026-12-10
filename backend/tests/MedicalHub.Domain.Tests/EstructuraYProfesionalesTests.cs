@@ -41,17 +41,6 @@ public class EstructuraYProfesionalesTests
         Assert.Equal(horas, t.Duracion.TotalHours);
     }
 
-    [Fact]
-    public void La_configuracion_de_reglas_debe_ser_json_valido()
-    {
-        var s = new Servicio(Org, Guid.NewGuid(), "Quirófano", null, Ahora);
-        Assert.Throws<ExcepcionDominio>(() => s.EstablecerConfiguracionReglas("{no es json"));
-        s.EstablecerConfiguracionReglas("""{"maxHorasSemana": 48}""");
-        Assert.NotNull(s.ConfiguracionReglas);
-        s.EstablecerConfiguracionReglas(" ");
-        Assert.Null(s.ConfiguracionReglas);
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(51)]

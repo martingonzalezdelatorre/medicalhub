@@ -47,7 +47,7 @@ public class ClasificadorTurnosTests
     {
         var manana = Guid.NewGuid(); var tarde = Guid.NewGuid();
         var inicio = new DateTimeOffset(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);
-        var extra = new TurnoExtra(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Dia, inicio, inicio.AddHours(4), OrigenTurnoExtra.Manual, null, Guid.NewGuid(), inicio);
+        var extra = new TurnoExtra(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Dia, inicio, inicio.AddHours(4), 0, OrigenTurnoExtra.Manual, null, null, Guid.NewGuid(), inicio);
         var r = ClasificadorTurnos.Clasificar([Plan(manana, Dia, 7.0), (tarde, Dia, extra.EsMedioTurno)]);
         Assert.Equal(ClaseTurno.Doble, r[manana]);
         Assert.Equal(ClaseTurno.Doble, r[tarde]);
@@ -58,8 +58,8 @@ public class TurnoExtraTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);
 
-    private static TurnoExtra Crear(double horas)
-        => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2), T0, T0.AddHours(horas), OrigenTurnoExtra.Manual, null, Guid.NewGuid(), T0);
+    private static TurnoExtra Crear(double horas, int descontados = 0)
+        => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2), T0, T0.AddHours(horas), descontados, OrigenTurnoExtra.Manual, null, null, Guid.NewGuid(), T0);
 
     [Theory]
     [InlineData(3.0, true)]
@@ -67,6 +67,14 @@ public class TurnoExtraTests
     [InlineData(3.5, false)]
     [InlineData(8.0, false)]
     public void Hasta_tres_horas_es_medio_turno(double horas, bool medio) => Assert.Equal(medio, Crear(horas).EsMedioTurno);
+
+    [Fact]
+    public void Las_pausas_no_cuentan_como_horas()
+    {
+        var t = Crear(4, descontados: 60);
+        Assert.Equal(3.0, t.Horas);
+        Assert.True(t.EsMedioTurno);
+    }
 
     [Fact]
     public void Nace_pendiente_y_se_aprueba_una_sola_vez()

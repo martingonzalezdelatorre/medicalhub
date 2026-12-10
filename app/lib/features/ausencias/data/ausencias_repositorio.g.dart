@@ -56,17 +56,7 @@ TurnoComprometidoDto _$TurnoComprometidoDtoFromJson(
   turno: json['turno'] as String,
   servicio: json['servicio'] as String,
   centro: json['centro'] as String,
-  cuadranteEstado: $enumDecode(
-    _$EstadoCuadranteEnumMap,
-    json['cuadranteEstado'],
-  ),
 );
-
-const _$EstadoCuadranteEnumMap = {
-  EstadoCuadrante.borrador: 'Borrador',
-  EstadoCuadrante.publicado: 'Publicado',
-  EstadoCuadrante.archivado: 'Archivado',
-};
 
 ResultadoAusenciaDto _$ResultadoAusenciaDtoFromJson(
   Map<String, dynamic> json,
@@ -136,10 +126,6 @@ VacanteDto _$VacanteDtoFromJson(Map<String, dynamic> json) => VacanteDto(
   categoria: json['categoria'] as String?,
   profesionalAusente: json['profesionalAusente'] as String,
   ausenciaId: json['ausenciaId'] as String?,
-  cuadranteEstado: $enumDecode(
-    _$EstadoCuadranteEnumMap,
-    json['cuadranteEstado'],
-  ),
 );
 
 const _$EstadoVacanteEnumMap = {

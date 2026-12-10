@@ -22,7 +22,6 @@ List<List<DisponibilidadDto>> _agrupar(List<DisponibilidadDto> lista) {
       d.hasta,
       d.dias,
       d.centro,
-      d.tipoTurno,
       d.comentario,
       d.estado,
       d.motivoDecision,
@@ -66,237 +65,258 @@ class PaginaMiDisponibilidad extends ConsumerWidget {
             runSpacing: 8,
             children: [
               FilledButton.icon(
+                icon: const Icon(Icons.add),
+                label: const Text('Solicitar disponibilidad'),
+                onPressed: () => context.go('/mi-disponibilidad/nueva'),
+              ),
+              OutlinedButton.icon(
                 icon: const Icon(Icons.beach_access_outlined),
                 label: Text(t.solicitarAusencia),
                 onPressed: () => context.go('/mi-disponibilidad/ausencia'),
               ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.event_busy_outlined),
-                label: Text(t.declararDisponibilidad),
-                onPressed: () => context.go('/mi-disponibilidad/nueva'),
-              ),
             ],
           ),
           const SizedBox(height: 12),
-          Consumer(builder: (context, ref, _) {
-            final saldo = ref.watch(miSaldoProvider).value;
-            if (saldo == null) return const SizedBox.shrink();
-            return Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(Icons.beach_access_outlined),
-                title: Text(t.saldoVacaciones(saldo.restantes, saldo.anual)),
-                subtitle: Text(t.saldoDetalle(saldo.aprobadas, saldo.pendientes)),
-              ),
-            );
-          }),
+          const SizedBox(height: 16),
+          _Seccion(
+            titulo: t.misDeclaraciones,
+            hijo: EstadoAsincrono(
+              valor: declaraciones,
+              alReintentar: () => ref.invalidate(miDisponibilidadProvider),
+              constructor: (lista) => lista.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t.sinDeclaraciones),
+                    )
+                  : Column(
+                      children: [
+                        for (final g in _agrupar(lista))
+                          Builder(
+                            builder: (context) {
+                              final d = g.first;
+                              return Card(
+                                child: ListTile(
+                                  isThreeLine: true,
+                                  title: Text(
+                                    '${etiquetaTipoDisponibilidad(t, d.tipo)} · ${rangoFechasApi(d.desde, d.hasta)}',
+                                  ),
+                                  subtitle: Text(
+                                    [
+                                      if (d.centro != null) d.centro!,
+                                      etiquetaDias(t, d.dias),
+                                      if (g.any((x) => x.tipoTurno != null))
+                                        g
+                                            .map((x) => x.tipoTurno)
+                                            .whereType<String>()
+                                            .toSet()
+                                            .join(', '),
+                                      if (d.comentario != null) d.comentario!,
+                                      if (d.motivoDecision != null)
+                                        d.motivoDecision!,
+                                    ].join(' · '),
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ChipEstadoAusencia(
+                                        etiqueta: etiquetaEstadoDisponibilidad(
+                                          t,
+                                          d.estado,
+                                        ),
+                                        color: switch (d.estado) {
+                                          EstadoDisponibilidad.declarada =>
+                                            Colors.orange.shade800,
+                                          EstadoDisponibilidad.aprobada =>
+                                            Colors.green.shade700,
+                                          EstadoDisponibilidad.rechazada =>
+                                            Theme.of(context).colorScheme.error,
+                                        },
+                                      ),
+                                      IconButton(
+                                        tooltip: t.accionRetirar,
+                                        icon: const Icon(Icons.delete_outline),
+                                        onPressed: () => ejecutar(() async {
+                                          for (final x in g) {
+                                            await repo.retirarDeclaracion(x.id);
+                                          }
+                                        }),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+          Consumer(
+            builder: (context, ref, _) {
+              final saldo = ref.watch(miSaldoProvider).value;
+              if (saldo == null) return const SizedBox.shrink();
+              return Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.beach_access_outlined),
+                  title: Text(t.saldoVacaciones(saldo.restantes, saldo.anual)),
+                  subtitle: Text(
+                    t.saldoDetalle(saldo.aprobadas, saldo.pendientes),
+                  ),
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 16),
           _Seccion(
             titulo: t.ofertasTitulo,
             hijo: EstadoAsincrono(
-            valor: ofertas,
-            alReintentar: () => ref.invalidate(misOfertasProvider),
-            constructor: (lista) => lista.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(t.sinOfertas),
-                  )
-                : Column(
-                    children: [
-                      for (final o in lista)
-                        Card(
-                          child: ListTile(
-                            isThreeLine: true,
-                            title: Text(
-                              '${formatearFecha(o.fecha)} · ${o.turno}',
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${o.centro} · ${o.servicio}'),
-                                if (o.caduca != null &&
-                                    o.estado == EstadoOferta.pendiente)
-                                  Text(
-                                    t.ofertaCaduca(fechaHoraLocal(o.caduca!)),
-                                  ),
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: ChipEstadoAusencia(
-                                    etiqueta: etiquetaEstadoOferta(t, o.estado),
-                                    color: colorEstadoOferta(context, o.estado),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            trailing: o.estado == EstadoOferta.pendiente
-                                ? Wrap(
-                                    spacing: 4,
-                                    children: [
-                                      FilledButton(
-                                        onPressed: () => ejecutar(
-                                          () => repo.aceptarOferta(o.id),
-                                        ),
-                                        child: Text(t.ofertaAceptar),
+              valor: ofertas,
+              alReintentar: () => ref.invalidate(misOfertasProvider),
+              constructor: (lista) => lista.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t.sinOfertas),
+                    )
+                  : Column(
+                      children: [
+                        for (final o in lista)
+                          Card(
+                            child: ListTile(
+                              isThreeLine: true,
+                              title: Text(
+                                '${formatearFecha(o.fecha)} · ${o.turno}',
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${o.centro} · ${o.servicio}'),
+                                  if (o.caduca != null &&
+                                      o.estado == EstadoOferta.pendiente)
+                                    Text(
+                                      t.ofertaCaduca(fechaHoraLocal(o.caduca!)),
+                                    ),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: ChipEstadoAusencia(
+                                      etiqueta: etiquetaEstadoOferta(
+                                        t,
+                                        o.estado,
                                       ),
-                                      TextButton(
-                                        onPressed: () => ejecutar(
-                                          () => repo.rechazarOferta(o.id),
-                                        ),
-                                        child: Text(t.ofertaRechazar),
+                                      color: colorEstadoOferta(
+                                        context,
+                                        o.estado,
                                       ),
-                                    ],
-                                  )
-                                : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              trailing: o.estado == EstadoOferta.pendiente
+                                  ? Wrap(
+                                      spacing: 4,
+                                      children: [
+                                        FilledButton(
+                                          onPressed: () => ejecutar(
+                                            () => repo.aceptarOferta(o.id),
+                                          ),
+                                          child: Text(t.ofertaAceptar),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => ejecutar(
+                                            () => repo.rechazarOferta(o.id),
+                                          ),
+                                          child: Text(t.ofertaRechazar),
+                                        ),
+                                      ],
+                                    )
+                                  : null,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 16),
           _Seccion(
             titulo: t.misAusencias,
             hijo: EstadoAsincrono(
-            valor: ausencias,
-            alReintentar: () => ref.invalidate(misAusenciasProvider),
-            constructor: (lista) => lista.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(t.sinAusencias),
-                  )
-                : Column(
-                    children: [
-                      for (final a in lista)
-                        Card(
-                          child: ListTile(
-                            title: Text(
-                              '${etiquetaTipoAusencia(t, a.tipo)} · ${rangoFechasApi(a.desde, a.hasta)}',
-                            ),
-                            subtitle: Text(
-                              [
-                                t.diasNumero(a.dias),
-                                if (a.comentario != null) a.comentario!,
-                              ].join(' · '),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ChipEstadoAusencia(
-                                  etiqueta: etiquetaEstadoAusencia(t, a.estado),
-                                  color: colorEstadoAusencia(context, a.estado),
-                                ),
-                                if (a.vigente)
-                                  IconButton(
-                                    tooltip: t.accionCancelarAusencia,
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () => ejecutar(
-                                      () => repo.cancelarPropia(a.id),
+              valor: ausencias,
+              alReintentar: () => ref.invalidate(misAusenciasProvider),
+              constructor: (lista) => lista.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t.sinAusencias),
+                    )
+                  : Column(
+                      children: [
+                        for (final a in lista)
+                          Card(
+                            child: ListTile(
+                              title: Text(
+                                '${etiquetaTipoAusencia(t, a.tipo)} · ${rangoFechasApi(a.desde, a.hasta)}',
+                              ),
+                              subtitle: Text(
+                                [
+                                  t.diasNumero(a.dias),
+                                  if (a.comentario != null) a.comentario!,
+                                ].join(' · '),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ChipEstadoAusencia(
+                                    etiqueta: etiquetaEstadoAusencia(
+                                      t,
+                                      a.estado,
+                                    ),
+                                    color: colorEstadoAusencia(
+                                      context,
+                                      a.estado,
                                     ),
                                   ),
-                              ],
+                                  if (a.vigente)
+                                    IconButton(
+                                      tooltip: t.accionCancelarAusencia,
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () => ejecutar(
+                                        () => repo.cancelarPropia(a.id),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          _Seccion(
-            titulo: t.misDeclaraciones,
-            hijo: EstadoAsincrono(
-            valor: declaraciones,
-            alReintentar: () => ref.invalidate(miDisponibilidadProvider),
-            constructor: (lista) => lista.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(t.sinDeclaraciones),
-                  )
-                : Column(
-                    children: [
-                      for (final g in _agrupar(lista))
-                        Builder(
-                          builder: (context) {
-                            final d = g.first;
-                            return Card(
-                              child: ListTile(
-                                isThreeLine: true,
-                                title: Text(
-                                  '${etiquetaTipoDisponibilidad(t, d.tipo)} · ${rangoFechasApi(d.desde, d.hasta)}',
-                                ),
-                                subtitle: Text(
-                                  [
-                                    if (d.centro != null) d.centro!,
-                                    etiquetaDias(t, d.dias),
-                                    if (d.tipoTurno != null) d.tipoTurno!,
-                                    if (d.comentario != null) d.comentario!,
-                                    if (d.motivoDecision != null)
-                                      d.motivoDecision!,
-                                  ].join(' · '),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    ChipEstadoAusencia(
-                                      etiqueta: etiquetaEstadoDisponibilidad(
-                                        t,
-                                        d.estado,
-                                      ),
-                                      color: switch (d.estado) {
-                                        EstadoDisponibilidad.declarada =>
-                                          Colors.orange.shade800,
-                                        EstadoDisponibilidad.aprobada =>
-                                          Colors.green.shade700,
-                                        EstadoDisponibilidad.rechazada =>
-                                          Theme.of(context).colorScheme.error,
-                                      },
-                                    ),
-                                    IconButton(
-                                      tooltip: t.accionRetirar,
-                                      icon: const Icon(Icons.delete_outline),
-                                      onPressed: () => ejecutar(() async {
-                                        for (final x in g) {
-                                          await repo.retirarDeclaracion(x.id);
-                                        }
-                                      }),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 16),
           _Seccion(
             titulo: t.misHoras,
             hijo: EstadoAsincrono(
-            valor: horas,
-            alReintentar: () => ref.invalidate(misHorasProvider),
-            constructor: (lista) => lista.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(t.sinDatosPeriodo),
-                  )
-                : Column(
-                    children: [
-                      for (final l in lista.reversed)
-                        Card(
-                          child: ListTile(
-                            title: Text(
-                              '${formatearFecha(l.fecha)} · ${l.turno}',
-                            ),
-                            subtitle: Text(
-                              '${t.colPlanificadas}: ${formatearMinutos(l.planificadasMin)}'
-                              '${l.registrada ? ' · ${t.colEfectivas}: ${formatearMinutos(l.efectivasMin!)}' : ''}',
+              valor: horas,
+              alReintentar: () => ref.invalidate(misHorasProvider),
+              constructor: (lista) => lista.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t.sinDatosPeriodo),
+                    )
+                  : Column(
+                      children: [
+                        for (final l in lista.reversed)
+                          Card(
+                            child: ListTile(
+                              title: Text(
+                                '${formatearFecha(l.fecha)} · ${l.turno}',
+                              ),
+                              subtitle: Text(
+                                '${t.colPlanificadas}: ${formatearMinutos(l.planificadasMin)}'
+                                '${l.registrada ? ' · ${t.colEfectivas}: ${formatearMinutos(l.efectivasMin!)}' : ''}',
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
             ),
           ),
         ],

@@ -49,6 +49,15 @@ class PerfilUsuario {
 
   bool tieneRol(Rol rol) => roles.contains(rol);
 
+  /// Cualquier usuario de una sociedad que no sea administrador ni coordinador (estos aprueban, no declaran)
+  /// puede dar su disponibilidad: médicos, enfermería y el resto de roles.
+  bool get puedeDeclararDisponibilidad =>
+      organizacionId != null && !tieneRol(Rol.administradorSociedad) && !tieneRol(Rol.coordinadorMedico);
+
+  /// Fichar (control horario) lo puede hacer cualquier usuario de una sociedad que tenga ficha profesional vinculada,
+  /// también administradores y coordinadores. Sin ficha vinculada, el servidor lo indica al intentarlo.
+  bool get puedeFichar => organizacionId != null;
+
   Map<String, dynamic> toJson() => _$PerfilUsuarioToJson(this);
 }
 

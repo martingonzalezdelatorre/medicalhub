@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,13 +156,6 @@ class PaginaServicio extends ConsumerWidget {
                   '${s.tiposTurno.where((x) => x.id == r.tipoTurnoId).map((x) => x.nombre).firstOrNull ?? '—'}: ${r.numeroProfesionales}'),
               subtitle: Text(r.categoriaProfesionalId == null ? t.cualquierCategoria : (categorias[r.categoriaProfesionalId] ?? '')),
             ),
-          if (admin && s.configuracionReglas != null) ...[
-            CabeceraSeccion(titulo: t.campoReglas),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SelectableText(s.configuracionReglas!, style: const TextStyle(fontFamily: 'monospace')),
-            ),
-          ],
         ]),
       ),
     );
@@ -183,7 +175,6 @@ class _EstadoDialogoServicio extends ConsumerState<DialogoServicio> {
   final _formulario = GlobalKey<FormState>();
   late final _nombre = TextEditingController(text: widget.servicio?.nombre);
   late final _descripcion = TextEditingController(text: widget.servicio?.descripcion);
-  late final _reglas = TextEditingController(text: widget.servicio?.configuracionReglas);
   late Set<String> _categorias = {...?widget.servicio?.categoriasAdmitidasIds};
   late Set<String> _competencias = {...?widget.servicio?.competenciasRequeridasIds};
   late String? _coordinador = widget.servicio?.coordinadorUsuarioId;
@@ -195,7 +186,6 @@ class _EstadoDialogoServicio extends ConsumerState<DialogoServicio> {
   void dispose() {
     _nombre.dispose();
     _descripcion.dispose();
-    _reglas.dispose();
     super.dispose();
   }
 
@@ -213,7 +203,6 @@ class _EstadoDialogoServicio extends ConsumerState<DialogoServicio> {
         'nombre': _nombre.text.trim(),
         'descripcion': _descripcion.text.trim().isEmpty ? null : _descripcion.text.trim(),
         'coordinadorUsuarioId': _coordinador,
-        'configuracionReglas': _reglas.text.trim().isEmpty ? null : _reglas.text.trim(),
         'categoriasAdmitidasIds': _categorias.toList(),
         'competenciasRequeridasIds': _competencias.toList(),
       });
@@ -226,16 +215,6 @@ class _EstadoDialogoServicio extends ConsumerState<DialogoServicio> {
       });
     } finally {
       if (mounted) setState(() => _enviando = false);
-    }
-  }
-
-  String? _validarJson(String? v) {
-    if (v == null || v.trim().isEmpty) return null;
-    try {
-      jsonDecode(v);
-      return null;
-    } on FormatException {
-      return AppLocalizations.of(context).validaJson;
     }
   }
 
@@ -279,13 +258,6 @@ class _EstadoDialogoServicio extends ConsumerState<DialogoServicio> {
                   opciones: [for (final c in o.competencias) OpcionSeleccion(c.id, c.nombre)],
                   seleccion: _competencias,
                   alCambiar: (s) => setState(() => _competencias = s),
-                ),
-                TextFormField(
-                  controller: _reglas,
-                  decoration: InputDecoration(labelText: t.campoReglas),
-                  maxLines: 3,
-                  style: const TextStyle(fontFamily: 'monospace'),
-                  validator: (v) => _validarJson(v) ?? _fallo?.errorDe('ConfiguracionReglas'),
                 ),
                 if (_error != null)
                   Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),

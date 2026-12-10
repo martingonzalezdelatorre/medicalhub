@@ -93,6 +93,44 @@ public class TurnosExtraTests(FabricaApi fabrica)
     }
 
     [Fact]
+    public async Task El_fichaje_sin_turno_genera_un_turno_extra_pendiente_al_salir()
+    {
+        var (e, prof, rrhh, _) = await CasoAsync();
+        var ubicacion = new { latitud = 40.41683, longitud = -3.70379, precisionMetros = 10.0 };
+
+        // Sin la marca de turno extra, ficha como siempre: no hay turno asignado
+        Assert.Equal(HttpStatusCode.Conflict, (await prof.PostAsJsonAsync("/api/fichajes/entrada", ubicacion)).StatusCode);
+
+        var entrada = await Planif.LeerAsync<JsonElement>(await prof.PostAsJsonAsync("/api/fichajes/entrada", new { ubicacion.latitud, ubicacion.longitud, ubicacion.precisionMetros, turnoExtra = true }));
+        Assert.True(entrada.GetProperty("esTurnoExtra").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, entrada.GetProperty("asignacionId").ValueKind);
+
+        // Salida inmediata (< 15 min): fichaje accidental, no genera turno
+        var corta = await Planif.LeerAsync<JsonElement>(await prof.PostAsJsonAsync("/api/fichajes/salida", ubicacion));
+        Assert.Equal("Cerrado", corta.GetProperty("estado").GetString());
+        Assert.Empty((await prof.GetFromJsonAsync<List<JsonElement>>($"/api/mis-turnos-extra?desde={Dia(1)}&hasta={Dia(-1)}", AyudaSesion.Json))!);
+
+        // Una jornada de 2 h de verdad: se retrasa la entrada en base de datos y se ficha la salida
+        await Planif.LeerAsync<JsonElement>(await prof.PostAsJsonAsync("/api/fichajes/entrada", new { ubicacion.latitud, ubicacion.longitud, ubicacion.precisionMetros, turnoExtra = true }));
+        using (var ambito = fabrica.Services.CreateScope())
+        {
+            var db = ambito.ServiceProvider.GetRequiredService<IAppDbContext>();
+            await db.Fichajes.IgnoreQueryFilters().Where(f => f.Estado == MedicalHub.Domain.Horas.EstadoFichaje.EnCurso)
+                .ExecuteUpdateAsync(s => s.SetProperty(f => f.InicioUtc, DateTimeOffset.UtcNow.AddHours(-2)));
+        }
+        Assert.Equal(HttpStatusCode.OK, (await prof.PostAsJsonAsync("/api/fichajes/salida", ubicacion)).StatusCode);
+
+        var extras = (await prof.GetFromJsonAsync<List<JsonElement>>($"/api/mis-turnos-extra?desde={Dia(1)}&hasta={Dia(-1)}", AyudaSesion.Json))!;
+        var extra = Assert.Single(extras);
+        Assert.Equal("Fichaje", extra.GetProperty("origen").GetString());
+        Assert.Equal("Pendiente", extra.GetProperty("estado").GetString());
+        Assert.True(extra.GetProperty("esMedioTurno").GetBoolean());            // ≈ 2 h ≤ 3 h
+
+        Assert.Single(await rrhh.GetFromJsonAsync<List<JsonElement>>("/api/turnos-extra", AyudaSesion.Json) ?? []);
+        _ = e;
+    }
+
+    [Fact]
     public async Task Un_responsable_de_hospital_aprueba_solo_los_turnos_de_sus_centros()
     {
         var (e, prof, _, _) = await CasoAsync();

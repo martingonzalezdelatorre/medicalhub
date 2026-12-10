@@ -102,62 +102,15 @@ public class CalculadoraHorarioTests
     }
 }
 
-public class CuadranteTests
+public class TurnoAsignacionTests
 {
     private static readonly DateTimeOffset Ahora = new(2026, 10, 22, 8, 0, 0, TimeSpan.Zero);
     private static readonly Guid Org = Guid.NewGuid();
-    private static Cuadrante Nuevo(int dias = 7) => new(Org, Guid.NewGuid(), "Semana", new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 2).AddDays(dias - 1), Ahora);
-
-    [Fact]
-    public void El_periodo_no_puede_ser_inverso_ni_superar_93_dias()
-    {
-        Assert.Throws<ExcepcionDominio>(() => new Cuadrante(Org, Guid.NewGuid(), "X", new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 4), Ahora));
-        Assert.Throws<ExcepcionDominio>(() => Nuevo(94));
-        Assert.Equal(93, Nuevo(93).Dias);
-    }
-
-    [Fact]
-    public void El_ciclo_de_vida_borrador_publicado_reabierto_publicado_incrementa_la_version()
-    {
-        var c = Nuevo();
-        Assert.True(c.EsEditable);
-        Assert.Equal(0, c.Version);
-
-        c.Publicar(Guid.NewGuid(), Ahora);
-        Assert.False(c.EsEditable);
-        Assert.Equal(1, c.Version);
-        Assert.Throws<ExcepcionDominio>(() => c.Publicar(Guid.NewGuid(), Ahora));
-
-        c.Reabrir();
-        Assert.True(c.EsEditable);
-        c.Publicar(Guid.NewGuid(), Ahora);
-        Assert.Equal(2, c.Version);
-    }
-
-    [Fact]
-    public void Solo_se_archiva_un_cuadrante_publicado()
-    {
-        var c = Nuevo();
-        Assert.Throws<ExcepcionDominio>(() => c.Archivar());
-        c.Publicar(Guid.NewGuid(), Ahora);
-        c.Archivar();
-        Assert.Equal(EstadoCuadrante.Archivado, c.Estado);
-        Assert.Throws<ExcepcionDominio>(() => c.Reabrir());
-    }
-
-    [Fact]
-    public void Contiene_incluye_los_dos_extremos()
-    {
-        var c = Nuevo();
-        Assert.True(c.Contiene(new DateOnly(2026, 11, 2)));
-        Assert.True(c.Contiene(new DateOnly(2026, 11, 8)));
-        Assert.False(c.Contiene(new DateOnly(2026, 11, 9)));
-    }
 
     [Fact]
     public void La_asignacion_copia_el_horario_del_turno_y_se_puede_cancelar_una_vez()
     {
-        var turno = new Turno(Org, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2),
+        var turno = new Turno(Org, Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2),
             Ahora, Ahora.AddHours(7));
         var a = new Asignacion(Org, Guid.NewGuid(), turno, Guid.NewGuid(), Guid.NewGuid(), Ahora);
         Assert.True(a.EstaActiva);
@@ -178,5 +131,5 @@ public class CuadranteTests
 
     [Fact]
     public void Un_turno_no_puede_terminar_antes_de_empezar()
-        => Assert.Throws<ExcepcionDominio>(() => new Turno(Org, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2), Ahora, Ahora));
+        => Assert.Throws<ExcepcionDominio>(() => new Turno(Org, Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 2), Ahora, Ahora));
 }

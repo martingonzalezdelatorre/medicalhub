@@ -35,6 +35,7 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         await ComprobarDuplicadoAsync(s.Nombre, null, ct);
 
         var centro = new Centro(org, s.Nombre, s.Tipo, s.Direccion, s.ZonaHoraria, reloj.GetUtcNow());
+        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
         db.Centros.Add(centro);
         await db.SaveChangesAsync(ct);
         return ADto(centro);
@@ -46,6 +47,7 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         var centro = await BuscarAsync(id, ct);
         await ComprobarDuplicadoAsync(s.Nombre, id, ct);
         centro.Actualizar(s.Nombre, s.Tipo, s.Direccion, s.ZonaHoraria);
+        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
         await db.SaveChangesAsync(ct);
         return ADto(centro);
     }
@@ -78,6 +80,23 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
         return ADto(centro);
     }
 
+    /// <summary>Define (o, con todo a null, quita) la geovalla con la que se valida la ubicación de los fichajes.</summary>
+    public async Task<Horas.GeovallaDto> EstablecerGeovallaAsync(Guid id, Horas.SolicitudGeovalla s, CancellationToken ct)
+    {
+        var centro = await BuscarAsync(id, ct);
+        AplicarGeovalla(centro, s.Latitud, s.Longitud, s.RadioMetros);
+        await db.SaveChangesAsync(ct);
+        return new Horas.GeovallaDto(centro.Id, centro.Latitud, centro.Longitud, centro.RadioMetros);
+    }
+
+    /// <summary>Con los tres valores fija la geovalla; con todos a null la quita; con unos sí y otros no, es un error de validación.</summary>
+    private static void AplicarGeovalla(Centro centro, double? latitud, double? longitud, int? radioMetros)
+    {
+        if (latitud is null && longitud is null && radioMetros is null) { centro.QuitarGeovalla(); return; }
+        new Validador().Cuando(latitud is null, "Latitud", "Es obligatoria.").Cuando(longitud is null, "Longitud", "Es obligatoria.")
+            .Cuando(radioMetros is null, "RadioMetros", "Es obligatorio.").LanzarSiHayErrores();
+        centro.EstablecerGeovalla(latitud!.Value, longitud!.Value, radioMetros!.Value);
+    }
     private async Task<Centro> BuscarAsync(Guid id, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
@@ -93,5 +112,5 @@ public sealed class CentrosServicio(IAppDbContext db, IContextoActual contexto, 
     }
 
     private static CentroDto ADto(Centro c) => new(c.Id, c.Nombre, c.Tipo, c.Direccion, c.ZonaHoraria, c.Activo,
-        c.Responsables.Select(r => r.UsuarioId).ToList());
+        c.Responsables.Select(r => r.UsuarioId).ToList(), c.Latitud, c.Longitud, c.RadioMetros);
 }

@@ -10,7 +10,6 @@ using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Identidad;
 using MedicalHub.Domain.Organizaciones;
 using MedicalHub.Domain.Planificacion;
-using MedicalHub.Domain.Reglas;
 using MedicalHub.Domain.Profesionales;
 using MedicalHub.Domain.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -39,15 +38,9 @@ public sealed class MedicalHubDbContext(
     public DbSet<TarifaTurno> TarifasTurno => Set<TarifaTurno>();
     public DbSet<TarifaHora> TarifasHora => Set<TarifaHora>();
     public DbSet<Profesional> Profesionales => Set<Profesional>();
-    public DbSet<Cuadrante> Cuadrantes => Set<Cuadrante>();
     public DbSet<Turno> Turnos => Set<Turno>();
     public DbSet<NecesidadCobertura> Necesidades => Set<NecesidadCobertura>();
     public DbSet<Asignacion> Asignaciones => Set<Asignacion>();
-    public DbSet<VersionCuadrante> VersionesCuadrante => Set<VersionCuadrante>();
-    public DbSet<LecturaCuadrante> LecturasCuadrante => Set<LecturaCuadrante>();
-    public DbSet<PlantillaCuadrante> Plantillas => Set<PlantillaCuadrante>();
-    public DbSet<ReglaPlanificacion> Reglas => Set<ReglaPlanificacion>();
-    public DbSet<ExcepcionRegla> Excepciones => Set<ExcepcionRegla>();
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();
     public DbSet<DecisionAusencia> DecisionesAusencia => Set<DecisionAusencia>();
     public DbSet<Disponibilidad> Disponibilidades => Set<Disponibilidad>();
@@ -57,6 +50,7 @@ public sealed class MedicalHubDbContext(
     public DbSet<Incidencia> Incidencias => Set<Incidencia>();
     public DbSet<RegistroHoras> RegistrosHoras => Set<RegistroHoras>();
     public DbSet<AjusteHoras> AjustesHoras => Set<AjusteHoras>();
+    public DbSet<Fichaje> Fichajes => Set<Fichaje>();
     public DbSet<TurnoExtra> TurnosExtra => Set<TurnoExtra>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
 
@@ -131,9 +125,11 @@ public sealed class MedicalHubDbContext(
     // Se auditan por eventos de seguridad, no aquí: contadores de acceso y paso TOTP.
     private static readonly HashSet<string> Excluidas =
         [nameof(Entidad.Id), nameof(Entidad.VersionFila), nameof(Usuario.IntentosFallidos), nameof(Usuario.BloqueadoHasta), nameof(Usuario.MfaUltimoPaso)];
+    // Las coordenadas del fichaje no se copian a la auditoría: tienen su propio plazo de retención (más corto).
     private static readonly HashSet<string> Sensibles =
     [
-        nameof(Usuario.HashContrasena), nameof(Usuario.MfaSecretoProtegido)
+        nameof(Usuario.HashContrasena), nameof(Usuario.MfaSecretoProtegido),
+        nameof(Fichaje.EntradaLatitud), nameof(Fichaje.EntradaLongitud), nameof(Fichaje.SalidaLatitud), nameof(Fichaje.SalidaLongitud)
     ];
 
     private static readonly JsonSerializerOptions OpcionesJson = new() { Converters = { new JsonStringEnumConverter() } };

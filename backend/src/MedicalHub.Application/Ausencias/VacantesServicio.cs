@@ -1,6 +1,5 @@
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Planificacion;
-using MedicalHub.Application.Reglas;
 using MedicalHub.Domain.Planificacion;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,28 +20,27 @@ public sealed class VacantesServicio(IAppDbContext db, IContextoActual contexto,
             join tt in db.TiposTurno on t.TipoTurnoId equals tt.Id
             join s in db.Servicios on t.ServicioId equals s.Id
             join c in db.Centros on s.CentroId equals c.Id
-            join cu in db.Cuadrantes on t.CuadranteId equals cu.Id
             join n in db.Necesidades on v.NecesidadId equals n.Id
             join p in db.Profesionales on v.ProfesionalAusenteId equals p.Id
             orderby v.Estado, t.InicioUtc
             select new
             {
                 v.Id, v.Estado, v.Motivo, v.FechaCreacion, v.FechaCierre, v.NecesidadId, v.TurnoId, v.AusenciaId, t.Fecha, t.InicioUtc, t.FinUtc,
-                Tipo = tt.Nombre, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria, CuadranteEstado = cu.Estado,
+                Tipo = tt.Nombre, Servicio = s.Nombre, Centro = c.Nombre, c.ZonaHoraria,
                 n.CategoriaProfesionalId, Ausente = p.Nombre + " " + p.Apellidos
             }).Take(300).ToListAsync(ct);
 
         var categorias = await db.CategoriasProfesionales.ToDictionaryAsync(c => c.Id, c => c.Nombre, ct);
         return filas.Select(f => new VacanteDto(f.Id, f.Estado, f.Motivo, f.FechaCreacion, f.FechaCierre, f.NecesidadId, f.TurnoId, f.Fecha,
             $"{f.Tipo} {CalculadoraHorario.ALocal(f.ZonaHoraria, f.InicioUtc):HH\\:mm}–{CalculadoraHorario.ALocal(f.ZonaHoraria, f.FinUtc):HH\\:mm}",
-            f.Servicio, f.Centro, f.CategoriaProfesionalId is { } cat ? categorias.GetValueOrDefault(cat) : null, f.Ausente, f.AusenciaId, f.CuadranteEstado)).ToList();
+            f.Servicio, f.Centro, f.CategoriaProfesionalId is { } cat ? categorias.GetValueOrDefault(cat) : null, f.Ausente, f.AusenciaId)).ToList();
     }
 
-    /// <summary>Asigna a un profesional la plaza de la vacante con las mismas reglas y excepciones que cualquier asignación.</summary>
-    public async Task<ResultadoAsignacionDto> CubrirAsync(Guid vacanteId, SolicitudCubrirVacante s, CancellationToken ct)
+    /// <summary>Asigna a un profesional la plaza de la vacante con las mismas validaciones que cualquier asignación.</summary>
+    public async Task<AsignacionDto> CubrirAsync(Guid vacanteId, SolicitudCubrirVacante s, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
         var vacante = await db.Vacantes.AsNoTracking().FirstOrDefaultAsync(v => v.Id == vacanteId, ct) ?? throw new ExcepcionNoEncontrado("Vacante no encontrada.");
-        return await asignaciones.AsignarAsync(vacante.NecesidadId, s.ProfesionalId, s.Excepcion, ct, vacanteId);
+        return await asignaciones.AsignarAsync(vacante.NecesidadId, s.ProfesionalId, ct, vacanteId);
     }
 }

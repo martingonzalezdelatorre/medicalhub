@@ -5,7 +5,6 @@ using MedicalHub.Domain.Horas;
 using MedicalHub.Domain.Identidad;
 using MedicalHub.Domain.Notificaciones;
 using MedicalHub.Domain.Planificacion;
-using MedicalHub.Domain.Reglas;
 using MedicalHub.Domain.Profesionales;
 using MedicalHub.Domain.Organizaciones;
 using MedicalHub.Domain.Seguridad;
@@ -32,15 +31,9 @@ public interface IAppDbContext
     DbSet<TarifaTurno> TarifasTurno { get; }
     DbSet<TarifaHora> TarifasHora { get; }
     DbSet<Profesional> Profesionales { get; }
-    DbSet<Cuadrante> Cuadrantes { get; }
     DbSet<Turno> Turnos { get; }
     DbSet<NecesidadCobertura> Necesidades { get; }
     DbSet<Asignacion> Asignaciones { get; }
-    DbSet<VersionCuadrante> VersionesCuadrante { get; }
-    DbSet<LecturaCuadrante> LecturasCuadrante { get; }
-    DbSet<PlantillaCuadrante> Plantillas { get; }
-    DbSet<ReglaPlanificacion> Reglas { get; }
-    DbSet<ExcepcionRegla> Excepciones { get; }
     DbSet<Ausencia> Ausencias { get; }
     DbSet<DecisionAusencia> DecisionesAusencia { get; }
     DbSet<Disponibilidad> Disponibilidades { get; }
@@ -50,6 +43,7 @@ public interface IAppDbContext
     DbSet<Incidencia> Incidencias { get; }
     DbSet<RegistroHoras> RegistrosHoras { get; }
     DbSet<AjusteHoras> AjustesHoras { get; }
+    DbSet<Fichaje> Fichajes { get; }
     DbSet<TurnoExtra> TurnosExtra { get; }
     DbSet<Notificacion> Notificaciones { get; }
     DbSet<T> Set<T>() where T : class;

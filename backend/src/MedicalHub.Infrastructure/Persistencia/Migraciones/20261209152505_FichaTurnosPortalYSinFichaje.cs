@@ -75,7 +75,7 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                 defaultValue: "Ordinario");
 
             // Los tipos que ya estaban marcados como guardia pasan a guardia de presencia (se puede cambiar a localizada).
-            migrationBuilder.Sql("UPDATE TiposTurno SET Naturaleza = 'GuardiaPresencia' WHERE EsGuardia = 1");
+            migrationBuilder.Sql("EXEC(N'UPDATE TiposTurno SET Naturaleza = ''GuardiaPresencia'' WHERE EsGuardia = 1')");
 
             migrationBuilder.AddColumn<DateOnly>(
                 name: "FechaIncorporacion",

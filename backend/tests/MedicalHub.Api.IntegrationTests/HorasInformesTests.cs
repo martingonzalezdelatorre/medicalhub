@@ -15,7 +15,7 @@ public class HorasInformesTests(FabricaApi fabrica)
     private async Task<(Escenario e, Guid prof, HttpClient cliente, Guid asigNoche, Guid asigManana)> CasoAsync()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync("2026-10-05", "2026-10-11");
+        await e.GenerarTurnosAsync("2026-10-05", "2026-10-11");
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Marta");
         var noche = await e.AsignarOkAsync(await e.NecesidadAsync(Lunes, e.Noche), prof);
         var manana = await e.AsignarOkAsync(await e.NecesidadAsync(Martes, e.Manana), prof);
@@ -84,7 +84,7 @@ public class HorasInformesTests(FabricaApi fabrica)
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.C.PutAsJsonAsync($"/api/asignaciones/{noche}/horas", new { inicioUtc = "2026-10-04T20:00:00Z", finUtc = "2026-10-06T06:00:00Z" })).StatusCode);
 
         // Un turno que no ha empezado todavía
-        await e.CuadranteAsync("2027-05-03", "2027-05-09");
+        await e.GenerarTurnosAsync("2027-05-03", "2027-05-09");
         var futura = await e.AsignarOkAsync(await e.NecesidadAsync("2027-05-04", e.Manana), prof);
         Assert.Equal(HttpStatusCode.Conflict, (await e.C.PutAsJsonAsync($"/api/asignaciones/{futura}/horas", new { inicioUtc = "2027-05-04T06:00:00Z", finUtc = "2027-05-04T13:00:00Z" })).StatusCode);
         // Asignación inexistente
@@ -190,7 +190,7 @@ public class HorasInformesTests(FabricaApi fabrica)
         var e = await Escenario.CrearAsync(fabrica);
         var manana = DateTime.UtcNow.Date.AddDays(1);
         var fin = manana.AddDays(6);
-        await e.CuadranteAsync($"{manana:yyyy-MM-dd}", $"{fin:yyyy-MM-dd}");
+        await e.GenerarTurnosAsync($"{manana:yyyy-MM-dd}", $"{fin:yyyy-MM-dd}");
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         await e.AsignarOkAsync(await e.NecesidadAsync($"{manana:yyyy-MM-dd}", e.Manana), prof);
 
@@ -198,7 +198,6 @@ public class HorasInformesTests(FabricaApi fabrica)
         var gestion = admin.GetProperty("gestion");
         Assert.Equal(21, gestion.GetProperty("plazasTotales").GetInt32());
         Assert.Equal(1, gestion.GetProperty("plazasCubiertas").GetInt32());
-        Assert.Equal(1, gestion.GetProperty("cuadrantesBorrador").GetInt32());
         Assert.NotEmpty(gestion.GetProperty("proximosSinCubrir").EnumerateArray());
         Assert.True(gestion.GetProperty("proximosSinCubrir").GetArrayLength() <= 8);
         Assert.Equal(JsonValueKind.Object, gestion.GetProperty("pendientes").ValueKind);
@@ -220,7 +219,7 @@ public class HorasInformesTests(FabricaApi fabrica)
     public async Task El_dashboard_cuenta_los_pendientes_reales_de_la_sociedad()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync();
         await e.AsignarOkAsync(await e.NecesidadAsync(Fechas.S("2026-11-03"), e.Manana), prof);
         await cliente.PostAsJsonAsync("/api/mis-ausencias", new { tipo = "Vacaciones", desde = Fechas.S("2026-11-03"), hasta = Fechas.S("2026-11-03") });

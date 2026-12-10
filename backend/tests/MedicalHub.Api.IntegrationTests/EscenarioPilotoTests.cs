@@ -6,8 +6,8 @@ namespace MedicalHub.Api.IntegrationTests;
 
 /// <summary>
 /// Escenario de aceptación del proyecto, de principio a fin y solo a través de la API:
-/// el coordinador publica el cuadrante → un profesional solicita una ausencia → se aprueba y aparece la vacante →
-/// candidatos compatibles → oferta → el profesional acepta → el coordinador aprueba → cuadrante actualizado,
+/// el coordinador planifica los turnos → un profesional solicita una ausencia → se aprueba y aparece la vacante →
+/// candidatos compatibles → oferta → el profesional acepta → el coordinador aprueba → turno actualizado,
 /// con notificaciones, historial, informes y aislamiento entre sociedades.
 /// </summary>
 [Collection(ColeccionApi.Nombre)]
@@ -18,16 +18,14 @@ public class EscenarioPilotoTests(FabricaApi fabrica)
     {
         var e = await Escenario.CrearAsync(fabrica);
         var dia = Fechas.S("2026-11-03");
-        var cuadrante = await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (titular, clienteTitular, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         var (sustituto, clienteSustituto, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Luis");
-        var otroSinCompetencia = await e.ProfesionalAsync(conCompetencia: false);
+        var otroSinAutorizar = await e.ProfesionalAsync(autorizado: false);
         var necesidad = await e.NecesidadAsync(dia, e.Manana);
 
-        // 1. El coordinador asigna y publica el cuadrante
+        // 1. El coordinador asigna
         await e.AsignarOkAsync(necesidad, titular);
-        Assert.Equal(HttpStatusCode.OK, (await e.C.PostAsync($"/api/cuadrantes/{cuadrante.Id}/publicar", null)).StatusCode);
-        Assert.Equal("Publicado", (await e.C.GetFromJsonAsync<JsonElement>($"/api/cuadrantes/{cuadrante.Id}", AyudaSesion.Json)).GetProperty("estado").GetString());
 
         // 2. El profesional solicita una ausencia (sin datos de salud) y la coordinación recibe el aviso
         var solicitud = await clienteTitular.PostAsJsonAsync("/api/mis-ausencias", new { tipo = "Permiso", desde = dia, hasta = dia, comentario = "Asunto familiar" });
@@ -41,10 +39,10 @@ public class EscenarioPilotoTests(FabricaApi fabrica)
         var vacanteId = vacante.GetProperty("id").GetGuid();
         Assert.Contains(await Notificaciones(clienteTitular), n => n == "AusenciaAprobada");
 
-        // 4. Candidatos compatibles: el sustituto lo es y quien no tiene la competencia exigida, no
+        // 4. Candidatos compatibles: el sustituto lo es y quien no está autorizado en el servicio, no
         var candidatos = await e.C.GetFromJsonAsync<List<JsonElement>>($"/api/necesidades/{vacante.GetProperty("necesidadId").GetGuid()}/candidatos", AyudaSesion.Json);
         Assert.True(candidatos!.Single(c => c.GetProperty("profesionalId").GetGuid() == sustituto).GetProperty("elegible").GetBoolean());
-        Assert.False(candidatos!.Single(c => c.GetProperty("profesionalId").GetGuid() == otroSinCompetencia).GetProperty("elegible").GetBoolean());
+        Assert.False(candidatos!.Single(c => c.GetProperty("profesionalId").GetGuid() == otroSinAutorizar).GetProperty("elegible").GetBoolean());
 
         // 5. Oferta → el profesional acepta → el coordinador aprueba
         var oferta = (await Planif.LeerAsync<List<JsonElement>>(
@@ -55,7 +53,7 @@ public class EscenarioPilotoTests(FabricaApi fabrica)
         Assert.Contains(await Notificaciones(e.C), n => n == "OfertaAceptada");
         Assert.Equal(HttpStatusCode.OK, (await e.C.PostAsync($"/api/ofertas/{ofertaId}/aprobar", null)).StatusCode);
 
-        // 6. Cuadrante actualizado, vacante cubierta, avisos e historial conservado
+        // 6. Turno actualizado, vacante cubierta, avisos e historial conservado
         var turno = (await e.TurnosAsync(dia, dia)).Single(t => t.GetProperty("tipoTurnoId").GetGuid() == e.Manana);
         var asignados = turno.GetProperty("necesidades")[0].GetProperty("asignaciones").EnumerateArray().Select(a => a.GetProperty("profesionalId").GetGuid()).ToList();
         Assert.Contains(sustituto, asignados);

@@ -3,8 +3,6 @@ using MedicalHub.Application.Ausencias;
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Identidad;
 using MedicalHub.Application.Planificacion;
-using MedicalHub.Application.Reglas;
-using MedicalHub.Domain.Reglas;
 using MedicalHub.Domain.Ausencias;
 using MedicalHub.Domain.Catalogos;
 using MedicalHub.Domain.Estructura;
@@ -104,12 +102,12 @@ var islas = (await centros.CrearAsync(new SolicitudCentro("Hospital Demo Canaria
 await centros.EstablecerResponsablesAsync(norte, new SolicitudResponsables([uResp]), ct);
 
 var serv = sp.GetRequiredService<ServiciosServicio>();
-async Task<Guid> Servicio(Guid centro, string nombre, string descripcion, Guid[] categorias, Guid[] competencias, string? reglas = null)
-    => (await serv.CrearAsync(new SolicitudServicio(centro, nombre, descripcion, uCoord, reglas, categorias, competencias), ct)).Id;
+async Task<Guid> Servicio(Guid centro, string nombre, string descripcion, Guid[] categorias, Guid[] competencias)
+    => (await serv.CrearAsync(new SolicitudServicio(centro, nombre, descripcion, uCoord, categorias, competencias), ct)).Id;
 async Task<Guid> Tipo(Guid servicio, string nombre, int ini, int fin, bool guardia)
     => (await serv.CrearTipoTurnoAsync(servicio, new SolicitudTipoTurno(nombre, new TimeOnly(ini, 0), new TimeOnly(fin, 0), guardia), ct)).Id;
 
-var quirofano = await Servicio(norte, "Quirófano general", "Bloque quirúrgico programado", [catJefe, catAdjunto, catResidente], [], """{"maxHorasSemana":48}""");
+var quirofano = await Servicio(norte, "Quirófano general", "Bloque quirúrgico programado", [catJefe, catAdjunto, catResidente], []);
 var reanimacion = await Servicio(norte, "Reanimación", "Unidad de recuperación postanestésica", [catJefe, catAdjunto], [compViaAerea]);
 var obstetricia = await Servicio(sur, "Anestesia obstétrica", "Paritorio y cesáreas", [catJefe, catAdjunto], [compPediatria]);
 var urgencias = await Servicio(islas, "Urgencias quirúrgicas", "Atención urgente 24 h", [catAdjunto], []);
@@ -152,18 +150,27 @@ await Prof("Raúl", "Fuentes Demo", catAdjunto, [espAnest], [(compViaAerea, null
 // 6. Planificación de la semana próxima (lunes a domingo)
 var diasHastaLunes = ((int)DayOfWeek.Monday - (int)hoy.DayOfWeek + 7) % 7;
 var lunes = hoy.AddDays(diasHastaLunes == 0 ? 7 : diasHastaLunes); // el próximo lunes
-var cuadrantes = sp.GetRequiredService<CuadrantesServicio>();
+var turnosServicio = sp.GetRequiredService<TurnosServicio>();
 var calendario = sp.GetRequiredService<CalendarioServicio>();
 var asignaciones = sp.GetRequiredService<AsignacionesServicio>();
 
 async Task<Guid> Necesidad(DateOnly dia, Guid servicioId, Guid tipo, int indice = 0)
 {
-    var turnos = await calendario.ConsultarAsync(new FiltroCalendario(dia, dia, null, servicioId, null, null, null, false), ct);
+    var turnos = await calendario.ConsultarAsync(new FiltroCalendario(dia, dia, null, servicioId, null, null, false), ct);
     return turnos.Single(t => t.TipoTurnoId == tipo).Necesidades[indice].Id;
 }
 
-var cuadQuirofano = await cuadrantes.CrearAsync(new SolicitudCuadrante(quirofano, null, lunes, lunes.AddDays(6), true), ct);
-var cuadReanimacion = await cuadrantes.CrearAsync(new SolicitudCuadrante(reanimacion, null, lunes, lunes.AddDays(6), true), ct);
+// Un turno por día y tipo de turno con requisitos de cobertura definidos en el servicio
+async Task CrearTurnosAsync(Guid servicioId)
+{
+    var detalle = await serv.ObtenerAsync(servicioId, ct);
+    var conRequisitos = detalle.Requisitos.Select(r => r.TipoTurnoId).ToHashSet();
+    for (var d = 0; d < 7; d++)
+        foreach (var tipo in detalle.TiposTurno.Where(t => t.Activo && conRequisitos.Contains(t.Id)))
+            await turnosServicio.CrearAsync(new SolicitudTurno(servicioId, lunes.AddDays(d), tipo.Id, null), ct);
+}
+await CrearTurnosAsync(quirofano);
+await CrearTurnosAsync(reanimacion);
 
 for (var d = 0; d < 7; d++)
 {
@@ -174,10 +181,10 @@ for (var d = 0; d < 7; d++)
     // Quirófano: mañana con 3 de 4 plazas (queda una vacante) y tarde completa; fines de semana sin cubrir
     if (laborable)
     {
-        foreach (var p in new[] { pCarmen, pJavier, pElena }) await asignaciones.AsignarAsync(manana, p, null, ct);
-        foreach (var p in new[] { pPablo, pSergio }) await asignaciones.AsignarAsync(tarde, p, null, ct);
+        foreach (var p in new[] { pCarmen, pJavier, pElena }) await asignaciones.AsignarAsync(manana, p, ct);
+        foreach (var p in new[] { pPablo, pSergio }) await asignaciones.AsignarAsync(tarde, p, ct);
         // Reanimación: noches de lunes a viernes cubiertas; fin de semana sin cubrir
-        await asignaciones.AsignarAsync(await Necesidad(dia, reanimacion, rNoche), pNuria, null, ct);
+        await asignaciones.AsignarAsync(await Necesidad(dia, reanimacion, rNoche), pNuria, ct);
     }
 }
 // 6b. Ausencias y disponibilidad de ejemplo
@@ -191,22 +198,9 @@ await ausenciasServicio.RegistrarAsync(new SolicitudAusenciaDeProfesional(pCarme
 await disponibilidadServicio.RegistrarAsync(new SolicitudDisponibilidadDeProfesional(pPablo, TipoDisponibilidad.Bloqueo, lunes.AddDays(7), lunes.AddDays(8), null, null, "Curso externo", false), ct);
 await disponibilidadServicio.RegistrarAsync(new SolicitudDisponibilidadDeProfesional(pJavier, TipoDisponibilidad.Evita, lunes.AddDays(4), lunes.AddDays(4), null, null, null, true), ct);
 
-// 7. Reglas de EJEMPLO (los valores son ilustrativos: la sociedad debe sustituirlos por los de su convenio y revisarlos)
-var reglasServicio = sp.GetRequiredService<ReglasServicio>();
-const string aviso = "Ejemplo de la demostración. No es una referencia legal: sustituir por lo que establezca el convenio o acuerdo aplicable.";
-await reglasServicio.CrearAsync(new SolicitudRegla(TipoRegla.DescansoMinimo, "Descanso mínimo (ejemplo demo)", null, null, SeveridadRegla.Bloqueante, true, true,
-    System.Text.Json.JsonDocument.Parse("""{"horas":12}""").RootElement.Clone(), aviso), ct);
-await reglasServicio.CrearAsync(new SolicitudRegla(TipoRegla.MaxHorasPeriodo, "Máximo de horas en 7 días (ejemplo demo)", null, null, SeveridadRegla.Advertencia, false, false,
-    System.Text.Json.JsonDocument.Parse("""{"ventanaDias":7,"maxHoras":40}""").RootElement.Clone(), aviso), ct);
-await reglasServicio.CrearAsync(new SolicitudRegla(TipoRegla.CoberturaMinima, "Cobertura mínima del 75 % (ejemplo demo)", null, quirofano, SeveridadRegla.Advertencia, false, false,
-    System.Text.Json.JsonDocument.Parse("""{"porcentajeMinimo":75}""").RootElement.Clone(), aviso), ct);
-
-// La planificación de Reanimación se publica; la de Quirófano queda en borrador para poder editarla
-await cuadrantes.PublicarAsync(cuadReanimacion.Id, ct);
-
 Console.WriteLine($"""
     Sociedad demo creada: {NombreOrganizacion}
-      Planificación:  semana del {lunes:dd/MM/yyyy} (Reanimación publicada; Quirófano en borrador con vacantes)
+      Planificación:  semana del {lunes:dd/MM/yyyy} (Quirófano con vacantes)
       Administrador:  {email("admin")}
       Coordinadora:   {email("coordinadora")}
       Responsable:    {email("responsable")}   (centro Hospital Demo Norte)
@@ -235,15 +229,9 @@ static async Task EliminarAsync(MedicalHubDbContext db, Guid orgId)
         "DELETE FROM DecisionesAusencia WHERE OrganizacionId=@o",
         "DELETE FROM Ausencias WHERE OrganizacionId=@o",
         "DELETE FROM Disponibilidades WHERE OrganizacionId=@o",
-        "DELETE FROM ExcepcionesRegla WHERE OrganizacionId=@o",
-        "DELETE FROM ReglasPlanificacion WHERE OrganizacionId=@o",
         "DELETE FROM Asignaciones WHERE OrganizacionId=@o",
         "DELETE FROM NecesidadesCobertura WHERE OrganizacionId=@o",
-        "DELETE FROM VersionesCuadrante WHERE OrganizacionId=@o",
         "DELETE FROM Turnos WHERE OrganizacionId=@o",
-        "DELETE FROM Cuadrantes WHERE OrganizacionId=@o",
-        "DELETE FROM PlantillaLineas WHERE PlantillaId IN (SELECT Id FROM PlantillasCuadrante WHERE OrganizacionId=@o)",
-        "DELETE FROM PlantillasCuadrante WHERE OrganizacionId=@o",
         "DELETE FROM ProfesionalServicios WHERE ProfesionalId IN (SELECT Id FROM Profesionales WHERE OrganizacionId=@o)",
         "DELETE FROM ProfesionalCompetencias WHERE ProfesionalId IN (SELECT Id FROM Profesionales WHERE OrganizacionId=@o)",
         "DELETE FROM ProfesionalEspecialidades WHERE ProfesionalId IN (SELECT Id FROM Profesionales WHERE OrganizacionId=@o)",

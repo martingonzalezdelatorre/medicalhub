@@ -5,48 +5,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedicalHub.Application.Planificacion;
 
-public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto, AutoAsignacionServicio autoAsignacion)
+public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto)
 {
-    public static ExcepcionConflicto CuadrantePublicado()
-        => new("El cuadrante no está en borrador. Reábralo para modificarlo.");
-
-    public async Task<Guid> CrearAsync(Guid cuadranteId, SolicitudTurno s, CancellationToken ct)
+    public async Task<Guid> CrearAsync(SolicitudTurno s, CancellationToken ct)
     {
         var org = contexto.ExigirOrganizacion();
-        var cuadrante = await CuadranteEditableAsync(cuadranteId, ct);
+        var servicio = await AlcancePlanificacion.Servicios(db, contexto).FirstOrDefaultAsync(x => x.Id == s.ServicioId, ct)
+            ?? throw new ExcepcionNoEncontrado("Servicio no encontrado.");
 
-        if (!cuadrante.Contiene(s.Fecha))
-            throw new ExcepcionValidacion(new Dictionary<string, string[]> { [nameof(s.Fecha)] = ["La fecha está fuera del periodo del cuadrante."] });
-
-        var tipo = await db.TiposTurno.FirstOrDefaultAsync(t => t.Id == s.TipoTurnoId && t.ServicioId == cuadrante.ServicioId && t.Activo, ct)
+        var tipo = await db.TiposTurno.FirstOrDefaultAsync(t => t.Id == s.TipoTurnoId && t.ServicioId == servicio.Id && t.Activo, ct)
             ?? throw new ExcepcionValidacion(new Dictionary<string, string[]> { [nameof(s.TipoTurnoId)] = ["El tipo de turno no existe, está inactivo o no pertenece al servicio."] });
 
-        // Varios cuadrantes pueden convivir en el mismo servicio y días, pero un turno (tipo + día) solo puede existir una vez.
-        var existente = await (from t in db.Turnos where t.ServicioId == cuadrante.ServicioId && t.TipoTurnoId == tipo.Id && t.Fecha == s.Fecha
-                               join c in db.Cuadrantes on t.CuadranteId equals c.Id where c.Estado != EstadoCuadrante.Archivado
-                               select c.Nombre).FirstOrDefaultAsync(ct);
-        if (existente is not null)
-            throw new ExcepcionConflicto($"Ya existe el turno «{tipo.Nombre}» del {s.Fecha:dd/MM/yyyy} en este servicio (cuadrante «{existente}»).");
+        // Un turno (servicio + tipo + día) solo puede existir una vez.
+        if (await db.Turnos.AnyAsync(t => t.ServicioId == servicio.Id && t.TipoTurnoId == tipo.Id && t.Fecha == s.Fecha, ct))
+            throw new ExcepcionConflicto($"Ya existe el turno «{tipo.Nombre}» del {s.Fecha:dd/MM/yyyy} en este servicio.");
 
         var lineas = s.Necesidades is { Count: > 0 } ? s.Necesidades
             : (await db.RequisitosCobertura.Where(r => r.TipoTurnoId == tipo.Id).ToListAsync(ct))
                 .Select(r => new LineaNecesidad(r.NumeroProfesionales, r.CategoriaProfesionalId)).ToList();
         await ValidarLineasAsync(lineas, ct);
 
-        var turno = NuevoTurno(org, cuadrante, tipo, s.Fecha, await ZonaDelServicioAsync(cuadrante.ServicioId, ct));
+        var turno = NuevoTurno(org, servicio.Id, tipo, s.Fecha, await ZonaDelServicioAsync(servicio.Id, ct));
         db.Turnos.Add(turno);
         foreach (var l in lineas) db.Necesidades.Add(new NecesidadCobertura(org, turno.Id, l.NumeroPlazas, l.CategoriaProfesionalId));
         await db.SaveChangesAsync(ct);
-        await autoAsignacion.AsignarTurnosAsync([turno.Id], null, ct);
         return turno.Id;
     }
 
-    /// <summary>Elimina un turno (con sus necesidades y asignaciones) de un cuadrante en borrador.</summary>
+    /// <summary>Elimina un turno (con sus necesidades y asignaciones).</summary>
     public async Task EliminarAsync(Guid turnoId, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
-        var turno = await db.Turnos.FirstOrDefaultAsync(t => t.Id == turnoId, ct) ?? throw new ExcepcionNoEncontrado("Turno no encontrado.");
-        await CuadranteEditableAsync(turno.CuadranteId, ct);
+        var turno = await TurnoVisibleAsync(turnoId, ct);
 
         db.Asignaciones.RemoveRange(await db.Asignaciones.Where(a => a.TurnoId == turnoId).ToListAsync(ct));
         db.Necesidades.RemoveRange(await db.Necesidades.Where(n => n.TurnoId == turnoId).ToListAsync(ct));
@@ -58,8 +48,7 @@ public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto, A
     public async Task ActualizarNecesidadesAsync(Guid turnoId, SolicitudNecesidades s, CancellationToken ct)
     {
         var org = contexto.ExigirOrganizacion();
-        var turno = await db.Turnos.FirstOrDefaultAsync(t => t.Id == turnoId, ct) ?? throw new ExcepcionNoEncontrado("Turno no encontrado.");
-        await CuadranteEditableAsync(turno.CuadranteId, ct);
+        var turno = await TurnoVisibleAsync(turnoId, ct);
         await ValidarLineasAsync(s.Necesidades ?? [], ct);
 
         var existentes = await db.Necesidades.Where(n => n.TurnoId == turnoId).ToListAsync(ct);
@@ -82,22 +71,16 @@ public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto, A
             }
         }
         foreach (var l in s.Necesidades!.Where(l => existentes.All(n => n.CategoriaProfesionalId != l.CategoriaProfesionalId)))
-            db.Necesidades.Add(new NecesidadCobertura(org, turnoId, l.NumeroPlazas, l.CategoriaProfesionalId));
+            db.Necesidades.Add(new NecesidadCobertura(org, turno.Id, l.NumeroPlazas, l.CategoriaProfesionalId));
         await db.SaveChangesAsync(ct);
     }
 
-    // ── Compartidos con CuadrantesServicio ──
+    // ── Compartidos ──
 
-    /// <summary>Turnos (tipo + día) que el servicio ya tiene en cuadrantes no archivados del periodo, para no duplicarlos al generar otro cuadrante.</summary>
-    public async Task<HashSet<(Guid TipoTurnoId, DateOnly Fecha)>> TurnosExistentesAsync(Guid servicioId, DateOnly desde, DateOnly hasta, CancellationToken ct)
-        => (await (from t in db.Turnos where t.ServicioId == servicioId && t.Fecha >= desde && t.Fecha <= hasta
-                   join c in db.Cuadrantes on t.CuadranteId equals c.Id where c.Estado != EstadoCuadrante.Archivado
-                   select new { t.TipoTurnoId, t.Fecha }).ToListAsync(ct)).Select(x => (x.TipoTurnoId, x.Fecha)).ToHashSet();
-
-    public static Turno NuevoTurno(Guid org, Cuadrante cuadrante, Domain.Estructura.TipoTurno tipo, DateOnly fecha, string zona)
+    public static Turno NuevoTurno(Guid org, Guid servicioId, Domain.Estructura.TipoTurno tipo, DateOnly fecha, string zona)
     {
         var (inicio, fin) = CalculadoraHorario.Resolver(zona, fecha, tipo.HoraInicio, tipo.HoraFin);
-        return new Turno(org, cuadrante.Id, cuadrante.ServicioId, tipo.Id, fecha, inicio, fin);
+        return new Turno(org, servicioId, tipo.Id, fecha, inicio, fin);
     }
 
     public async Task<string> ZonaDelServicioAsync(Guid servicioId, CancellationToken ct)
@@ -106,14 +89,12 @@ public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto, A
         return await db.Centros.Where(c => c.Id == centroId).Select(c => c.ZonaHoraria).FirstAsync(ct);
     }
 
-    public async Task<Cuadrante> CuadranteEditableAsync(Guid cuadranteId, CancellationToken ct)
+    /// <summary>Turno de un servicio dentro del alcance del usuario (404 si no existe o no es visible).</summary>
+    private async Task<Turno> TurnoVisibleAsync(Guid turnoId, CancellationToken ct)
     {
-        contexto.ExigirOrganizacion();
         var visibles = AlcancePlanificacion.Servicios(db, contexto).Select(s => s.Id);
-        var cuadrante = await db.Cuadrantes.FirstOrDefaultAsync(c => c.Id == cuadranteId && visibles.Contains(c.ServicioId), ct)
-            ?? throw new ExcepcionNoEncontrado("Cuadrante no encontrado.");
-        if (!cuadrante.EsEditable) throw CuadrantePublicado();
-        return cuadrante;
+        return await db.Turnos.FirstOrDefaultAsync(t => t.Id == turnoId && visibles.Contains(t.ServicioId), ct)
+            ?? throw new ExcepcionNoEncontrado("Turno no encontrado.");
     }
 
     private async Task ValidarLineasAsync(IReadOnlyList<LineaNecesidad> lineas, CancellationToken ct)

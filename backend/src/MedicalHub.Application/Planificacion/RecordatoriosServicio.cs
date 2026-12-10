@@ -7,7 +7,7 @@ namespace MedicalHub.Application.Planificacion;
 
 /// <summary>
 /// Recordatorio del turno del día siguiente: a partir de la hora de envío (hora local de la sociedad) cada profesional con usuario recibe un aviso
-/// por cada turno que tiene mañana en un cuadrante publicado. Es idempotente: no repite el aviso de una asignación.
+/// por cada turno que tiene mañana en la planificación. Es idempotente: no repite el aviso de una asignación.
 /// </summary>
 public sealed class RecordatoriosServicio(IAppDbContext db, TimeProvider reloj)
 {
@@ -31,13 +31,12 @@ public sealed class RecordatoriosServicio(IAppDbContext db, TimeProvider reloj)
             var filas = await (
                 from a in db.Asignaciones.IgnoreQueryFilters()
                 join t in db.Turnos.IgnoreQueryFilters() on a.TurnoId equals t.Id
-                join c in db.Cuadrantes.IgnoreQueryFilters() on t.CuadranteId equals c.Id
                 join p in db.Profesionales.IgnoreQueryFilters() on a.ProfesionalId equals p.Id
                 join tt in db.TiposTurno.IgnoreQueryFilters() on t.TipoTurnoId equals tt.Id
                 join s in db.Servicios.IgnoreQueryFilters() on t.ServicioId equals s.Id
                 join ce in db.Centros.IgnoreQueryFilters() on s.CentroId equals ce.Id
                 where a.OrganizacionId == org.Id && a.Estado != EstadoAsignacion.Cancelada && t.Fecha == manana
-                      && c.Estado == EstadoCuadrante.Publicado && p.Activo && p.UsuarioId != null
+                      && p.Activo && p.UsuarioId != null
                 select new { a.Id, Usuario = p.UsuarioId!.Value, t.InicioUtc, t.FinUtc, Tipo = tt.Nombre, Servicio = s.Nombre, Centro = ce.Nombre, ce.ZonaHoraria }).ToListAsync(ct);
             if (filas.Count == 0) continue;
 

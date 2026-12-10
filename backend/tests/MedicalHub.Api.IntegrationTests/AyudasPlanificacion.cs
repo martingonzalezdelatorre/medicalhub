@@ -25,15 +25,13 @@ public static class Planif
         => (await LeerAsync<IdDto>(await c.PostAsJsonAsync("/api/centros",
             new { nombre = Unico("Hospital"), tipo = "Hospital", direccion = "Calle Mayor 1", zonaHoraria = zona }), HttpStatusCode.Created)).Id;
 
-    public static async Task<Guid> CrearServicioAsync(HttpClient c, Guid centroId, Guid[]? categorias = null, Guid[]? competencias = null,
-        string? configuracionReglas = null)
+    public static async Task<Guid> CrearServicioAsync(HttpClient c, Guid centroId, Guid[]? categorias = null, Guid[]? competencias = null)
         => (await LeerAsync<IdDto>(await c.PostAsJsonAsync("/api/servicios", new
         {
             centroId,
             nombre = Unico("Servicio"),
             descripcion = "Quirófano",
             coordinadorUsuarioId = (Guid?)null,
-            configuracionReglas,
             categoriasAdmitidasIds = categorias ?? [],
             competenciasRequeridasIds = competencias ?? []
         }), HttpStatusCode.Created)).Id;

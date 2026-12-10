@@ -168,7 +168,7 @@ public class EstructuraTests(FabricaApi fabrica)
         var (_, c) = await NuevaSociedadAsync();
         var cat = await Planif.CrearCatalogoAsync(c, "categorias-profesionales");
         var comp = await Planif.CrearCatalogoAsync(c, "competencias");
-        var servicio = await Planif.CrearServicioAsync(c, await Planif.CrearCentroAsync(c), [cat], [comp], """{"maxHorasSemana":48}""");
+        var servicio = await Planif.CrearServicioAsync(c, await Planif.CrearCentroAsync(c), [cat], [comp]);
 
         var noche = await Planif.LeerAsync<JsonElement>(await c.PostAsJsonAsync($"/api/servicios/{servicio}/tipos-turno",
             new { nombre = "Noche", horaInicio = "22:00", horaFin = "08:00", esGuardia = false }), HttpStatusCode.Created);
@@ -193,7 +193,6 @@ public class EstructuraTests(FabricaApi fabrica)
         var detalle = await c.GetFromJsonAsync<JsonElement>($"/api/servicios/{servicio}", AyudaSesion.Json);
         Assert.Equal(2, detalle.GetProperty("tiposTurno").GetArrayLength());
         Assert.Equal(2, detalle.GetProperty("requisitos")[0].GetProperty("numeroProfesionales").GetInt32());
-        Assert.Contains("48", detalle.GetProperty("configuracionReglas").GetString());
 
         // reemplazar por una lista vacía elimina los requisitos
         await c.PutAsJsonAsync($"/api/servicios/{servicio}/requisitos", new { requisitos = Array.Empty<object>() });
@@ -241,15 +240,6 @@ public class EstructuraTests(FabricaApi fabrica)
         Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync($"/api/servicios/{servA}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.PostAsJsonAsync($"/api/servicios/{servA}/tipos-turno",
             new { nombre = "X", horaInicio = "08:00", horaFin = "15:00", esGuardia = false })).StatusCode);
-    }
-
-    [Fact]
-    public async Task La_configuracion_de_reglas_invalida_se_rechaza()
-    {
-        var (_, c) = await NuevaSociedadAsync();
-        var centro = await Planif.CrearCentroAsync(c);
-        var r = await c.PostAsJsonAsync("/api/servicios", new { centroId = centro, nombre = "S", configuracionReglas = "{no json" });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
     }
 
     [Fact]

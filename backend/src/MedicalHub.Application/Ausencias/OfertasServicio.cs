@@ -1,7 +1,6 @@
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Notificaciones;
 using MedicalHub.Application.Planificacion;
-using MedicalHub.Application.Reglas;
 using MedicalHub.Domain.Notificaciones;
 using MedicalHub.Domain.Planificacion;
 using MedicalHub.Domain.Profesionales;
@@ -18,13 +17,11 @@ public sealed record SolicitudOfrecer(IReadOnlyList<Guid> ProfesionalIds, int? C
 
 public sealed record SolicitudRespuestaOferta(string? Motivo);
 
-public sealed record SolicitudAprobarOferta(SolicitudExcepcion? Excepcion);
-
 public sealed record SolicitudDenegarOferta(string Motivo);
 
 /// <summary>
 /// Ofertas de sustitución: el coordinador ofrece una vacante a uno o varios profesionales compatibles, el profesional acepta o rechaza
-/// y el coordinador aprueba (se crea la asignación, con las mismas reglas y excepciones que cualquier otra) o deniega.
+/// y el coordinador aprueba (se crea la asignación, con las mismas validaciones que cualquier otra) o deniega.
 /// </summary>
 public sealed class OfertasServicio(IAppDbContext db, IContextoActual contexto, TimeProvider reloj, AsignacionesServicio asignaciones, NotificacionesServicio notificaciones)
 {
@@ -77,8 +74,8 @@ public sealed class OfertasServicio(IAppDbContext db, IContextoActual contexto, 
                 if (!prof.Activo) throw new ExcepcionConflicto($"{prof.NombreCompleto} no está activo.");
                 if (prof.UsuarioId is null) throw new ExcepcionConflicto($"{prof.NombreCompleto} no tiene un usuario vinculado y no podría responder a la oferta.");
                 if (yaOfertados.Contains(id)) throw new ExcepcionConflicto($"{prof.NombreCompleto} ya tiene una oferta abierta para esta vacante.");
-                // Solo se ofrece a quien podría ser asignado: sin infracciones, o solo con infracciones que admiten excepción.
-                if (!candidatos.TryGetValue(id, out var c) || !(c.Elegible || c.RequiereExcepcion))
+                // Solo se ofrece a quien podría ser asignado.
+                if (!candidatos.TryGetValue(id, out var c) || !c.Elegible)
                     throw new ExcepcionConflicto($"{prof.NombreCompleto} no es un candidato válido para este turno: {string.Join(" ", c?.Motivos ?? [])}".Trim());
 
                 var oferta = new OfertaSustitucion(org, vacanteId, id, uid, ahora, caduca);
@@ -130,17 +127,17 @@ public sealed class OfertasServicio(IAppDbContext db, IContextoActual contexto, 
     }
 
     /// <summary>
-    /// Confirma la sustitución: crea la asignación (en cuadrantes publicados también) evaluando de nuevo las reglas, porque el estado
+    /// Confirma la sustitución: crea la asignación validándola de nuevo, porque el estado
     /// puede haber cambiado desde la aceptación. Cierra el resto de ofertas de la vacante en la misma transacción.
     /// </summary>
-    public async Task<ResultadoAsignacionDto> AprobarAsync(Guid id, SolicitudExcepcion? excepcion, CancellationToken ct)
+    public async Task<AsignacionDto> AprobarAsync(Guid id, CancellationToken ct)
     {
         contexto.ExigirOrganizacion();
         var oferta = await db.Ofertas.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct) ?? throw new ExcepcionNoEncontrado("Oferta no encontrada.");
         if (oferta.Estado != EstadoOferta.Aceptada) throw new ExcepcionConflicto("Solo se puede aprobar una oferta aceptada por el profesional.");
         var vacante = await db.Vacantes.AsNoTracking().FirstAsync(v => v.Id == oferta.VacanteId, ct);
         // AsignarAsync bloquea, revalida el estado de la vacante y marca esta oferta como aprobada dentro de su transacción.
-        return await asignaciones.AsignarAsync(vacante.NecesidadId, oferta.ProfesionalId, excepcion, ct, vacante.Id);
+        return await asignaciones.AsignarAsync(vacante.NecesidadId, oferta.ProfesionalId, ct, vacante.Id);
     }
 
     // ───────────── Del propio profesional ─────────────

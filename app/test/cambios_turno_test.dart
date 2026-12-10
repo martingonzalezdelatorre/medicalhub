@@ -61,4 +61,37 @@ void main() {
     await t.pumpAndSettle();
     expect(llamadas, contains('POST /api/cambios-turno/c1/aprobar'));
   });
+
+  testWidgets('el historial muestra todas las solicitudes, se filtra por resultado y no desborda en móvil', (t) async {
+    final s = ServidorFalso((p) {
+      switch ((p.method, p.path)) {
+        case (_, '/api/autenticacion/refrescar'):
+          return json(sesionJson(roles: ['AdministradorSociedad']));
+        case ('GET', '/api/cambios-turno'):
+          return json([
+            _cambio('Aprobado'),
+            {..._cambio('Denegado'), 'id': 'c2', 'solicitante': 'Ana Gil', 'motivoDecision': 'Sin cobertura'},
+            {..._cambio('Cancelado'), 'id': 'c3', 'solicitante': 'Pau Mora'},
+          ]);
+        default:
+          return json(<dynamic>[]);
+      }
+    });
+    await montarApp(t, s, tamano: const Size(375, 812));
+    await t.tap(find.byTooltip('Cambios de turno').first);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+
+    await t.tap(find.text('Historial'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Elena Ruiz → Luis Pérez'), findsOneWidget);
+    expect(find.textContaining('Ana Gil → Luis Pérez'), findsOneWidget);
+    expect(find.textContaining('Sin cobertura'), findsOneWidget);
+
+    await t.tap(find.widgetWithText(ChoiceChip, 'No autorizado · 1'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Ana Gil'), findsOneWidget);
+    expect(find.textContaining('Elena Ruiz'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }

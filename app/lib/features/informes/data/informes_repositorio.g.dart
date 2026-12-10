@@ -43,7 +43,6 @@ PendientesGestionDto _$PendientesGestionDtoFromJson(
   ofertasPorAprobar: (json['ofertasPorAprobar'] as num).toInt(),
   disponibilidadesPendientes: (json['disponibilidadesPendientes'] as num)
       .toInt(),
-  excepcionesUltimos30Dias: (json['excepcionesUltimos30Dias'] as num).toInt(),
 );
 
 DashboardGestionDto _$DashboardGestionDtoFromJson(Map<String, dynamic> json) =>
@@ -52,7 +51,6 @@ DashboardGestionDto _$DashboardGestionDtoFromJson(Map<String, dynamic> json) =>
       hasta: json['hasta'] as String,
       plazasTotales: (json['plazasTotales'] as num).toInt(),
       plazasCubiertas: (json['plazasCubiertas'] as num).toInt(),
-      cuadrantesBorrador: (json['cuadrantesBorrador'] as num).toInt(),
       proximosSinCubrir: (json['proximosSinCubrir'] as List<dynamic>)
           .map((e) => TurnoSinCubrirDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -80,17 +78,7 @@ ProximoTurnoDto _$ProximoTurnoDtoFromJson(Map<String, dynamic> json) =>
       turno: json['turno'] as String,
       servicio: json['servicio'] as String,
       centro: json['centro'] as String,
-      cuadranteEstado: $enumDecode(
-        _$EstadoCuadranteEnumMap,
-        json['cuadranteEstado'],
-      ),
     );
-
-const _$EstadoCuadranteEnumMap = {
-  EstadoCuadrante.borrador: 'Borrador',
-  EstadoCuadrante.publicado: 'Publicado',
-  EstadoCuadrante.archivado: 'Archivado',
-};
 
 DashboardProfesionalDto _$DashboardProfesionalDtoFromJson(
   Map<String, dynamic> json,
@@ -189,7 +177,6 @@ FilaInformeCoberturaDto _$FilaInformeCoberturaDtoFromJson(
   libres: (json['libres'] as num).toInt(),
   porcentajeCobertura: (json['porcentajeCobertura'] as num).toDouble(),
   vacantesAbiertas: (json['vacantesAbiertas'] as num).toInt(),
-  excepciones: (json['excepciones'] as num).toInt(),
 );
 
 InformeCoberturaDto _$InformeCoberturaDtoFromJson(Map<String, dynamic> json) =>

@@ -15,21 +15,13 @@ public class IncidenciasYRecordatoriosTests(FabricaApi fabrica)
         => (await c.GetFromJsonAsync<List<JsonElement>>("/api/notificaciones", AyudaSesion.Json))!;
 
     [Fact]
-    public async Task El_recordatorio_avisa_una_sola_vez_del_turno_de_manana_en_cuadrantes_publicados()
+    public async Task El_recordatorio_avisa_una_sola_vez_del_turno_de_manana()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        var cuadrante = await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (elena, cElena, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         await e.AsignarOkAsync(await e.NecesidadAsync(Dia, e.Manana), elena);
 
-        // En borrador no se avisa
-        using (var ambito = fabrica.Services.CreateScope())
-        {
-            var antes = await ambito.ServiceProvider.GetRequiredService<RecordatoriosServicio>().EnviarAsync(CancellationToken.None, forzarHora: true, paraFecha: DateOnly.Parse(Dia));
-            Assert.True(antes >= 0);
-        }
-        Assert.DoesNotContain(await AvisosAsync(cElena), n => n.GetProperty("tipo").GetString() == "RecordatorioTurno");   // en borrador no se avisa
-        Assert.Equal(HttpStatusCode.OK, (await e.C.PostAsync($"/api/cuadrantes/{cuadrante.Id}/publicar", null)).StatusCode);
         using var a2 = fabrica.Services.CreateScope();
         var servicio = a2.ServiceProvider.GetRequiredService<RecordatoriosServicio>();
         var n1 = await servicio.EnviarAsync(CancellationToken.None, forzarHora: true, paraFecha: DateOnly.Parse(Dia));
@@ -44,7 +36,7 @@ public class IncidenciasYRecordatoriosTests(FabricaApi fabrica)
     public async Task El_profesional_registra_una_incidencia_propia_y_la_planificacion_la_resuelve()
     {
         var e = await Escenario.CrearAsync(fabrica);
-        await e.CuadranteAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
+        await e.GenerarTurnosAsync(Fechas.S("2026-11-02"), Fechas.S("2026-11-08"));
         var (elena, cElena, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Elena");
         await e.AsignarOkAsync(await e.NecesidadAsync(Dia, e.Manana), elena);
 

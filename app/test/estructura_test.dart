@@ -14,7 +14,7 @@ const _noche = {
 
 final _servicio = {
   'id': 'serv1', 'centroId': 'cen1', 'centroNombre': 'Hospital Norte', 'nombre': 'Reanimación', 'descripcion': 'URPA',
-  'coordinadorUsuarioId': null, 'configuracionReglas': null, 'activo': true,
+  'coordinadorUsuarioId': null, 'activo': true,
   'categoriasAdmitidasIds': ['cat1'], 'competenciasRequeridasIds': ['comp1'],
   'tiposTurno': [_noche],
   'requisitos': [{'id': 'r1', 'tipoTurnoId': 'tt-noche', 'numeroProfesionales': 2, 'categoriaProfesionalId': 'cat1'}],
@@ -64,7 +64,8 @@ ServidorFalso _servidor({List<String> roles = const ['AdministradorSociedad'], L
 void main() {
   group('Navegación por rol', () {
     testWidgets('el administrador ve todas las secciones de gestión', (t) async {
-      await montarApp(t, _servidor());
+      // Alto suficiente para que el menú lateral (lista perezosa) construya todas las entradas del administrador.
+      await montarApp(t, _servidor(), tamano: const Size(1200, 1100));
       for (final texto in ['Inicio', 'Usuarios', 'Profesionales', 'Centros', 'Catálogos']) {
         expect(find.text(texto), findsWidgets, reason: texto);
       }
@@ -109,7 +110,7 @@ void main() {
       for (final ruta in ['/catalogos', '/centros', '/centros/c1', '/servicios/s1']) {
         expect(redireccionar(sesion('RecursosHumanos'), ruta), isNull, reason: ruta);
       }
-      for (final ruta in ['/usuarios', '/profesionales', '/cuadrantes', '/planificacion', '/informes', '/cobertura']) {
+      for (final ruta in ['/usuarios', '/profesionales', '/planificacion', '/informes']) {
         expect(redireccionar(sesion('RecursosHumanos'), ruta), '/', reason: ruta);
       }
     });
@@ -125,7 +126,7 @@ void main() {
   group('Catálogos', () {
     testWidgets('muestra los elementos y permite crear uno nuevo', (t) async {
       final escrituras = <RequestOptions>[];
-      await montarApp(t, _servidor(escrituras: escrituras));
+      await montarApp(t, _servidor(escrituras: escrituras), tamano: const Size(1200, 1200)); // alto: el menú lateral es una lista perezosa
       await t.tap(find.text('Catálogos').first);
       await t.pumpAndSettle();
 
@@ -197,7 +198,7 @@ void main() {
 
     testWidgets('alta de un profesional con categoría, competencia con caducidad y servicio', (t) async {
       final escrituras = <RequestOptions>[];
-      await montarApp(t, _servidor(escrituras: escrituras));
+      await montarApp(t, _servidor(escrituras: escrituras), tamano: const Size(1200, 1200)); // alto: el menú lateral es una lista perezosa
       await t.tap(find.text('Profesionales').first);
       await t.pumpAndSettle();
       await t.tap(find.text('Nuevo profesional'));

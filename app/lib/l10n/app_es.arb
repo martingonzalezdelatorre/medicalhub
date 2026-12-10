@@ -137,7 +137,6 @@
   "sinCoordinador": "Sin coordinador",
   "campoCategoriasAdmitidas": "Categorías admitidas (vacío = cualquiera)",
   "campoCompetenciasRequeridas": "Competencias requeridas",
-  "campoReglas": "Reglas específicas (JSON, opcional)",
   "tiposTurnoTitulo": "Tipos de turno",
   "nuevoTipoTurno": "Nuevo tipo de turno",
   "editarTipoTurno": "Editar tipo de turno",
@@ -189,50 +188,6 @@
   "datosContacto": "Datos de contacto",
   "sinContacto": "Sin datos de contacto",
   "menuPlanificacion": "Planificación",
-  "menuCobertura": "Cobertura",
-  "cobRango": "Rango",
-  "cobElegirRango": "Elegir intervalo de días",
-  "cobRangoMaximo": "El intervalo máximo es de {n} días; se ha ajustado.",
-  "@cobRangoMaximo": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cobHospital": "Hospital",
-  "cobProfesional": "Profesional",
-  "cobTodosHospitales": "Todos los hospitales",
-  "cobTodosProfesionales": "Todos los profesionales",
-  "cobLimpiar": "Quitar filtros",
-  "cobBuscarProfesional": "Escriba al menos 3 letras para buscar",
-  "cobTurnos": "Turnos",
-  "cobCobertura": "Cobertura",
-  "cobPlazasSinCubrir": "Plazas sin cubrir",
-  "cobProfesionales": "Profesionales",
-  "cobPorDia": "Por día",
-  "cobPorHospital": "Por hospital",
-  "cobPorProfesional": "Por profesional",
-  "cobSinResultados": "No hay turnos con estos filtros",
-  "cobSinAsignar": "Sin asignar",
-  "cobBorrador": "Cuadrante en borrador",
-  "cobNTurnos": "{n, plural, =1{1 turno} other{{n} turnos}}",
-  "@cobNTurnos": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cobHoras": "{h} h",
-  "@cobHoras": {
-    "placeholders": {
-      "h": {
-        "type": "String"
-      }
-    }
-  },
-  "menuCuadrantes": "Cuadrantes",
   "menuMiPlanificacion": "Mi planificación",
   "menuMisTurnos": "Mis turnos",
   "menuMas": "Más",
@@ -297,26 +252,12 @@
       }
     }
   },
-  "cobCualquierCategoria": "Cualquier categoría",
   "dispAprobadaSinTurnos": "Disponibilidad aprobada. Se asignará sola cuando existan los turnos de esos días.",
-  "cuadranteSinTurnos": "Cuadrante creado sin turnos: defina los requisitos de cobertura del servicio (médicos, enfermería…) para poder generarlos.",
-  "cuadranteCreadoResumen": "Cuadrante creado: {turnos} turnos, {cubiertas} plazas ya cubiertas con la disponibilidad aprobada",
-  "@cuadranteCreadoResumen": {
-    "placeholders": {
-      "turnos": {
-        "type": "int"
-      },
-      "cubiertas": {
-        "type": "int"
-      }
-    }
-  },
   "dashSemaforoTitulo": "Cobertura por turno",
   "dashSemaforoVerde": "En su tope",
   "dashSemaforoAmarillo": "Faltan profesionales",
   "dashSemaforoRojo": "Pasados del tope",
   "dashSemaforoAtencion": "Turnos que requieren atención",
-  "cuadranteNoEditable": "El cuadrante no está en borrador: reábralo para modificarlo.",
   "asignarProfesional": "{n, plural, =1{Asignar profesional (1 plaza libre)} other{Asignar profesional ({n} plazas libres)}}",
   "@asignarProfesional": {
     "placeholders": {
@@ -338,11 +279,6 @@
   "confirmaEliminarTurno": "Se eliminará el turno con sus necesidades y asignaciones.",
   "candidatosTitulo": "Candidatos",
   "asignar": "Asignar",
-  "estadoBorrador": "Borrador",
-  "estadoPublicado": "Publicado",
-  "estadoArchivado": "Archivado",
-  "nuevoCuadrante": "Nuevo cuadrante",
-  "desdePlantilla": "Desde plantilla",
   "plazasCubiertasDe": "{cubiertas}/{total} plazas cubiertas",
   "@plazasCubiertasDe": {
     "placeholders": {
@@ -357,101 +293,10 @@
   "nombreOpcional": "Nombre (opcional)",
   "campoDesde": "Desde",
   "campoHasta": "Hasta",
-  "generarTurnos": "Generar turnos con los requisitos del servicio",
-  "plantilla": "Plantilla",
-  "sinPlantillas": "Todavía no hay plantillas. Guarde un cuadrante como plantilla para reutilizarlo.",
-  "diasPlantilla": "{n} días",
-  "@diasPlantilla": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "turnosCuenta": "{n, plural, =1{1 turno} other{{n} turnos}}",
-  "@turnosCuenta": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "versionPublicada": "Versión publicada: {v}",
-  "@versionPublicada": {
-    "placeholders": {
-      "v": {
-        "type": "int"
-      }
-    }
-  },
-  "verCalendario": "Ver calendario",
-  "validarYPublicar": "Validar y publicar",
-  "publicar": "Publicar",
-  "cuadrantePublicado": "Cuadrante publicado",
   "anadirTurno": "Añadir turno",
-  "eliminarCuadrante": "Eliminar cuadrante",
-  "confirmaEliminarCuadrante": "Se eliminará el borrador con todos sus turnos y asignaciones.",
-  "reabrir": "Reabrir",
-  "archivar": "Archivar",
-  "guardarPlantilla": "Guardar como plantilla",
-  "plantillaGuardada": "Plantilla guardada",
   "exportarCsv": "Exportar CSV",
   "csvCopiado": "Este dispositivo no permite descargar archivos: el CSV se ha copiado al portapapeles.",
-  "versiones": "Versiones publicadas",
-  "sinVersiones": "Todavía no se ha publicado.",
-  "versionTitulo": "Versión {n}",
-  "@versionTitulo": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "sinIncidencias": "No hay incidencias: el cuadrante está listo para publicarse.",
   "errores": "Errores (impiden publicar)",
-  "advertencias": "Advertencias (revisables)",
-  "yMasAvisos": "… y {n} avisos más",
-  "@yMasAvisos": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "menuReglas": "Reglas",
-  "reglasTabReglas": "Reglas",
-  "reglasTabExcepciones": "Excepciones",
-  "nuevaRegla": "Nueva regla",
-  "editarRegla": "Editar regla",
-  "campoTipoRegla": "Tipo de regla",
-  "campoAmbito": "Ámbito",
-  "ambitoSociedad": "Toda la sociedad",
-  "severidadBloqueante": "Bloqueante",
-  "severidadAdvertencia": "Advertencia",
-  "campoPermiteExcepcion": "Permitir excepción justificada",
-  "campoExcepcionAdmin": "Solo el administrador puede autorizar la excepción",
-  "campoFundamento": "Fundamento (convenio, acuerdo o norma)",
-  "fundamentoAyuda": "Lo completa la sociedad: el sistema no incluye límites legales por defecto",
-  "pendienteRevision": "Pendiente de revisión",
-  "revisadaPor": "Revisada por {nombre} el {fecha}",
-  "@revisadaPor": {
-    "placeholders": {
-      "nombre": {
-        "type": "String"
-      },
-      "fecha": {
-        "type": "String"
-      }
-    }
-  },
-  "marcarRevisada": "Marcar como revisada",
-  "reglasAviso": "Las reglas las define y revisa su sociedad. Los límites (descansos, horas, guardias…) no existen hasta que los configure según su convenio o acuerdo; consulte la normativa aplicable a cada colectivo.",
-  "reglasVacio": "Todavía no ha configurado ninguna regla.",
-  "excepcionSoloAdmin": "excepción solo del administrador",
-  "excepcionPosible": "admite excepción",
-  "comportamientoPorDefecto": "Comportamiento cuando no hay regla configurada",
-  "sinExcepciones": "No hay excepciones registradas.",
-  "excepcionAnulada": "Asignación anulada",
   "validaRango": "Número entre {min} y {max}",
   "@validaRango": {
     "placeholders": {
@@ -460,45 +305,6 @@
       },
       "max": {
         "type": "int"
-      }
-    }
-  },
-  "conExcepcion": "Con excepción",
-  "conExcepcionTitulo": "Asignar a {nombre} con excepción",
-  "@conExcepcionTitulo": {
-    "placeholders": {
-      "nombre": {
-        "type": "String"
-      }
-    }
-  },
-  "soloAdministrador": "Requiere al administrador",
-  "asignadoConAdvertencias": "{n, plural, =1{Asignado con 1 advertencia} other{Asignado con {n} advertencias}}",
-  "@asignadoConAdvertencias": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "asignadoConExcepcion": "Asignado con excepción registrada",
-  "excepcionAviso": "Esta asignación incumple las siguientes reglas. Puede autorizarla como excepción: quedará registrada con su justificación y su nombre.",
-  "justificacion": "Justificación",
-  "justificacionMinimo": "Explique el motivo (mínimo {n} caracteres)",
-  "@justificacionMinimo": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "autorizarExcepcion": "Autorizar excepción",
-  "excepcionesAutorizadas": "Excepciones autorizadas",
-  "autorizadaPor": "Autorizada por {nombre}",
-  "@autorizadaPor": {
-    "placeholders": {
-      "nombre": {
-        "type": "String"
       }
     }
   },
@@ -666,7 +472,6 @@
   "colLibres": "Libres",
   "colPorcentaje": "% cobertura",
   "colVacantes": "Vacantes",
-  "colExcepciones": "Excepciones",
   "registrarHoras": "Registrar horas",
   "ajustarHoras": "Ajustar",
   "horaInicioReal": "Inicio real",
@@ -686,8 +491,6 @@
   "dashAusencias": "Ausencias por decidir",
   "dashOfertas": "Sustituciones por aprobar",
   "dashDisponibilidades": "Disponibilidades por aprobar",
-  "dashExcepciones": "Excepciones (30 días)",
-  "dashBorradores": "Cuadrantes en borrador",
   "dashSinCubrir": "Próximos turnos sin cubrir",
   "dashLibres": "{n} libre(s)",
   "dashProximosTurnos": "Mis próximos turnos",
@@ -735,12 +538,6 @@
   "campoColorTurno": "Color en el calendario",
   "menuAuditoria": "Registro de actividad",
   "auditoriaAyuda": "Quién cambió cada turno, ausencia, regla o tarifa, y cuándo.",
-  "verLecturas": "Lecturas del cuadrante",
-  "lecturaConfirmada": "Ha confirmado la lectura",
-  "lecturaPendiente": "Pendiente de leer",
-  "confirmarLectura": "He leído mi cuadrante",
-  "lecturaRegistrada": "Lectura confirmada. Gracias.",
-  "cuadrantesSinLeer": "Tiene cuadrantes publicados sin confirmar",
   "quienTrabajaHoy": "¿Quién trabaja hoy?",
   "nadieHoy": "Hoy no tiene turnos.",
   "sinCompaneros": "Sin más compañeros en este turno",
@@ -751,17 +548,6 @@
   "calendarioDescargado": "Calendario descargado. Ábralo para añadir sus turnos.",
   "miTelefono": "Mi teléfono",
   "guardado": "Guardado",
-  "lecturasResumen": "{leidos} de {total} han confirmado la lectura",
-  "@lecturasResumen": {
-    "placeholders": {
-      "leidos": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "descargaNoDisponible": "La descarga directa no está disponible en este dispositivo; use la versión web.",
   "campoDiasVacaciones": "Días de vacaciones al año",
   "saldoVacaciones": "Vacaciones: quedan {restantes} de {anual} días",
@@ -856,7 +642,6 @@
   "cambioEnviado": "Solicitud enviada al compañero.",
   "cambioAceptado": "Has aceptado el cambio.",
   "cambioAprobado": "Cambio de turno aplicado.",
-  "cambioAprobarConExcepcion": "Autorizar el cambio con excepción",
   "cambioCancelar": "Retirar solicitud",
   "cambioSinTurnos": "No tiene turnos futuros que cambiar.",
   "cambioTurnoACeder": "Turno que quiere cambiar",
@@ -922,5 +707,87 @@
   "incidenciaSalidaAnticipada": "Salida anticipada",
   "incidenciaCambioUltimaHora": "Cambio de última hora",
   "incidenciaOtra": "Otra",
-  "sinIncidenciasDia": "No hay incidencias."
+  "sinIncidenciasDia": "No hay incidencias.",
+  "menuFichaje": "Fichaje",
+  "fichajeSinTurno": "No hay turno de fichaje: no tiene ningún turno asignado en este momento.",
+  "fichajeTurnoActual": "Turno: {turno}",
+  "fichajeCentro": "Centro: {centro}",
+  "fichajeEstadoEnCurso": "Jornada en curso",
+  "fichajeEstadoEnPausa": "En pausa",
+  "fichajeEstadoCerrado": "Jornada cerrada",
+  "fichajeDesde": "Desde las {hora}",
+  "fichajeTrabajado": "Trabajado: {tiempo}",
+  "fichajePausas": "Pausas: {tiempo}",
+  "fichajeEntrada": "Fichar entrada",
+  "fichajeEntradaExtra": "Fichar igualmente (sin turno)",
+  "fichajeSinTurnoExtra": "Puede fichar igualmente como excepción: el fichaje quedará marcado como «sin turno asignado» para que la coordinación lo revise y, si procede, se computará como turno extra pendiente de aprobación.",
+  "fichajePausa": "Pausa",
+  "fichajeReanudar": "Reanudar",
+  "fichajeSalida": "Fichar salida",
+  "fichajeRegistrado": "Fichaje registrado",
+  "fichajeFueraDeZona": "Se ha registrado fuera de la zona del centro. La coordinación podrá revisarlo.",
+  "fichajeSinUbicacion": "Registrado sin ubicación.",
+  "fichajeUbicacionNoDisponible": "No se ha podido obtener su ubicación (permiso denegado, GPS desactivado o sin señal). ¿Desea fichar sin ubicación?",
+  "fichajeFicharSinUbicacion": "Fichar sin ubicación",
+  "fichajeUbicacionAviso": "Al fichar se registra su ubicación solo en la entrada y la salida, para comprobar que está en el centro.",
+  "fichajeHistorial": "Mis fichajes recientes",
+  "fichajeSinHistorial": "Aún no hay fichajes en los últimos 7 días.",
+  "fichajeFueraDeZonaEtiqueta": "Fuera de zona",
+  "fichajeUbicacionEntrada": "Entrada: {coordenadas}",
+  "@fichajeUbicacionEntrada": {
+    "placeholders": {
+      "coordenadas": {
+        "type": "String"
+      }
+    }
+  },
+  "fichajeUbicacionSalida": "Salida: {coordenadas}",
+  "@fichajeUbicacionSalida": {
+    "placeholders": {
+      "coordenadas": {
+        "type": "String"
+      }
+    }
+  },
+  "fichajeCoordenadasCopiadas": "Coordenadas copiadas",
+  "@fichajeTurnoActual": {
+    "placeholders": {
+      "turno": {
+        "type": "String"
+      }
+    }
+  },
+  "@fichajeCentro": {
+    "placeholders": {
+      "centro": {
+        "type": "String"
+      }
+    }
+  },
+  "@fichajeDesde": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "@fichajeTrabajado": {
+    "placeholders": {
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
+  "@fichajePausas": {
+    "placeholders": {
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
+  "cambiosPendientes": "Pendientes",
+  "cambiosHistorial": "Historial",
+  "cambioPasoCompanero": "Compañero",
+  "cambioPasoPlanificacion": "Planificación",
+  "cambioPasoAplicado": "Aplicado"
 }

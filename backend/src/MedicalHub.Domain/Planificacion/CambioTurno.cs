@@ -4,13 +4,13 @@ namespace MedicalHub.Domain.Planificacion;
 
 /// <summary>
 /// PendienteCompanero: esperando que el compañero acepte. PendienteAutorizacion: aceptado, falta que lo autorice la planificación.
-/// Aprobado: ya aplicado en el cuadrante. RechazadoCompanero / Denegado: no se hace. Cancelado: lo retiró quien lo pidió.
+/// Aprobado: ya aplicado en la planificación. RechazadoCompanero / Denegado: no se hace. Cancelado: lo retiró quien lo pidió.
 /// </summary>
 public enum EstadoCambioTurno { PendienteCompanero = 1, PendienteAutorizacion = 2, Aprobado = 3, RechazadoCompanero = 4, Denegado = 5, Cancelado = 6 }
 
 /// <summary>
 /// Cambio de turno entre dos compañeros: el solicitante cede su turno (<see cref="AsignacionOrigenId"/>) al compañero y, si se indica
-/// <see cref="AsignacionDestinoId"/>, recibe a cambio el turno de este (intercambio). Nada cambia en el cuadrante hasta que se aprueba.
+/// <see cref="AsignacionDestinoId"/>, recibe a cambio el turno de este (intercambio). Nada cambia en la planificación hasta que se aprueba.
 /// </summary>
 public sealed class CambioTurno : EntidadDeOrganizacion, IAuditable
 {

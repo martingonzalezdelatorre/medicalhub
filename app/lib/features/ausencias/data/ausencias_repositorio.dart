@@ -4,7 +4,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/api/cliente_api.dart';
 import '../../../core/errores/fallo_api.dart';
-import '../../planificacion/data/planificacion_repositorio.dart' show EstadoCuadrante, ResultadoAsignacionDto, fechaParaApi;
+import '../../planificacion/data/planificacion_repositorio.dart' show ResultadoAsignacionDto, fechaParaApi;
 
 part 'ausencias_repositorio.g.dart';
 
@@ -148,7 +148,6 @@ class TurnoComprometidoDto {
     required this.turno,
     required this.servicio,
     required this.centro,
-    required this.cuadranteEstado,
   });
 
   factory TurnoComprometidoDto.fromJson(Map<String, dynamic> json) => _$TurnoComprometidoDtoFromJson(json);
@@ -160,7 +159,6 @@ class TurnoComprometidoDto {
   final String turno;
   final String servicio;
   final String centro;
-  final EstadoCuadrante cuadranteEstado;
 }
 
 @JsonSerializable(createToJson: false)
@@ -214,7 +212,9 @@ class DisponibilidadDto {
 
 /// Un hospital, unos días de la semana y (opcionalmente) un tipo de turno concreto. `centroId` nulo = cualquier hospital.
 class BloqueDisponibilidad {
-  const BloqueDisponibilidad({required this.dias, this.centroId, this.tipoTurnoId});
+  const BloqueDisponibilidad({required this.desde, required this.hasta, this.dias = diasTodos, this.centroId, this.tipoTurnoId});
+  final DateTime desde;
+  final DateTime hasta;
   final int dias;
   final String? centroId;
   final String? tipoTurnoId;
@@ -251,7 +251,6 @@ class VacanteDto {
     this.categoria,
     required this.profesionalAusente,
     this.ausenciaId,
-    required this.cuadranteEstado,
   });
 
   factory VacanteDto.fromJson(Map<String, dynamic> json) => _$VacanteDtoFromJson(json);
@@ -270,7 +269,6 @@ class VacanteDto {
   final String? categoria;
   final String profesionalAusente;
   final String? ausenciaId;
-  final EstadoCuadrante cuadranteEstado;
 }
 
 @JsonSerializable(createToJson: false)
@@ -375,8 +373,6 @@ class AusenciasRepositorio {
   /// Declara varios bloques (hospital · días · turno) a la vez: el servidor guarda todos o ninguno.
   Future<void> declararLote({
     required TipoDisponibilidad tipo,
-    required DateTime desde,
-    required DateTime hasta,
     required List<BloqueDisponibilidad> bloques,
     String? comentario,
   }) =>
@@ -385,8 +381,8 @@ class AusenciasRepositorio {
               for (final b in bloques)
                 {
                   'tipo': tipo.valorApi,
-                  'desde': fechaParaApi(desde),
-                  'hasta': fechaParaApi(hasta),
+                  'desde': fechaParaApi(b.desde),
+                  'hasta': fechaParaApi(b.hasta),
                   'dias': b.dias,
                   'tipoTurnoId': b.tipoTurnoId,
                   'centroId': b.centroId,
@@ -445,10 +441,9 @@ class AusenciasRepositorio {
   Future<List<VacanteDto>> vacantes({EstadoVacante? estado}) => protegerApi(() async => _lista(
       await _dio.get<List<dynamic>>('/api/vacantes', queryParameters: {'estado': ?(estado == null ? null : _cap(estado.name))}), VacanteDto.fromJson));
 
-  Future<ResultadoAsignacionDto> cubrirVacante(String id, String profesionalId, {String? justificacion}) => protegerApi(() async {
+  Future<ResultadoAsignacionDto> cubrirVacante(String id, String profesionalId) => protegerApi(() async {
         final r = await _dio.post<Map<String, dynamic>>('/api/vacantes/$id/cubrir', data: {
           'profesionalId': profesionalId,
-          if (justificacion != null) 'excepcion': {'justificacion': justificacion},
         });
         return ResultadoAsignacionDto.fromJson(r.data!);
       });
@@ -465,8 +460,8 @@ class AusenciasRepositorio {
 
   Future<void> denegarOferta(String id, String motivo) => protegerApi(() => _dio.post<void>('/api/ofertas/$id/denegar', data: {'motivo': motivo}));
 
-  Future<ResultadoAsignacionDto> aprobarOferta(String id, {String? justificacion}) => protegerApi(() async {
-        final r = await _dio.post<Map<String, dynamic>>('/api/ofertas/$id/aprobar', data: {if (justificacion != null) 'excepcion': {'justificacion': justificacion}});
+  Future<ResultadoAsignacionDto> aprobarOferta(String id) => protegerApi(() async {
+        final r = await _dio.post<Map<String, dynamic>>('/api/ofertas/$id/aprobar');
         return ResultadoAsignacionDto.fromJson(r.data!);
       });
 

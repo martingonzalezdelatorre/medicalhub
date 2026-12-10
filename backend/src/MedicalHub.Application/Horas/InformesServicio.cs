@@ -44,7 +44,7 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
             {
                 x.Profesional, x.Turnos.ToString(Es), x.Guardias.ToString(Es), H(x.PlanificadasMin), H(x.NocturnasPlanMin), x.TurnosRegistrados.ToString(Es),
                 H(x.RealesMin), H(x.NocturnasRealMin), H(x.AjustesMin), H(x.EfectivasMin)
-            }.Select(CuadrantesServicio.CeldaCsv)));
+            }.Select(CeldaCsv)));
         return await ExportarAsync($"informe-horas-{f.Desde:yyyyMMdd}-{f.Hasta:yyyyMMdd}.csv", sb, "horas", f.Desde, f.Hasta, ct);
     }
 
@@ -60,8 +60,6 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
 
         var baseTurnos = from t in db.Turnos
                          where t.Fecha >= desde && t.Fecha <= hasta
-                         join c in db.Cuadrantes on t.CuadranteId equals c.Id
-                         where c.Estado != EstadoCuadrante.Archivado
                          join s in servicios on t.ServicioId equals s.Id
                          select t;
 
@@ -71,15 +69,12 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
                                group a by t.ServicioId into g select new { ServicioId = g.Key, Total = g.Count() }).ToDictionaryAsync(x => x.ServicioId, x => x.Total, ct);
         var vacantes = await (from t in baseTurnos join v in db.Vacantes on t.Id equals v.TurnoId where v.Estado == EstadoVacante.Abierta
                               group v by t.ServicioId into g select new { ServicioId = g.Key, Total = g.Count() }).ToDictionaryAsync(x => x.ServicioId, x => x.Total, ct);
-        var excepciones = await (from t in baseTurnos join e in db.Excepciones on t.Id equals e.TurnoId
-                                 group e by t.ServicioId into g select new { ServicioId = g.Key, Total = g.Count() }).ToDictionaryAsync(x => x.ServicioId, x => x.Total, ct);
 
         var nombres = await (from s in servicios join c in db.Centros on s.CentroId equals c.Id orderby c.Nombre, s.Nombre select new { s.Id, Servicio = s.Nombre, Centro = c.Nombre })
             .ToListAsync(ct);
         var filas = nombres.Where(n => plazas.ContainsKey(n.Id)).Select(n => new FilaInformeCoberturaDto(n.Id, n.Servicio, n.Centro, plazas.GetValueOrDefault(n.Id),
-            Math.Min(cubiertas.GetValueOrDefault(n.Id), plazas.GetValueOrDefault(n.Id)), vacantes.GetValueOrDefault(n.Id), excepciones.GetValueOrDefault(n.Id))).ToList();
-        var total = new FilaInformeCoberturaDto(Guid.Empty, "Total", "", filas.Sum(x => x.Plazas), filas.Sum(x => x.Cubiertas), filas.Sum(x => x.VacantesAbiertas),
-            filas.Sum(x => x.Excepciones));
+            Math.Min(cubiertas.GetValueOrDefault(n.Id), plazas.GetValueOrDefault(n.Id)), vacantes.GetValueOrDefault(n.Id))).ToList();
+        var total = new FilaInformeCoberturaDto(Guid.Empty, "Total", "", filas.Sum(x => x.Plazas), filas.Sum(x => x.Cubiertas), filas.Sum(x => x.VacantesAbiertas));
         return new InformeCoberturaDto(desde, hasta, filas, total);
     }
 
@@ -87,17 +82,25 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
     {
         var informe = await CoberturaAsync(desde, hasta, servicioId, centroId, ct);
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(';', "Centro", "Servicio", "Plazas", "Cubiertas", "Libres", "% cobertura", "Vacantes abiertas", "Excepciones"));
+        sb.AppendLine(string.Join(';', "Centro", "Servicio", "Plazas", "Cubiertas", "Libres", "% cobertura", "Vacantes abiertas"));
         foreach (var x in informe.Filas.Append(informe.Total))
             sb.AppendLine(string.Join(';', new[]
             {
                 x.Centro, x.Servicio, x.Plazas.ToString(Es), x.Cubiertas.ToString(Es), x.Libres.ToString(Es), x.PorcentajeCobertura.ToString("0.0", Es),
-                x.VacantesAbiertas.ToString(Es), x.Excepciones.ToString(Es)
-            }.Select(CuadrantesServicio.CeldaCsv)));
+                x.VacantesAbiertas.ToString(Es)
+            }.Select(CeldaCsv)));
         return await ExportarAsync($"informe-cobertura-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.csv", sb, "cobertura", desde, hasta, ct);
     }
 
     // ───────────── Internos ─────────────
+
+    /// <summary>Evita la inyección de fórmulas en hojas de cálculo y escapa separadores, comillas y saltos de línea.</summary>
+    public static string CeldaCsv(string? valor)
+    {
+        var v = valor ?? "";
+        if (v.Length > 0 && v[0] is '=' or '+' or '-' or '@' or '\t' or '\r') v = "'" + v;
+        return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
+    }
 
     private async Task<ArchivoExportado> ExportarAsync(string nombre, StringBuilder sb, string informe, DateOnly desde, DateOnly hasta, CancellationToken ct)
     {

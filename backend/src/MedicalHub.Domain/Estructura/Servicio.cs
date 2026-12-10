@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MedicalHub.Domain.Comun;
 
 namespace MedicalHub.Domain.Estructura;
@@ -28,8 +27,6 @@ public sealed class Servicio : EntidadDeOrganizacion, IAuditable
     public string? Descripcion { get; private set; }
     /// <summary>Usuario coordinador responsable del servicio (opcional).</summary>
     public Guid? CoordinadorUsuarioId { get; private set; }
-    /// <summary>Parámetros de reglas específicas del servicio (JSON); los interpreta el motor de reglas (E4).</summary>
-    public string? ConfiguracionReglas { get; private set; }
     public bool Activo { get; private set; } = true;
     public DateTimeOffset FechaCreacion { get; private set; }
 
@@ -55,15 +52,6 @@ public sealed class Servicio : EntidadDeOrganizacion, IAuditable
     }
 
     public void EstablecerCoordinador(Guid? usuarioId) => CoordinadorUsuarioId = usuarioId;
-
-    public void EstablecerConfiguracionReglas(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) { ConfiguracionReglas = null; return; }
-        if (json.Length > 4000) throw new ExcepcionDominio("La configuración de reglas es demasiado extensa.");
-        try { JsonDocument.Parse(json).Dispose(); }
-        catch (JsonException) { throw new ExcepcionDominio("La configuración de reglas debe ser un JSON válido."); }
-        ConfiguracionReglas = json.Trim();
-    }
 
     public void EstablecerCategoriasAdmitidas(IEnumerable<Guid> ids)
     {

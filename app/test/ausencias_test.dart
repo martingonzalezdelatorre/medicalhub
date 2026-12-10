@@ -17,7 +17,7 @@ Map<String, dynamic> _disp({String estado = 'Declarada'}) => {
 final _vacante = {
   'id': 'v1', 'estado': 'Abierta', 'motivo': 'Ausencia: Baja temporal', 'fechaCreacion': '2026-10-22T10:00:00+00:00', 'fechaCierre': null,
   'necesidadId': 'n1', 'turnoId': 't1', 'fecha': '2026-11-05', 'turno': 'Mañana', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'categoria': null,
-  'profesionalAusente': 'Elena Ruiz', 'ausenciaId': 'a1', 'cuadranteEstado': 'Publicado',
+  'profesionalAusente': 'Elena Ruiz', 'ausenciaId': 'a1',
 };
 
 Map<String, dynamic> _oferta({String estado = 'Pendiente'}) => {
@@ -56,7 +56,7 @@ class _Servidor {
         return json({
           'ausencia': _ausencia(estado: 'Aprobada'),
           'vacantes': [
-            {'asignacionId': 'x', 'turnoId': 't1', 'necesidadId': 'n1', 'fecha': '2026-11-05', 'turno': 'Mañana', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'cuadranteEstado': 'Publicado'}
+            {'asignacionId': 'x', 'turnoId': 't1', 'necesidadId': 'n1', 'fecha': '2026-11-05', 'turno': 'Mañana', 'servicio': 'Quirófano', 'centro': 'Hospital Norte'}
           ],
         });
       case ('GET', '/api/mis-ofertas'):
@@ -66,7 +66,7 @@ class _Servidor {
       case ('GET', '/api/ofertas'):
         return json([_oferta(estado: 'Aceptada')]);
       case ('POST', '/api/ofertas/o1/aprobar'):
-        return json({'id': 'a9', 'profesionalId': 'p2', 'profesional': 'Luis Pérez', 'estado': 'Confirmada', 'advertencias': <dynamic>[], 'excepciones': <dynamic>[]});
+        return json({'id': 'a9', 'profesionalId': 'p2', 'profesional': 'Luis Pérez', 'estado': 'Confirmada'});
       case ('POST', '/api/vacantes/v1/ofertas'):
         return json([_oferta()], 201);
       case ('GET', '/api/notificaciones/resumen'):
@@ -82,12 +82,11 @@ class _Servidor {
       case ('GET', '/api/necesidades/n1/candidatos'):
         return json([
           {
-            'profesionalId': 'p2', 'nombreCompleto': 'Luis Pérez', 'elegible': true, 'libre': true, 'motivos': <String>[], 'violaciones': <dynamic>[],
-            'requiereExcepcion': false, 'puedeAutorizar': false, 'notas': ['Prefiere este turno.'],
+            'profesionalId': 'p2', 'nombreCompleto': 'Luis Pérez', 'elegible': true, 'libre': true, 'motivos': <String>[]
           },
         ]);
       case ('POST', '/api/vacantes/v1/cubrir'):
-        return json({'id': 'a9', 'profesionalId': 'p2', 'profesional': 'Luis Pérez', 'estado': 'Confirmada', 'advertencias': <dynamic>[], 'excepciones': <dynamic>[]}, 201);
+        return json({'id': 'a9', 'profesionalId': 'p2', 'profesional': 'Luis Pérez', 'estado': 'Confirmada'}, 201);
       case ('GET', '/api/disponibilidades'):
         return json([_disp()]);
       case ('POST', '/api/disponibilidades/d1/aprobar'):
@@ -117,7 +116,7 @@ void main() {
       expect(s.peticiones.any((p) => p.method == 'POST' && p.path == '/api/mis-ausencias/a1/cancelar'), isTrue);
     });
 
-    testWidgets('declarar disponibilidad por hospital envía un bloque por cada día y turno elegidos', (t) async {
+    testWidgets('declarar disponibilidad envía un bloque por cada franja y turno elegidos', (t) async {
       Map<String, dynamic> tipo(String id, String nombre, String franja, String centro, String centroId) =>
           {'id': id, 'nombre': nombre, 'franja': franja, 'servicio': 'Urgencias', 'centro': centro, 'centroId': centroId};
       final s = _Servidor(roles: ['ProfesionalSanitario'], tipos: [
@@ -130,32 +129,29 @@ void main() {
       await montarApp(t, s.falso);
       await t.tap(find.text('Mi disponibilidad').first);
       await t.pumpAndSettle();
-      await t.tap(find.text('Declarar disponibilidad').first);
+      await t.tap(find.text('Solicitar disponibilidad').first);
       await t.pumpAndSettle();
 
-      // Hospital Norte: lunes y miércoles por la mañana; viernes por la tarde.
-      expect(find.text('Hospital 1'), findsOneWidget);
+      // Franja 1: Hospital Norte, mañana y tarde del mismo día. Franja 2: Hospital Sur, cualquier turno.
+      expect(find.text('Franja 1'), findsOneWidget);
+      await t.enterText(find.widgetWithText(TextField, 'Desde'), '10/12/2026');
+      await t.enterText(find.widgetWithText(TextField, 'Hasta'), '12/12/2026');
       await t.tap(find.text('Mañana · 08:00–15:00').first);
-      await t.tap(find.text('Lun–Vie').first);
-      await t.tap(find.text('Mar').first);
-      await t.tap(find.text('Jue').first);
-      await t.tap(find.text('Vie').first);
-      await t.tap(find.text('Añadir otros días y turnos'));
+      await t.tap(find.text('Tarde · 15:00–22:00').first);
+      await t.tap(find.text('Añadir otra franja'));
       await t.pumpAndSettle();
-      for (final d in ['Lun', 'Mar', 'Mié', 'Jue', 'Sáb', 'Dom']) {
-        await t.tap(find.text(d).last);
-      }
-      await t.tap(find.text('Tarde · 15:00–22:00').last);
-      // Hospital Sur: todos los días, cualquier turno.
-      await t.tap(find.text('Añadir otro hospital'));
+      expect(find.text('Franja 2'), findsOneWidget);
+      await t.tap(find.byType(DropdownButtonFormField<String?>).last);
       await t.pumpAndSettle();
-      expect(find.text('Hospital 2'), findsOneWidget);
+      await t.tap(find.text('Hospital Sur').last);
+      await t.pumpAndSettle();
 
       await t.tap(find.widgetWithText(FilledButton, 'Declarar'));
       await t.pumpAndSettle();
       final cuerpo = s.peticiones.singleWhere((p) => p.method == 'POST' && p.path == '/api/mi-disponibilidad/lote').data as Map<String, dynamic>;
       final bloques = (cuerpo['bloques'] as List).cast<Map<String, dynamic>>();
-      expect(bloques.map((b) => (b['centroId'], b['tipoTurnoId'], b['dias'])), [('c1', 'm1', 5), ('c1', 't1', 16), ('c2', null, 127)]);
+      expect(bloques.map((b) => (b['centroId'], b['tipoTurnoId'], b['desde'], b['hasta'])),
+          [('c1', 'm1', '2026-12-10', '2026-12-12'), ('c1', 't1', '2026-12-10', '2026-12-12'), ('c2', null, '2026-12-10', '2026-12-12')]);
     });
 
     testWidgets('solicitar una ausencia envía el tipo y las fechas y avisa de no incluir datos de salud', (t) async {
@@ -200,7 +196,6 @@ void main() {
       await t.tap(find.text('Buscar sustituto'));
       await t.pumpAndSettle();
       expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Luis Pérez')), findsOneWidget);
-      expect(find.text('Prefiere este turno.'), findsOneWidget);
       await t.tap(find.widgetWithText(FilledButton, 'Asignar'));
       await t.pumpAndSettle();
       expect(s.peticiones.any((p) => p.method == 'POST' && p.path == '/api/vacantes/v1/cubrir'), isTrue);

@@ -11,7 +11,7 @@ public enum Rol
     RecursosHumanos = 6,
     /// <summary>Responsable de un hospital (puede ser también profesional sanitario): aprueba los turnos extra de sus centros.</summary>
     ResponsableHospital = 7,
-    /// <summary>Solo lectura: ve cuadrantes e informes permitidos sin poder modificar nada.</summary>
+    /// <summary>Solo lectura: ve la planificación e informes permitidos sin poder modificar nada.</summary>
     SoloLectura = 8
 }
 

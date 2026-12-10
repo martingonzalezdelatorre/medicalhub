@@ -6,7 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/api/cliente_api.dart';
 import '../../../core/errores/fallo_api.dart';
-import '../../planificacion/data/planificacion_repositorio.dart' show EstadoCuadrante, fechaParaApi;
+import '../../planificacion/data/planificacion_repositorio.dart' show fechaParaApi;
 
 part 'informes_repositorio.g.dart';
 
@@ -60,7 +60,6 @@ class PendientesGestionDto {
     required this.ausenciasSolicitadas,
     required this.ofertasPorAprobar,
     required this.disponibilidadesPendientes,
-    required this.excepcionesUltimos30Dias,
   });
   factory PendientesGestionDto.fromJson(Map<String, dynamic> json) => _$PendientesGestionDtoFromJson(json);
 
@@ -68,7 +67,6 @@ class PendientesGestionDto {
   final int ausenciasSolicitadas;
   final int ofertasPorAprobar;
   final int disponibilidadesPendientes;
-  final int excepcionesUltimos30Dias;
 }
 
 @JsonSerializable(createToJson: false)
@@ -78,7 +76,6 @@ class DashboardGestionDto {
     required this.hasta,
     required this.plazasTotales,
     required this.plazasCubiertas,
-    required this.cuadrantesBorrador,
     required this.proximosSinCubrir,
     this.pendientes,
     this.semaforo,
@@ -90,7 +87,6 @@ class DashboardGestionDto {
   final String hasta;
   final int plazasTotales;
   final int plazasCubiertas;
-  final int cuadrantesBorrador;
   final List<TurnoSinCubrirDto> proximosSinCubrir;
   final PendientesGestionDto? pendientes;
   final SemaforoCoberturaDto? semaforo;
@@ -108,7 +104,6 @@ class ProximoTurnoDto {
     required this.turno,
     required this.servicio,
     required this.centro,
-    required this.cuadranteEstado,
   });
   factory ProximoTurnoDto.fromJson(Map<String, dynamic> json) => _$ProximoTurnoDtoFromJson(json);
 
@@ -117,7 +112,6 @@ class ProximoTurnoDto {
   final String turno;
   final String servicio;
   final String centro;
-  final EstadoCuadrante cuadranteEstado;
 }
 
 @JsonSerializable(createToJson: false)
@@ -252,7 +246,6 @@ class FilaInformeCoberturaDto {
     required this.libres,
     required this.porcentajeCobertura,
     required this.vacantesAbiertas,
-    required this.excepciones,
   });
   factory FilaInformeCoberturaDto.fromJson(Map<String, dynamic> json) => _$FilaInformeCoberturaDtoFromJson(json);
 
@@ -263,7 +256,6 @@ class FilaInformeCoberturaDto {
   final int libres;
   final double porcentajeCobertura;
   final int vacantesAbiertas;
-  final int excepciones;
 }
 
 @JsonSerializable(createToJson: false)

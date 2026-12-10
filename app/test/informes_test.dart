@@ -19,12 +19,12 @@ Map<String, dynamic> _linea({bool registrada = false}) => {
 
 Map<String, dynamic> _dashGestion({bool pendientes = true}) => {
       'gestion': {
-        'desde': '2026-10-23', 'hasta': '2026-11-05', 'plazasTotales': 40, 'plazasCubiertas': 30, 'cuadrantesBorrador': 2,
+        'desde': '2026-10-23', 'hasta': '2026-11-05', 'plazasTotales': 40, 'plazasCubiertas': 30,
         'proximosSinCubrir': [
           {'turnoId': 't1', 'fecha': '2026-10-25', 'turno': 'Noche 22:00–08:00', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'plazasLibres': 1}
         ],
         'pendientes': pendientes
-            ? {'vacantesAbiertas': 3, 'ausenciasSolicitadas': 2, 'ofertasPorAprobar': 1, 'disponibilidadesPendientes': 0, 'excepcionesUltimos30Dias': 4}
+            ? {'vacantesAbiertas': 3, 'ausenciasSolicitadas': 2, 'ofertasPorAprobar': 1, 'disponibilidadesPendientes': 0}
             : null,
         'semaforo': {'verde': 11, 'amarillo': 12, 'rojo': 13},
         'atencion': [
@@ -45,7 +45,7 @@ final _dashProfesional = {
   'gestion': null,
   'profesional': {
     'proximosTurnos': [
-      {'asignacionId': 'a1', 'fecha': '2026-10-26', 'turno': 'Mañana 08:00–15:00', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'cuadranteEstado': 'Publicado'}
+      {'asignacionId': 'a1', 'fecha': '2026-10-26', 'turno': 'Mañana 08:00–15:00', 'servicio': 'Quirófano', 'centro': 'Hospital Norte'}
     ],
     'horasPlanificadasMesMin': 1260, 'ofertasPendientes': 1, 'ausenciasSolicitadas': 0,
   },
@@ -72,9 +72,9 @@ class _Servidor {
       case ('GET', '/api/informes/cobertura'):
         return json({
           'filas': [
-            {'servicioId': 's1', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'plazas': 21, 'cubiertas': 19, 'libres': 2, 'porcentajeCobertura': 90.5, 'vacantesAbiertas': 1, 'excepciones': 2}
+            {'servicioId': 's1', 'servicio': 'Quirófano', 'centro': 'Hospital Norte', 'plazas': 21, 'cubiertas': 19, 'libres': 2, 'porcentajeCobertura': 90.5, 'vacantesAbiertas': 1}
           ],
-          'total': {'servicioId': '00000000-0000-0000-0000-000000000000', 'servicio': 'Total', 'centro': '', 'plazas': 21, 'cubiertas': 19, 'libres': 2, 'porcentajeCobertura': 90.5, 'vacantesAbiertas': 1, 'excepciones': 2},
+          'total': {'servicioId': '00000000-0000-0000-0000-000000000000', 'servicio': 'Total', 'centro': '', 'plazas': 21, 'cubiertas': 19, 'libres': 2, 'porcentajeCobertura': 90.5, 'vacantesAbiertas': 1},
         });
       case ('GET', '/api/horas'):
         return json([_linea(registrada: registrada)]);

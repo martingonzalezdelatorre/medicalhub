@@ -3,7 +3,6 @@ using MedicalHub.Application.Horas;
 using MedicalHub.Application.Identidad;
 using MedicalHub.Application.Notificaciones;
 using MedicalHub.Application.Planificacion;
-using MedicalHub.Application.Reglas;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MedicalHub.Application;
@@ -24,11 +23,6 @@ public static class DependenciasAplicacion
         servicios.AddScoped<CalendarioServicio>();
         servicios.AddScoped<TurnosServicio>();
         servicios.AddScoped<AsignacionesServicio>();
-        servicios.AddScoped<AutoAsignacionServicio>();
-        servicios.AddScoped<CuadrantesServicio>();
-        servicios.AddScoped<EvaluacionServicio>();
-        servicios.AddScoped<ReglasServicio>();
-        servicios.AddScoped<ExcepcionesServicio>();
         servicios.AddScoped<AusenciasServicio>();
         servicios.AddScoped<DisponibilidadServicio>();
         servicios.AddScoped<VacantesServicio>();
@@ -37,6 +31,7 @@ public static class DependenciasAplicacion
         servicios.AddScoped<MedicalHub.Application.Planificacion.IncidenciasServicio>();
         servicios.AddScoped<MedicalHub.Application.Planificacion.RecordatoriosServicio>();
         servicios.AddScoped<HorasServicio>();
+        servicios.AddScoped<FichajesServicio>();
         servicios.AddScoped<TurnosExtraServicio>();
         servicios.AddScoped<TarifasHoraServicio>();
         servicios.AddScoped<InformesServicio>();

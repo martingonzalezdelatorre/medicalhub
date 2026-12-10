@@ -320,6 +320,12 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<double?>("Latitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitud")
+                        .HasColumnType("float");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -327,6 +333,9 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
                     b.Property<Guid?>("OrganizacionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("RadioMetros")
+                        .HasColumnType("int");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -402,10 +411,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
                     b.Property<Guid>("CentroId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ConfiguracionReglas")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<Guid?>("CoordinadorUsuarioId")
                         .HasColumnType("uniqueidentifier");
@@ -600,6 +605,77 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("AjustesHoras", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Horas.Fichaje", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AsignacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("EntradaFueraDeZona")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("EntradaLatitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EntradaLongitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EntradaPrecisionMetros")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("FinUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("InicioUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("OrganizacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProfesionalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("SalidaFueraDeZona")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("SalidaLatitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SalidaLongitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SalidaPrecisionMetros")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("ServicioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("VersionFila")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsignacionId");
+
+                    b.HasIndex("ProfesionalId")
+                        .IsUnique()
+                        .HasFilter("[Estado] IN ('EnCurso', 'EnPausa')");
+
+                    b.HasIndex("OrganizacionId", "ProfesionalId", "InicioUtc");
+
+                    b.ToTable("Fichajes", (string)null);
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Horas.RegistroHoras", b =>
                 {
                     b.Property<Guid>("Id")
@@ -663,11 +739,17 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("FechaSolicitud")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("FichajeId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("FinUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset>("InicioUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("MinutosDescontados")
+                        .HasColumnType("int");
 
                     b.Property<string>("Motivo")
                         .HasMaxLength(300)
@@ -704,6 +786,10 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("rowversion");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FichajeId")
+                        .IsUnique()
+                        .HasFilter("[FichajeId] IS NOT NULL");
 
                     b.HasIndex("ProfesionalId");
 
@@ -1080,58 +1166,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("CambiosTurno", (string)null);
                 });
 
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.Cuadrante", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateOnly>("Desde")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<DateTimeOffset>("FechaCreacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<DateTimeOffset?>("FechaPublicacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<DateOnly>("Hasta")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("PublicadoPorUsuarioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ServicioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ServicioId", "Desde", "Hasta");
-
-                    b.ToTable("Cuadrantes", (string)null);
-                });
-
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.Incidencia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1197,40 +1231,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("OrganizacionId", "Estado", "Fecha");
 
                     b.ToTable("Incidencias", (string)null);
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.LecturaCuadrante", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CuadranteId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("Fecha")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ProfesionalId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuadranteId", "ProfesionalId", "Version")
-                        .IsUnique();
-
-                    b.ToTable("LecturasCuadrante", (string)null);
                 });
 
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.NecesidadCobertura", b =>
@@ -1334,48 +1334,9 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("OfertasSustitucion", (string)null);
                 });
 
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.PlantillaCuadrante", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("DiasPeriodo")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("FechaCreacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ServicioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ServicioId", "Nombre")
-                        .IsUnique();
-
-                    b.ToTable("PlantillasCuadrante", (string)null);
-                });
-
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.Turno", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CuadranteId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateOnly>("Fecha")
@@ -1410,8 +1371,7 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("ServicioId", "InicioUtc");
 
-                    b.HasIndex("CuadranteId", "TipoTurnoId", "Fecha")
-                        .IsUnique();
+                    b.HasIndex("ServicioId", "TipoTurnoId", "Fecha");
 
                     b.ToTable("Turnos", (string)null);
                 });
@@ -1480,53 +1440,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("OrganizacionId", "Estado");
 
                     b.ToTable("Vacantes", (string)null);
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.VersionCuadrante", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ContenidoJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("CuadranteId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("FechaPublicacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("Numero")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("PlazasCubiertas")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PlazasTotales")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TotalTurnos")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("UsuarioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CuadranteId", "Numero")
-                        .IsUnique();
-
-                    b.ToTable("VersionesCuadrante", (string)null);
                 });
 
             modelBuilder.Entity("MedicalHub.Domain.Profesionales.Profesional", b =>
@@ -1626,143 +1539,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("OrganizacionId", "Apellidos", "Nombre");
 
                     b.ToTable("Profesionales", (string)null);
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Reglas.ExcepcionRegla", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AsignacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AutorizadaPorUsuarioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ClaveRegla")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.Property<DateTimeOffset>("Fecha")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Justificacion")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<string>("Mensaje")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ProfesionalId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ReglaId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("TurnoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProfesionalId");
-
-                    b.HasIndex("TurnoId");
-
-                    b.HasIndex("AsignacionId", "ClaveRegla")
-                        .IsUnique();
-
-                    b.HasIndex("OrganizacionId", "Fecha");
-
-                    b.ToTable("ExcepcionesRegla", (string)null);
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Reglas.ReglaPlanificacion", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("Activa")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Descripcion")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<bool>("ExcepcionRequiereAdministrador")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTimeOffset>("FechaCreacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Fundamento")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<Guid?>("OrganizacionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ParametrosJson")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<bool>("PermiteExcepcion")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTimeOffset?>("RevisadaEl")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<Guid?>("RevisadaPorUsuarioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ServicioId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Severidad")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<byte[]>("VersionFila")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ServicioId");
-
-                    b.HasIndex("OrganizacionId", "Tipo");
-
-                    b.ToTable("ReglasPlanificacion", (string)null);
                 });
 
             modelBuilder.Entity("MedicalHub.Domain.Seguridad.EventoSeguridad", b =>
@@ -2045,6 +1821,49 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Horas.Fichaje", b =>
+                {
+                    b.HasOne("MedicalHub.Domain.Planificacion.Asignacion", null)
+                        .WithMany()
+                        .HasForeignKey("AsignacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MedicalHub.Domain.Profesionales.Profesional", null)
+                        .WithMany()
+                        .HasForeignKey("ProfesionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("MedicalHub.Domain.Horas.PausaFichaje", "Pausas", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<Guid>("FichajeId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<DateTimeOffset?>("FinUtc")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.Property<DateTimeOffset>("InicioUtc")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FichajeId");
+
+                            b1.ToTable("PausasFichaje", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("FichajeId");
+                        });
+
+                    b.Navigation("Pausas");
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Horas.RegistroHoras", b =>
                 {
                     b.HasOne("MedicalHub.Domain.Planificacion.Asignacion", null)
@@ -2062,6 +1881,11 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
             modelBuilder.Entity("MedicalHub.Domain.Horas.TurnoExtra", b =>
                 {
+                    b.HasOne("MedicalHub.Domain.Horas.Fichaje", null)
+                        .WithMany()
+                        .HasForeignKey("FichajeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MedicalHub.Domain.Profesionales.Profesional", null)
                         .WithMany()
                         .HasForeignKey("ProfesionalId")
@@ -2144,15 +1968,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.Cuadrante", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
-                        .WithMany()
-                        .HasForeignKey("ServicioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.Incidencia", b =>
                 {
                     b.HasOne("MedicalHub.Domain.Profesionales.Profesional", null)
@@ -2164,15 +1979,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .WithMany()
                         .HasForeignKey("TurnoId")
                         .OnDelete(DeleteBehavior.Restrict);
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.LecturaCuadrante", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Planificacion.Cuadrante", null)
-                        .WithMany()
-                        .HasForeignKey("CuadranteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.NecesidadCobertura", b =>
@@ -2209,73 +2015,8 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.PlantillaCuadrante", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
-                        .WithMany()
-                        .HasForeignKey("ServicioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.OwnsMany("MedicalHub.Domain.Planificacion.LineaPlantilla", "Lineas", b1 =>
-                        {
-                            b1.Property<int>("Id")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
-
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
-
-                            b1.Property<Guid?>("CategoriaProfesionalId")
-                                .HasColumnType("uniqueidentifier");
-
-                            b1.Property<int>("DiaOffset")
-                                .HasColumnType("int");
-
-                            b1.Property<int>("NumeroPlazas")
-                                .HasColumnType("int");
-
-                            b1.Property<Guid>("PlantillaId")
-                                .HasColumnType("uniqueidentifier");
-
-                            b1.Property<Guid>("TipoTurnoId")
-                                .HasColumnType("uniqueidentifier");
-
-                            b1.HasKey("Id");
-
-                            b1.HasIndex("CategoriaProfesionalId");
-
-                            b1.HasIndex("PlantillaId");
-
-                            b1.HasIndex("TipoTurnoId");
-
-                            b1.ToTable("PlantillaLineas", (string)null);
-
-                            b1.HasOne("MedicalHub.Domain.Catalogos.CategoriaProfesional", null)
-                                .WithMany()
-                                .HasForeignKey("CategoriaProfesionalId")
-                                .OnDelete(DeleteBehavior.Restrict);
-
-                            b1.WithOwner()
-                                .HasForeignKey("PlantillaId");
-
-                            b1.HasOne("MedicalHub.Domain.Estructura.TipoTurno", null)
-                                .WithMany()
-                                .HasForeignKey("TipoTurnoId")
-                                .OnDelete(DeleteBehavior.Restrict)
-                                .IsRequired();
-                        });
-
-                    b.Navigation("Lineas");
-                });
-
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.Turno", b =>
                 {
-                    b.HasOne("MedicalHub.Domain.Planificacion.Cuadrante", null)
-                        .WithMany()
-                        .HasForeignKey("CuadranteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
                         .WithMany()
                         .HasForeignKey("ServicioId")
@@ -2317,15 +2058,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.HasOne("MedicalHub.Domain.Planificacion.Turno", null)
                         .WithMany()
                         .HasForeignKey("TurnoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Planificacion.VersionCuadrante", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Planificacion.Cuadrante", null)
-                        .WithMany()
-                        .HasForeignKey("CuadranteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2418,35 +2150,6 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Especialidades");
 
                     b.Navigation("ServiciosAutorizados");
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Reglas.ExcepcionRegla", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Planificacion.Asignacion", null)
-                        .WithMany()
-                        .HasForeignKey("AsignacionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MedicalHub.Domain.Profesionales.Profesional", null)
-                        .WithMany()
-                        .HasForeignKey("ProfesionalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MedicalHub.Domain.Planificacion.Turno", null)
-                        .WithMany()
-                        .HasForeignKey("TurnoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("MedicalHub.Domain.Reglas.ReglaPlanificacion", b =>
-                {
-                    b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
-                        .WithMany()
-                        .HasForeignKey("ServicioId")
-                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

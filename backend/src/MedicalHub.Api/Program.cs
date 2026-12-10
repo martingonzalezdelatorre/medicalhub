@@ -84,6 +84,7 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(Politicas.LecturaEstructura, p => p.Combine(completa)
         .RequireRole("AdministradorSociedad", "CoordinadorMedico", "ResponsableCentro", "RecursosHumanos", "SoloLectura"));
     o.AddPolicy(Politicas.UsuarioSociedad, p => p.Combine(completa).RequireClaim("org"));
+    o.AddPolicy(Politicas.ConsultaFichajes, p => p.Combine(completa).RequireRole("AdministradorSociedad", "RecursosHumanos", "ResponsableHospital"));
     o.AddPolicy(Politicas.AprobacionTurnosExtra, p => p.Combine(completa).RequireRole("AdministradorSociedad", "RecursosHumanos", "ResponsableHospital"));
 });
 

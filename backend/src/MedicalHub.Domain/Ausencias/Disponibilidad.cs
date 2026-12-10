@@ -4,11 +4,11 @@ namespace MedicalHub.Domain.Ausencias;
 
 /// <summary>
 /// Disponible = declara que puede trabajar (informativo); Bloqueo = no puede trabajar (se aplica si está aprobado);
-/// Prefiere / Evita = preferencias: no son prohibiciones salvo que una regla de la sociedad lo establezca.
+/// Prefiere / Evita = preferencias: no son prohibiciones.
 /// </summary>
 public enum TipoDisponibilidad { Disponible = 1, Bloqueo = 2, Prefiere = 3, Evita = 4 }
 
-/// <summary>Declarada por el profesional; solo la Aprobada por el coordinador se tiene en cuenta en las reglas.</summary>
+/// <summary>Declarada por el profesional; solo la Aprobada por el coordinador se tiene en cuenta.</summary>
 public enum EstadoDisponibilidad { Declarada = 1, Aprobada = 2, Rechazada = 3 }
 
 public static class DiasSemana

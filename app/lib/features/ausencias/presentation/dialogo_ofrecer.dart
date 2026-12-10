@@ -69,19 +69,14 @@ class _EstadoDialogoOfrecer extends ConsumerState<DialogoOfrecer> {
               valor: candidatos,
               alReintentar: () => ref.invalidate(candidatosProvider(widget.necesidadId)),
               constructor: (lista) {
-                final validos = lista.where((c) => c.elegible || c.requiereExcepcion).toList();
+                final validos = lista.where((c) => c.elegible).toList();
                 return ListView(children: [
                   for (final c in validos)
                     CheckboxListTile(
                       dense: true,
                       value: _elegidos.contains(c.profesionalId),
                       title: Text(c.nombreCompleto),
-                      subtitle: (c.violaciones.isEmpty && c.notas.isEmpty)
-                          ? null
-                          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              for (final v in c.violaciones) Text(v.mensaje, style: TextStyle(color: Colors.orange.shade800)),
-                              for (final n in c.notas) Text(n, style: const TextStyle(color: Colors.green)),
-                            ]),
+                      subtitle: c.motivos.isEmpty ? null : Text(c.motivos.join(' · ')),
                       onChanged: (v) => setState(() {
                         if (v == true) {
                           if (_elegidos.length < _max) _elegidos.add(c.profesionalId);
