@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/auth/auth_controlador.dart';
 import '../../../core/auth/modelos.dart';
@@ -58,9 +59,11 @@ class _EstadoPaginaInformes extends ConsumerState<PaginaInformes> {
     final t = AppLocalizations.of(context);
     final servicios = ref.watch(serviciosActivosProvider).value ?? const <ServicioDto>[];
     final gestion = ref.watch(authProvider).perfil?.let((p) => p.tieneRol(Rol.administradorSociedad) || p.tieneRol(Rol.coordinadorMedico)) ?? false;
+    // Los costes (tarifas e importes) solo los ve el administrador general.
+    final costes = ref.watch(authProvider).perfil?.tieneRol(Rol.administradorSociedad) ?? false;
 
     return DefaultTabController(
-      length: 3,
+      length: costes ? 4 : 3,
       child: Column(children: [
         Container(
           width: double.infinity,
@@ -89,12 +92,18 @@ class _EstadoPaginaInformes extends ConsumerState<PaginaInformes> {
             ),
           ]),
         ),
-        TabBar(indicatorWeight: 3, tabs: [Tab(text: t.informesTabHoras), Tab(text: t.informesTabRegistro), Tab(text: t.informesTabCobertura)]),
+        TabBar(indicatorWeight: 3, tabs: [
+          Tab(text: t.informesTabHoras),
+          Tab(text: t.informesTabRegistro),
+          Tab(text: t.informesTabCobertura),
+          if (costes) Tab(text: t.informesTabCostes),
+        ]),
         Expanded(
           child: TabBarView(children: [
             _TablaHoras(filtro: _filtro, puedeExportar: gestion),
             _RegistroHoras(filtro: _filtro, puedeEditar: gestion),
             _TablaCobertura(filtro: _filtro, puedeExportar: gestion),
+            if (costes) _TablaCostes(filtro: _filtro),
           ]),
         ),
       ]),
@@ -201,6 +210,64 @@ class _TablaHoras extends ConsumerWidget {
                   ],
                 )),
               ),
+            ]),
+    );
+  }
+}
+
+String _euros(double v) => NumberFormat.currency(locale: 'es_ES', symbol: '€').format(v);
+
+class _TablaCostes extends ConsumerWidget {
+  const _TablaCostes({required this.filtro});
+  final FiltroInforme filtro;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final datos = ref.watch(informeCostesProvider(filtro));
+    return EstadoAsincrono(
+      valor: datos,
+      alReintentar: () => ref.invalidate(informeCostesProvider),
+      constructor: (i) => i.filas.isEmpty
+          ? EstadoVacio(mensaje: t.sinDatosPeriodo)
+          : ListView(padding: const EdgeInsets.all(12), children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton.icon(icon: const Icon(Icons.download_outlined), label: Text(t.exportarCsv), onPressed: () => _descargar(context, ref, 'costes', filtro)),
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Card(margin: EdgeInsets.zero, child: DataTable(
+                  columns: [
+                    DataColumn(label: Text(t.filtroCentro)),
+                    DataColumn(label: Text(t.filtroServicio)),
+                    DataColumn(label: Text(t.colProfesionales), numeric: true),
+                    DataColumn(label: Text(t.colHoras), numeric: true),
+                    DataColumn(label: Text(t.colCosteTurnos), numeric: true),
+                    DataColumn(label: Text(t.colCosteExtras), numeric: true),
+                    DataColumn(label: Text(t.colCosteTotal), numeric: true),
+                    DataColumn(label: Text(t.colCostePorHora), numeric: true),
+                    DataColumn(label: Text(t.colSinTarifa), numeric: true),
+                  ],
+                  rows: [
+                    for (final f in [...i.filas, i.total])
+                      DataRow(cells: [
+                        DataCell(Text(f.centro)),
+                        DataCell(Text(f == i.total ? t.colTotal : f.servicio, style: f == i.total ? const TextStyle(fontWeight: FontWeight.bold) : null)),
+                        DataCell(Text('${f.profesionales}')),
+                        DataCell(Text(formatearMinutos(f.minutos))),
+                        DataCell(Text(_euros(f.costeTurnos))),
+                        DataCell(Text(_euros(f.costeTurnosExtra))),
+                        DataCell(Text(_euros(f.costeTotal), style: const TextStyle(fontWeight: FontWeight.w600))),
+                        DataCell(Text(f.costePorHora == null ? '—' : _euros(f.costePorHora!))),
+                        DataCell(Text(f.sinTarifa == 0 ? '—' : '${f.sinTarifa}')),
+                      ]),
+                  ],
+                )),
+              ),
+              const SizedBox(height: 8),
+              Text(t.informesCostesNota, style: Theme.of(context).textTheme.bodySmall),
             ]),
     );
   }

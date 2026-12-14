@@ -105,6 +105,21 @@ public sealed class InformesController(InformesServicio servicio) : ControllerBa
         return File(a.Contenido, a.TipoContenido, a.NombreArchivo);
     }
 
+    /// <summary>Coste por especialidad (turnos asignados a su tarifa + turnos extra aprobados). Los costes solo los ve el administrador general.</summary>
+    [HttpGet("costes")]
+    [Authorize(Politicas.AdministradorSociedad)]
+    public async Task<ActionResult<InformeCostesDto>> Costes([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, [FromQuery] Guid? servicioId,
+        [FromQuery] Guid? centroId, CancellationToken ct)
+        => await servicio.CostesAsync(desde, hasta, servicioId, centroId, ct);
+
+    [HttpGet("costes.csv")]
+    [Authorize(Politicas.AdministradorSociedad)]
+    public async Task<IActionResult> CostesCsv([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, [FromQuery] Guid? servicioId, [FromQuery] Guid? centroId, CancellationToken ct)
+    {
+        var a = await servicio.CostesCsvAsync(desde, hasta, servicioId, centroId, ct);
+        return File(a.Contenido, a.TipoContenido, a.NombreArchivo);
+    }
+
     [HttpGet("cobertura")]
     [Authorize(Politicas.LecturaSociedad)]
     public async Task<ActionResult<InformeCoberturaDto>> Cobertura([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, [FromQuery] Guid? servicioId,

@@ -297,6 +297,45 @@ class InformeCoberturaDto {
   final FilaInformeCoberturaDto total;
 }
 
+// ── Costes ──
+/// Coste de un servicio (solo lo ve el administrador general). En la fila de total [servicio] es «Total» y [centro] está vacío.
+@JsonSerializable(createToJson: false)
+class FilaInformeCostesDto {
+  const FilaInformeCostesDto({
+    required this.servicioId,
+    required this.servicio,
+    required this.centro,
+    required this.profesionales,
+    required this.minutos,
+    required this.costeTurnos,
+    required this.costeTurnosExtra,
+    required this.sinTarifa,
+    required this.costeTotal,
+    this.costePorHora,
+  });
+  factory FilaInformeCostesDto.fromJson(Map<String, dynamic> json) => _$FilaInformeCostesDtoFromJson(json);
+
+  final String servicioId;
+  final String servicio;
+  final String centro;
+  final int profesionales;
+  final int minutos;
+  final double costeTurnos;
+  final double costeTurnosExtra;
+  final int sinTarifa;
+  final double costeTotal;
+  final double? costePorHora;
+}
+
+@JsonSerializable(createToJson: false)
+class InformeCostesDto {
+  const InformeCostesDto({required this.filas, required this.total});
+  factory InformeCostesDto.fromJson(Map<String, dynamic> json) => _$InformeCostesDtoFromJson(json);
+
+  final List<FilaInformeCostesDto> filas;
+  final FilaInformeCostesDto total;
+}
+
 /// Periodo y filtros de los informes.
 class FiltroInforme {
   const FiltroInforme({required this.desde, required this.hasta, this.servicioId, this.centroId});
@@ -332,6 +371,9 @@ class InformesRepositorio {
   Future<InformeCoberturaDto> informeCobertura(FiltroInforme f) => protegerApi(
       () async => InformeCoberturaDto.fromJson((await _dio.get<Map<String, dynamic>>('/api/informes/cobertura', queryParameters: f.consulta)).data!));
 
+  Future<InformeCostesDto> informeCostes(FiltroInforme f) =>
+      protegerApi(() async => InformeCostesDto.fromJson((await _dio.get<Map<String, dynamic>>('/api/informes/costes', queryParameters: f.consulta)).data!));
+
   Future<List<LineaHorasDto>> lineas(FiltroInforme f) => protegerApi(() async => _lista(await _dio.get<List<dynamic>>('/api/horas', queryParameters: f.consulta)));
 
   Future<List<LineaHorasDto>> mias(DateTime desde, DateTime hasta) => protegerApi(() async =>
@@ -357,6 +399,7 @@ final dashboardProvider = FutureProvider.autoDispose<DashboardDto>((ref) => ref.
 final informeHorasProvider = FutureProvider.autoDispose.family<InformeHorasDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeHoras(f));
 final informeCoberturaProvider =
     FutureProvider.autoDispose.family<InformeCoberturaDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeCobertura(f));
+final informeCostesProvider = FutureProvider.autoDispose.family<InformeCostesDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeCostes(f));
 final lineasHorasProvider = FutureProvider.autoDispose.family<List<LineaHorasDto>, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).lineas(f));
 final misHorasProvider = FutureProvider.autoDispose<List<LineaHorasDto>>((ref) {
   final hoy = DateTime.now();

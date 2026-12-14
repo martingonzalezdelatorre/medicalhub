@@ -202,3 +202,28 @@ InformeCoberturaDto _$InformeCoberturaDtoFromJson(Map<String, dynamic> json) =>
         json['total'] as Map<String, dynamic>,
       ),
     );
+
+FilaInformeCostesDto _$FilaInformeCostesDtoFromJson(
+  Map<String, dynamic> json,
+) => FilaInformeCostesDto(
+  servicioId: json['servicioId'] as String,
+  servicio: json['servicio'] as String,
+  centro: json['centro'] as String,
+  profesionales: (json['profesionales'] as num).toInt(),
+  minutos: (json['minutos'] as num).toInt(),
+  costeTurnos: (json['costeTurnos'] as num).toDouble(),
+  costeTurnosExtra: (json['costeTurnosExtra'] as num).toDouble(),
+  sinTarifa: (json['sinTarifa'] as num).toInt(),
+  costeTotal: (json['costeTotal'] as num).toDouble(),
+  costePorHora: (json['costePorHora'] as num?)?.toDouble(),
+);
+
+InformeCostesDto _$InformeCostesDtoFromJson(Map<String, dynamic> json) =>
+    InformeCostesDto(
+      filas: (json['filas'] as List<dynamic>)
+          .map((e) => FilaInformeCostesDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      total: FilaInformeCostesDto.fromJson(
+        json['total'] as Map<String, dynamic>,
+      ),
+    );

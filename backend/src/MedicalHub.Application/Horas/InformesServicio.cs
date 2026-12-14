@@ -43,7 +43,7 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
         : l.Naturaleza == NaturalezaTurno.Extraordinario ? ClaseHoras.Extraordinaria : ClaseHoras.Ordinaria;
 
     /// <summary>Turnos extra aprobados del periodo (por día local de inicio) dentro del alcance del usuario y de los filtros.</summary>
-    private async Task<List<(Guid ProfesionalId, int Minutos)>> ExtrasAprobadosAsync(FiltroHoras f, CancellationToken ct)
+    private async Task<List<(Guid ProfesionalId, Guid ServicioId, int Minutos)>> ExtrasAprobadosAsync(FiltroHoras f, CancellationToken ct)
     {
         var servicios = AlcancePlanificacion.Servicios(db, contexto);
         if (f.ServicioId is { } sid) servicios = servicios.Where(s => s.Id == sid);
@@ -51,7 +51,7 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
         var ids = servicios.Select(s => s.Id);
         var q = db.TurnosExtra.AsNoTracking().Where(t => t.Estado == EstadoTurnoExtra.Aprobado && t.Fecha >= f.Desde && t.Fecha <= f.Hasta && ids.Contains(t.ServicioId));
         if (f.ProfesionalId is { } pid) q = q.Where(t => t.ProfesionalId == pid);
-        return (await q.ToListAsync(ct)).Select(t => (t.ProfesionalId, t.Minutos)).ToList();
+        return (await q.ToListAsync(ct)).Select(t => (t.ProfesionalId, t.ServicioId, t.Minutos)).ToList();
     }
 
     private static FilaInformeHorasDto Fila(Guid id, string nombre, IEnumerable<LineaHorasDto> lineas, IEnumerable<int> minutosExtra)
@@ -84,6 +84,88 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
             }.Select(CeldaCsv)));
         return await ExportarAsync($"informe-horas-{f.Desde:yyyyMMdd}-{f.Hasta:yyyyMMdd}.csv", sb, "horas", f.Desde, f.Hasta, ct);
     }
+
+    // ───────────── Costes por servicio ─────────────
+
+    public async Task<InformeCostesDto> CostesAsync(DateOnly desde, DateOnly hasta, Guid? servicioId, Guid? centroId, CancellationToken ct)
+    {
+        contexto.ExigirOrganizacion();
+        HorasServicio.ValidarRango(desde, hasta);
+        var servicios = AlcancePlanificacion.Servicios(db, contexto);
+        if (servicioId is { } sid) servicios = servicios.Where(s => s.Id == sid);
+        if (centroId is { } cid) servicios = servicios.Where(s => s.CentroId == cid);
+        var ids = servicios.Select(s => s.Id);
+
+        var asignadas = await (from a in db.Asignaciones.AsNoTracking()
+                               where a.Estado != EstadoAsignacion.Cancelada
+                               join t in db.Turnos on a.TurnoId equals t.Id
+                               where t.Fecha >= desde && t.Fecha <= hasta && ids.Contains(t.ServicioId)
+                               select new { a.ProfesionalId, t.ServicioId, t.TipoTurnoId, a.InicioUtc, a.FinUtc }).ToListAsync(ct);
+        var extras = await ExtrasAprobadosAsync(new FiltroHoras(desde, hasta, null, servicioId, centroId), ct);
+
+        var profIds = asignadas.Select(a => a.ProfesionalId).Concat(extras.Select(x => x.ProfesionalId)).Distinct().ToList();
+        var categorias = profIds.Count == 0 ? [] : await db.Profesionales.Where(p => profIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.CategoriaId, ct);
+        var tarifasTurno = await db.TarifasTurno.AsNoTracking().ToDictionaryAsync(t => (t.TipoTurnoId, t.CategoriaProfesionalId), t => t.Importe, ct);
+        var tarifasHora = await db.TarifasHora.AsNoTracking().ToDictionaryAsync(t => t.CategoriaProfesionalId, t => t.ImportePorHora, ct);
+
+        // Cada turno y cada turno extra pertenece a un único servicio: el coste se imputa sin repartir
+        var porServicio = new Dictionary<Guid, FilaCostes>();
+        FilaCostes De(Guid servicio, Guid profesional)
+        {
+            if (!porServicio.TryGetValue(servicio, out var fila)) porServicio[servicio] = fila = new FilaCostes();
+            fila.Profesionales.Add(profesional);
+            return fila;
+        }
+        foreach (var a in asignadas)
+        {
+            var fila = De(a.ServicioId, a.ProfesionalId);
+            fila.Minutos += CalculadoraHoras.MinutosTotales(a.InicioUtc, a.FinUtc);
+            if (tarifasTurno.TryGetValue((a.TipoTurnoId, categorias[a.ProfesionalId]), out var importe)) fila.CosteTurnos += importe;
+            else fila.SinTarifa++;
+        }
+        foreach (var (profesionalId, servicio, minutos) in extras)
+        {
+            var fila = De(servicio, profesionalId);
+            fila.Minutos += minutos;
+            if (tarifasHora.TryGetValue(categorias[profesionalId], out var porHora)) fila.CosteExtras += decimal.Round(porHora * minutos / 60m, 2);
+            else fila.SinTarifa++;
+        }
+
+        var nombres = porServicio.Count == 0 ? [] : await (from s in db.Servicios join c in db.Centros on s.CentroId equals c.Id where porServicio.Keys.Contains(s.Id)
+                                                           select new { s.Id, Servicio = s.Nombre, Centro = c.Nombre }).ToDictionaryAsync(x => x.Id, ct);
+        var filas = porServicio.Select(f => new FilaInformeCostesDto(f.Key, nombres[f.Key].Servicio, nombres[f.Key].Centro, f.Value.Profesionales.Count,
+                f.Value.Minutos, f.Value.CosteTurnos, f.Value.CosteExtras, f.Value.SinTarifa))
+            .OrderBy(f => f.Centro).ThenBy(f => f.Servicio).ToList();
+        // Un profesional que trabaja en varios servicios cuenta una sola vez en el total
+        var total = new FilaInformeCostesDto(Guid.Empty, "Total", "", profIds.Count, filas.Sum(f => f.Minutos), filas.Sum(f => f.CosteTurnos),
+            filas.Sum(f => f.CosteTurnosExtra), filas.Sum(f => f.SinTarifa));
+        return new InformeCostesDto(desde, hasta, filas, total);
+    }
+
+    private sealed class FilaCostes
+    {
+        public readonly HashSet<Guid> Profesionales = [];
+        public int Minutos;
+        public decimal CosteTurnos;
+        public decimal CosteExtras;
+        public int SinTarifa;
+    }
+
+    public async Task<ArchivoExportado> CostesCsvAsync(DateOnly desde, DateOnly hasta, Guid? servicioId, Guid? centroId, CancellationToken ct)
+    {
+        var informe = await CostesAsync(desde, hasta, servicioId, centroId, ct);
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(';', "Centro", "Servicio", "Profesionales", "Horas", "Coste turnos", "Coste turnos extra", "Coste total", "Coste por hora", "Sin tarifa"));
+        foreach (var x in informe.Filas.Append(informe.Total))
+            sb.AppendLine(string.Join(';', new[]
+            {
+                x.Centro, x.Servicio, x.Profesionales.ToString(Es), H(x.Minutos), Euros(x.CosteTurnos), Euros(x.CosteTurnosExtra), Euros(x.CosteTotal),
+                x.CostePorHora is { } h ? Euros(h) : "", x.SinTarifa.ToString(Es)
+            }.Select(CeldaCsv)));
+        return await ExportarAsync($"informe-costes-{desde:yyyyMMdd}-{hasta:yyyyMMdd}.csv", sb, "costes", desde, hasta, ct);
+    }
+
+    private static string Euros(decimal importe) => importe.ToString("0.00", Es);
 
     // ───────────── Cobertura por servicio ─────────────
 

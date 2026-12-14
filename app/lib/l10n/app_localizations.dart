@@ -1963,6 +1963,60 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get colTotal;
 
+  /// No description provided for @informesTabCostes.
+  ///
+  /// In es, this message translates to:
+  /// **'Costes'**
+  String get informesTabCostes;
+
+  /// No description provided for @informesCostesNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Coste de los turnos asignados a la tarifa de su tipo de turno y perfil, más los turnos extra aprobados a su precio por hora, por servicio. Quien trabaja en varios servicios cuenta en cada uno, pero una sola vez en el total. «Sin tarifa» cuenta los turnos a los que falta precio; suman 0 €.'**
+  String get informesCostesNota;
+
+  /// No description provided for @colProfesionales.
+  ///
+  /// In es, this message translates to:
+  /// **'Profesionales'**
+  String get colProfesionales;
+
+  /// No description provided for @colHoras.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas'**
+  String get colHoras;
+
+  /// No description provided for @colCosteTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Coste turnos'**
+  String get colCosteTurnos;
+
+  /// No description provided for @colCosteExtras.
+  ///
+  /// In es, this message translates to:
+  /// **'Coste turnos extra'**
+  String get colCosteExtras;
+
+  /// No description provided for @colCosteTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Coste total'**
+  String get colCosteTotal;
+
+  /// No description provided for @colCostePorHora.
+  ///
+  /// In es, this message translates to:
+  /// **'€/hora'**
+  String get colCostePorHora;
+
+  /// No description provided for @colSinTarifa.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin tarifa'**
+  String get colSinTarifa;
+
   /// No description provided for @informesDesgloseTitulo.
   ///
   /// In es, this message translates to:

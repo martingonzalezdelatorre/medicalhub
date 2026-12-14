@@ -12,6 +12,11 @@ Map<String, dynamic> _fila(String nombre, {int turnos = 2, int plan = 1020, int 
       'ordinariasEfectivasMin': 1500, 'guardiasEfectivasMin': 180, 'extraordinariasEfectivasMin': 330, 'turnosExtra': 2, 'turnosExtraMin': 270,
     };
 
+Map<String, dynamic> _filaCostes(String servicio, String centro, int profesionales, int minutos, double turnos, double extras, int sinTarifa, double porHora) => {
+      'servicioId': servicio == 'Total' ? '00000000-0000-0000-0000-000000000000' : 's-$servicio', 'servicio': servicio, 'centro': centro, 'profesionales': profesionales,
+      'minutos': minutos, 'costeTurnos': turnos, 'costeTurnosExtra': extras, 'sinTarifa': sinTarifa, 'costeTotal': turnos + extras, 'costePorHora': porHora,
+    };
+
 Map<String, dynamic> _linea({bool registrada = false}) => {
       'asignacionId': 'a1', 'profesionalId': 'p1', 'profesional': 'Marta Gil', 'fecha': '2026-10-05', 'turno': 'Noche 22:00–08:00', 'servicio': 'Quirófano',
       'centro': 'Hospital Norte', 'esGuardia': false, 'inicioUtc': '2026-10-05T20:00:00+00:00', 'finUtc': '2026-10-06T06:00:00+00:00', 'planificadasMin': 600,
@@ -79,6 +84,17 @@ class _Servidor {
           ],
           'total': {'servicioId': '00000000-0000-0000-0000-000000000000', 'servicio': 'Total', 'centro': '', 'plazas': 21, 'cubiertas': 19, 'libres': 2, 'porcentajeCobertura': 90.5, 'vacantesAbiertas': 1},
         });
+      case ('GET', '/api/informes/costes'):
+        return json({
+          'filas': [
+            _filaCostes('Quirófano', 'Hospital Norte', 2, 990, 600.02, 80, 0, 41.20),
+            _filaCostes('Urgencias', 'Hospital Sur', 1, 420, 300, 0, 1, 42.86),
+          ],
+          // Un profesional trabaja en los dos servicios: 2 + 1 filas, pero 2 en el total
+          'total': _filaCostes('Total', '', 2, 1410, 900.02, 80, 1, 41.70),
+        });
+      case ('GET', '/api/informes/costes.csv'):
+        return ResponseBody.fromBytes([0xEF, 0xBB, 0xBF, 0x41], 200, headers: {Headers.contentTypeHeader: ['text/csv']});
       case ('GET', '/api/horas'):
         return json([_linea(registrada: registrada)]);
       case ('PUT', '/api/asignaciones/a1/horas'):
@@ -186,6 +202,39 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Quirófano'), findsOneWidget);
       expect(find.text('90,5 %'), findsWidgets);
+    });
+
+    testWidgets('el administrador general ve la pestaña de costes por servicio con importes en euros y puede exportarla', (t) async {
+      await t.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final s = _Servidor();
+      await abrir(t, s);
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Costes')));
+      await t.pumpAndSettle();
+      expect(find.text('Quirófano'), findsOneWidget);
+      expect(find.text('Hospital Norte'), findsOneWidget);
+      expect(find.text('Urgencias'), findsOneWidget);
+      expect(find.text('Hospital Sur'), findsOneWidget);
+      expect(find.text('16 h 30 min'), findsOneWidget);          // 990 min
+      expect(find.textContaining('600,02'), findsOneWidget);      // coste de turnos de Quirófano
+      expect(find.textContaining('680,02'), findsOneWidget);      // total de Quirófano = turnos + extras
+      expect(find.textContaining('980,02'), findsOneWidget);      // total general
+      expect(find.textContaining('41,20'), findsOneWidget);       // €/hora de Quirófano
+      expect(find.textContaining('una sola vez en el total'), findsOneWidget);
+      expect(s.peticiones.firstWhere((p) => p.path == '/api/informes/costes').queryParameters['desde'], matches(RegExp(r'^\d{4}-\d{2}-01$')));
+
+      await t.tap(find.text('Exportar CSV'));
+      await t.pumpAndSettle();
+      expect(s.peticiones.any((p) => p.path == '/api/informes/costes.csv'), isTrue);
+    });
+
+    testWidgets('la coordinación y el responsable de centro no ven la pestaña de costes ni la piden al servidor', (t) async {
+      for (final rol in ['CoordinadorMedico', 'ResponsableCentro']) {
+        final s = _Servidor(roles: [rol]);
+        await abrir(t, s);
+        expect(find.descendant(of: find.byType(TabBar), matching: find.text('Costes')), findsNothing, reason: rol);
+        expect(s.peticiones.any((p) => p.path.startsWith('/api/informes/costes')), isFalse, reason: rol);
+      }
     });
 
     testWidgets('el gestor registra horas desde el registro y la API recibe instantes UTC', (t) async {

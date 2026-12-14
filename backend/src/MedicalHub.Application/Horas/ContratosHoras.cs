@@ -34,6 +34,24 @@ public sealed record FilaInformeHorasDto(Guid ProfesionalId, string Profesional,
 
 public sealed record InformeHorasDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<FilaInformeHorasDto> Filas, FilaInformeHorasDto Total);
 
+// ── Costes ──
+/// <summary>
+/// Coste de un servicio en el periodo: tarifa por turno de cada asignación (según tipo de turno y perfil del profesional) más los
+/// turnos extra aprobados valorados a su precio por hora. Cada turno y cada turno extra pertenece a un único servicio, así que no hay reparto.
+/// </summary>
+/// <param name="Minutos">Horas imputadas: turnos asignados no cancelados más turnos extra aprobados.</param>
+/// <param name="Profesionales">Profesionales distintos con turnos o turnos extra en el servicio. En la fila de total se cuentan una sola vez
+/// aunque trabajen en varios servicios.</param>
+/// <param name="SinTarifa">Turnos (o turnos extra) a los que no se pudo poner precio porque falta su tarifa; cuentan 0 €.</param>
+public sealed record FilaInformeCostesDto(Guid ServicioId, string Servicio, string Centro, int Profesionales, int Minutos, decimal CosteTurnos,
+    decimal CosteTurnosExtra, int SinTarifa)
+{
+    public decimal CosteTotal => CosteTurnos + CosteTurnosExtra;
+    public decimal? CostePorHora => Minutos == 0 ? null : decimal.Round(CosteTotal * 60m / Minutos, 2);
+}
+
+public sealed record InformeCostesDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<FilaInformeCostesDto> Filas, FilaInformeCostesDto Total);
+
 public sealed record FilaInformeCoberturaDto(Guid ServicioId, string Servicio, string Centro, int Plazas, int Cubiertas, int VacantesAbiertas)
 {
     public int Libres => Plazas - Cubiertas;

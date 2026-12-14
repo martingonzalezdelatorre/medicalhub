@@ -27,6 +27,16 @@ Cada asignación cuenta en una sola clase, según el tipo de turno: **guardia** 
 
 Los **turnos extra aprobados** (los que añade el profesional o genera su fichaje) suman como extraordinarias efectivas, porque son horas ya trabajadas y no planificadas; los pendientes y rechazados no cuentan. Se filtran por periodo (día local de inicio), servicio, centro y profesional, con el alcance del usuario. Un profesional con solo turnos extra aparece en el informe. `efectivasMin` sigue contando solo turnos planificados, de modo que ordinarias + guardias + extraordinarias efectivas = `efectivasMin` + `turnosExtraMin`. Los campos nuevos (`ordinariasPlanMin`, `guardiasPlanMin`, `extraordinariasPlanMin`, `turnosExtra`, `turnosExtraMin`, `ordinariasEfectivasMin`, `guardiasEfectivasMin`, `extraordinariasEfectivasMin`) se añaden al final del JSON y del CSV para no romper hojas ya montadas.
 
+### Costes por servicio (`api/informes/costes[.csv]`)
+Solo para el **administrador general**, como el resto de tarifas e importes (el CSV también; queda registrado como `ExportacionDatos`). Filtros: periodo, centro y servicio, con el alcance del usuario.
+
+Coste = **tarifa por turno** de cada asignación no cancelada (según su tipo de turno y el perfil del profesional) + **turnos extra aprobados** a su precio por hora (horas × precio, redondeado por turno extra como en la pantalla de turnos extra). Son costes *planificados*: cuentan también los turnos futuros del periodo. Los turnos extra pendientes o rechazados no cuentan.
+
+- **Agrupación por servicio (no por especialidad):** cada turno y cada turno extra pertenece a un único servicio, de modo que el coste se imputa exacto, sin repartos. Se decidió así porque un profesional puede tener varias especialidades en su ficha y no hay una «principal»; el servicio no tiene esa ambigüedad. Las especialidades siguen siendo un dato de la ficha, pero este informe no las usa.
+- **Varios servicios:** un profesional que trabaja en varios aparece en cada uno de ellos y se cuenta **una sola vez** en la fila de total.
+- **Sin tarifa:** un turno cuyo tipo y perfil no tienen tarifa, o un turno extra de un perfil sin precio por hora, cuenta 0 € y se contabiliza en «Sin tarifa» para que no pase inadvertido.
+- Columnas: centro, servicio, profesionales (distintos), horas, coste de turnos, coste de turnos extra, total, coste por hora y sin tarifa. Como en el CSV de cobertura, «Total» va en la columna Servicio.
+
 Filtros: periodo (máximo 366 días), servicio y centro (y profesional en horas). Lectura: administración, coordinación y responsable de centro (con su alcance). **Exportación CSV** (`…/horas.csv`, `…/cobertura.csv`) solo para administración y coordinación: UTF-8 con BOM, separador `;`, horas con coma decimal, protección contra inyección de fórmulas y evento de seguridad `ExportacionDatos` en cada descarga.
 
 Cada profesional consulta sus propias horas (`GET api/mis-horas`), visibles en «Mi disponibilidad».

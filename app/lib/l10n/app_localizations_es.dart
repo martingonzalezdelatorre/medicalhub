@@ -1034,6 +1034,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get colTotal => 'Total';
 
   @override
+  String get informesTabCostes => 'Costes';
+
+  @override
+  String get informesCostesNota =>
+      'Coste de los turnos asignados a la tarifa de su tipo de turno y perfil, más los turnos extra aprobados a su precio por hora, por servicio. Quien trabaja en varios servicios cuenta en cada uno, pero una sola vez en el total. «Sin tarifa» cuenta los turnos a los que falta precio; suman 0 €.';
+
+  @override
+  String get colProfesionales => 'Profesionales';
+
+  @override
+  String get colHoras => 'Horas';
+
+  @override
+  String get colCosteTurnos => 'Coste turnos';
+
+  @override
+  String get colCosteExtras => 'Coste turnos extra';
+
+  @override
+  String get colCosteTotal => 'Coste total';
+
+  @override
+  String get colCostePorHora => '€/hora';
+
+  @override
+  String get colSinTarifa => 'Sin tarifa';
+
+  @override
   String get informesDesgloseTitulo => 'Ordinarias, guardias y extraordinarias';
 
   @override
