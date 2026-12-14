@@ -37,7 +37,7 @@ public static class Planif
         }), HttpStatusCode.Created)).Id;
 
     public static object Profesional(Guid categoriaId, Guid[]? especialidades = null, object[]? competencias = null, Guid[]? servicios = null,
-        string? colegiado = null, Guid? usuarioId = null, string? nombre = null)
+        string? colegiado = null, Guid? usuarioId = null, string? nombre = null, string? regimen = null, decimal? salario = null)
         => new
         {
             usuarioId,
@@ -49,7 +49,9 @@ public static class Planif
             categoriaId,
             especialidadesIds = especialidades ?? [],
             competencias = competencias ?? [],
-            serviciosIds = servicios ?? []
+            serviciosIds = servicios ?? [],
+            regimen,
+            salarioBrutoMensual = salario
         };
 
     public static async Task<Guid> CrearProfesionalAsync(HttpClient c, object solicitud)

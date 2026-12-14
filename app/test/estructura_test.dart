@@ -31,13 +31,17 @@ final _profesional = {
   'competencias': [{'competenciaId': 'comp1', 'vigenteHasta': '2027-06-30'}], 'serviciosIds': ['serv1'], 'activo': true,
 };
 
-ServidorFalso _servidor({List<String> roles = const ['AdministradorSociedad'], List<RequestOptions>? escrituras}) => ServidorFalso((p) {
+/// Campo de texto por su etiqueta (un TextFormField contiene un TextField con esa decoración).
+Finder _campo(String etiqueta) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == etiqueta, description: 'campo «$etiqueta»');
+
+ServidorFalso _servidor({List<String> roles = const ['AdministradorSociedad'], List<RequestOptions>? escrituras, Map<String, dynamic>? profesional}) => ServidorFalso((p) {
       if (p.method != 'GET' && !p.path.contains('refrescar')) escrituras?.add(p);
+      final ficha = profesional ?? _profesional;
       switch (p.path) {
         case '/api/autenticacion/refrescar':
           return json(sesionJson(roles: roles));
         case '/api/categorias-profesionales':
-          return json([{'id': 'cat1', 'nombre': 'Adjunto', 'descripcion': null, 'activa': true}]);
+          return json([{'id': 'cat1', 'nombre': 'Adjunto', 'descripcion': null, 'activa': true, 'grupo': 'Medico'}]);
         case '/api/especialidades':
           return json([{'id': 'esp1', 'nombre': 'Anestesiología', 'descripcion': null, 'activa': true}]);
         case '/api/competencias':
@@ -51,9 +55,9 @@ ServidorFalso _servidor({List<String> roles = const ['AdministradorSociedad'], L
         case '/api/servicios/serv1':
           return json(_servicio);
         case '/api/profesionales':
-          return p.method == 'GET' ? json([_profesional]) : json(_profesional, 201);
+          return p.method == 'GET' ? json([ficha]) : json(ficha, 201);
         case '/api/profesionales/p1':
-          return json(_profesional);
+          return json(ficha);
         case '/api/usuarios':
           return json(<dynamic>[]);
         default:
@@ -143,6 +147,54 @@ void main() {
       expect(escrituras.single.path, '/api/especialidades');
       expect(escrituras.single.data, {'nombre': 'Cirugía cardíaca', 'descripcion': null});
     });
+
+    Future<void> abrirPerfiles(WidgetTester t, ServidorFalso s) async {
+      await montarApp(t, s, tamano: const Size(1200, 1200));
+      await t.tap(find.text('Catálogos').first);
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Perfiles')));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('el perfil muestra su rango y, al editarlo, se vuelve a enviar para no borrarlo', (t) async {
+      final escrituras = <RequestOptions>[];
+      await abrirPerfiles(t, _servidor(escrituras: escrituras));
+      expect(find.text('Médicos'), findsOneWidget); // rango del perfil «Adjunto» en la lista
+
+      await t.tap(find.byType(PopupMenuButton<String>));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Editar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+      expect(escrituras.single.method, 'PUT');
+      expect(escrituras.single.data, {'nombre': 'Adjunto', 'descripcion': null, 'grupo': 'Medico'});
+    });
+
+    testWidgets('un perfil nuevo se crea con su rango profesional', (t) async {
+      final escrituras = <RequestOptions>[];
+      await abrirPerfiles(t, _servidor(escrituras: escrituras));
+      await t.tap(find.text('Nuevo elemento'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField).first, 'Enfermería');
+      await t.tap(find.text('Sin asignar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Enfermeras').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+      expect(escrituras.single.path, '/api/categorias-profesionales');
+      expect(escrituras.single.data, {'nombre': 'Enfermería', 'descripcion': null, 'grupo': 'Enfermeria'});
+    });
+
+    testWidgets('las especialidades no llevan rango', (t) async {
+      await montarApp(t, _servidor(), tamano: const Size(1200, 1200));
+      await t.tap(find.text('Catálogos').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nuevo elemento'));
+      await t.pumpAndSettle();
+      expect(find.text('Rango profesional'), findsNothing);
+    });
   });
 
   group('Centros y servicios', () {
@@ -186,6 +238,102 @@ void main() {
       expect(find.text('Ana García'), findsWidgets);
       expect(find.text('Adjunto · COL-1'), findsOneWidget);
       expect(find.text('Nuevo profesional'), findsOneWidget);
+    });
+
+    testWidgets('el alta indica si es autónomo o contratado y solo el contratado tiene salario', (t) async {
+      final escrituras = <RequestOptions>[];
+      await montarApp(t, _servidor(escrituras: escrituras), tamano: const Size(1200, 2400)); // alto: el formulario es largo
+      await t.tap(find.text('Profesionales').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nuevo profesional'));
+      await t.pumpAndSettle();
+
+      await t.enterText(_campo('Nombre completo'), 'Luis');
+      await t.enterText(_campo('Apellidos'), 'Pérez');
+      await t.tap(find.byType(DropdownButtonFormField<String>).first); // perfil profesional
+      await t.pumpAndSettle();
+      await t.tap(find.text('Adjunto').last);
+      await t.pumpAndSettle();
+
+      expect(find.text('Salario bruto mensual (€)'), findsNothing); // sin clasificar: no hay salario
+      await t.tap(find.text('Sin clasificar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Contratado (cuenta ajena)'));
+      await t.pumpAndSettle();
+      expect(find.text('Salario bruto mensual (€)'), findsOneWidget);
+      expect(find.text('Solo lo ve el administrador general'), findsOneWidget);
+      await t.enterText(_campo('Salario bruto mensual (€)'), '2500,50');
+
+      // Un autónomo cobra por turnos: el salario desaparece del formulario y no se envía
+      await t.tap(find.text('Contratado (cuenta ajena)'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Autónomo (cuenta propia)'));
+      await t.pumpAndSettle();
+      expect(find.text('Salario bruto mensual (€)'), findsNothing);
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+
+      final datos = escrituras.single.data as Map<String, dynamic>;
+      expect(escrituras.single.path, '/api/profesionales');
+      expect(datos['regimen'], 'Autonomo');
+      expect(datos['salarioBrutoMensual'], isNull);
+    });
+
+    testWidgets('un contratado se guarda con su salario en euros con coma decimal', (t) async {
+      final escrituras = <RequestOptions>[];
+      await montarApp(t, _servidor(escrituras: escrituras), tamano: const Size(1200, 2400));
+      await t.tap(find.text('Profesionales').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nuevo profesional'));
+      await t.pumpAndSettle();
+      await t.enterText(_campo('Nombre completo'), 'Luis');
+      await t.enterText(_campo('Apellidos'), 'Pérez');
+      await t.tap(find.byType(DropdownButtonFormField<String>).first); // perfil profesional
+      await t.pumpAndSettle();
+      await t.tap(find.text('Adjunto').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Sin clasificar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Contratado (cuenta ajena)'));
+      await t.pumpAndSettle();
+
+      await t.enterText(_campo('Salario bruto mensual (€)'), 'abc');
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+      expect(find.text('Importe no válido'), findsOneWidget);
+      expect(escrituras, isEmpty);
+
+      await t.enterText(_campo('Salario bruto mensual (€)'), '2500,50');
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+      final datos = escrituras.single.data as Map<String, dynamic>;
+      expect(datos['regimen'], 'Contratado');
+      expect(datos['salarioBrutoMensual'], 2500.5);
+    });
+
+    testWidgets('un profesional ya clasificado conserva su salario y no se le ofrece volver a «sin clasificar»', (t) async {
+      final escrituras = <RequestOptions>[];
+      final contratado = {..._profesional, 'regimen': 'Contratado', 'salarioBrutoMensual': 2500.5};
+      await montarApp(t, _servidor(escrituras: escrituras, profesional: contratado), tamano: const Size(1200, 2400));
+      await t.tap(find.text('Profesionales').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Adjunto · COL-1')); // la fila del profesional (el nombre «Ana García» también es el del usuario de la sesión)
+      await t.pumpAndSettle();
+
+      expect(find.byWidgetPredicate((w) => w is TextField && w.controller?.text == '2500.5'), findsOneWidget); // salario ya cargado
+      await t.tap(find.text('Contratado (cuenta ajena)'));
+      await t.pumpAndSettle();
+      expect(find.text('Sin clasificar'), findsNothing);
+      expect(find.text('Autónomo (cuenta propia)'), findsOneWidget);
+      await t.tap(find.text('Contratado (cuenta ajena)').last); // se elige la misma opción y se cierra el menú
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar'));
+      await t.pumpAndSettle();
+
+      final datos = escrituras.single.data as Map<String, dynamic>;
+      expect(escrituras.single.method, 'PUT');
+      expect(datos['regimen'], 'Contratado');
+      expect(datos['salarioBrutoMensual'], 2500.5);
     });
 
     testWidgets('el coordinador ve la lista sin botón de alta', (t) async {

@@ -206,6 +206,10 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Grupo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -1501,6 +1505,14 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Property<string>("Preferencias")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Regimen")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("SalarioBrutoMensual")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Situacion")
                         .IsRequired()

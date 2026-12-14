@@ -122,6 +122,8 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
   late final _preferencias = TextEditingController(text: widget.existente?.preferencias);
   late final _observaciones = TextEditingController(text: widget.existente?.observaciones);
   late final _documento = TextEditingController(text: widget.existente?.documento);
+  late final _salario = TextEditingController(text: widget.existente?.salarioBrutoMensual?.toString());
+  late String? _regimen = widget.existente?.regimen;
   late String? _incorporacion = widget.existente?.fechaIncorporacion;
   late String _situacion = widget.existente?.situacion ?? 'Activo';
   late String? _categoria = widget.existente?.categoriaId;
@@ -135,13 +137,15 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
 
   @override
   void dispose() {
-    for (final c in [_nombre, _apellidos, _email, _telefono, _colegiado, _tipoContrato, _jornada, _horasObjetivo, _diasVacaciones, _preferencias, _observaciones, _documento]) {
+    for (final c in [_nombre, _apellidos, _email, _telefono, _colegiado, _tipoContrato, _jornada, _horasObjetivo, _diasVacaciones, _preferencias, _observaciones, _documento, _salario]) {
       c.dispose();
     }
     super.dispose();
   }
 
   String? _texto(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  double? get _salarioNumero => double.tryParse(_salario.text.trim().replaceAll(',', '.'));
 
   Future<void> _guardar() async {
     final t = AppLocalizations.of(context);
@@ -175,6 +179,9 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
         'preferencias': _texto(_preferencias),
         'observaciones': _texto(_observaciones),
         'documento': _documento.text.trim(), // vacío = borrar
+        'regimen': _regimen,
+        // Con el régimen en la petición, el salario manda: vacío lo borra. Solo los contratados tienen salario.
+        'salarioBrutoMensual': _regimen == 'Contratado' ? _salarioNumero : null,
       });
       ref.invalidate(profesionalesProvider);
       if (widget.existente != null) ref.invalidate(profesionalProvider(widget.existente!.id));
@@ -300,6 +307,26 @@ class _EstadoFormulario extends ConsumerState<_Formulario> {
                 if (_incorporacion != null) IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _incorporacion = null)),
               ]),
               TextFormField(controller: _tipoContrato, decoration: InputDecoration(labelText: t.campoTipoContrato)),
+              // Un desplegable con valor null no muestra su opción «sin clasificar», así que se usa '' como valor
+              DropdownButtonFormField<String>(
+                initialValue: _regimen ?? '',
+                isExpanded: true,
+                decoration: InputDecoration(labelText: t.campoRegimen),
+                items: [
+                  // Una vez clasificado no se puede volver a «sin clasificar»: el servidor conservaría el régimen anterior
+                  if (widget.existente?.regimen == null) DropdownMenuItem(value: '', child: Text(t.regimenSinClasificar)),
+                  DropdownMenuItem(value: 'Autonomo', child: Text(t.regimenAutonomo)),
+                  DropdownMenuItem(value: 'Contratado', child: Text(t.regimenContratado)),
+                ],
+                onChanged: (x) => setState(() => _regimen = (x == null || x.isEmpty) ? null : x),
+              ),
+              if (_regimen == 'Contratado')
+                TextFormField(
+                  controller: _salario,
+                  decoration: InputDecoration(labelText: t.campoSalarioMensual, helperText: t.campoSalarioMensualAyuda),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (x) => (x == null || x.trim().isEmpty) ? null : ((_salarioNumero ?? -1) < 0 ? t.validaImporte : null),
+                ),
               Row(children: [
                 Expanded(
                   child: TextFormField(

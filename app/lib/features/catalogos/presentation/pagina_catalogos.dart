@@ -41,6 +41,13 @@ class PaginaCatalogos extends ConsumerWidget {
   }
 }
 
+String _etiquetaRango(AppLocalizations t, String? grupo) => switch (grupo) {
+      'Medico' => t.rangoMedico,
+      'Enfermeria' => t.rangoEnfermeria,
+      'Celador' => t.rangoCelador,
+      _ => t.rangoSinAsignar,
+    };
+
 class _ListaCatalogo extends ConsumerWidget {
   const _ListaCatalogo(this.tipo);
   final TipoCatalogo tipo;
@@ -78,7 +85,9 @@ class _ListaCatalogo extends ConsumerWidget {
                       icono: Icons.label_outline,
                       titulo: c.nombre,
                       tachado: !c.activa,
-                      subtitulo: c.descripcion,
+                      subtitulo: tipo == TipoCatalogo.categorias
+                          ? [_etiquetaRango(t, c.grupo), if (c.descripcion != null) c.descripcion!].join(' · ')
+                          : c.descripcion,
                       trailing: PopupMenuButton<String>(
                         onSelected: (accion) async {
                           if (accion == 'editar') return editar(c);
@@ -116,6 +125,7 @@ class _EstadoDialogoCatalogo extends ConsumerState<_DialogoCatalogo> {
   final _formulario = GlobalKey<FormState>();
   late final _nombre = TextEditingController(text: widget.existente?.nombre);
   late final _descripcion = TextEditingController(text: widget.existente?.descripcion);
+  late String? _grupo = widget.existente?.grupo;
   bool _enviando = false;
   String? _error;
 
@@ -137,9 +147,9 @@ class _EstadoDialogoCatalogo extends ConsumerState<_DialogoCatalogo> {
     final descripcion = _descripcion.text.trim().isEmpty ? null : _descripcion.text.trim();
     try {
       if (widget.existente == null) {
-        await repo.crear(widget.tipo, _nombre.text.trim(), descripcion);
+        await repo.crear(widget.tipo, _nombre.text.trim(), descripcion, grupo: _grupo);
       } else {
-        await repo.actualizar(widget.tipo, widget.existente!.id, _nombre.text.trim(), descripcion);
+        await repo.actualizar(widget.tipo, widget.existente!.id, _nombre.text.trim(), descripcion, grupo: _grupo);
       }
       if (mounted) Navigator.pop(context, true);
     } on FalloApi catch (f) {
@@ -166,6 +176,20 @@ class _EstadoDialogoCatalogo extends ConsumerState<_DialogoCatalogo> {
               validator: Validadores(t).obligatorio,
             ),
             TextFormField(controller: _descripcion, decoration: InputDecoration(labelText: t.campoDescripcion), maxLines: 2),
+            if (widget.tipo == TipoCatalogo.categorias)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _grupo,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: t.campoRango, helperText: t.campoRangoAyuda, helperMaxLines: 2),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(t.rangoSinAsignar)),
+                    for (final g in rangosProfesionales) DropdownMenuItem(value: g, child: Text(_etiquetaRango(t, g))),
+                  ],
+                  onChanged: (v) => setState(() => _grupo = v),
+                ),
+              ),
             if (_error != null)
               Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
           ]),

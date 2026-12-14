@@ -41,11 +41,23 @@ public sealed class Especialidad : EntidadCatalogo, ICreableCatalogo<Especialida
     public static Especialidad Crear(Guid org, string n, string? d, DateTimeOffset a) => new(org, n, d, a);
 }
 
+/// <summary>Rango profesional con el que se agrupan las categorías en los informes de personal.</summary>
+public enum GrupoProfesional { Medico = 1, Enfermeria = 2, Celador = 3 }
+
 public sealed class CategoriaProfesional : EntidadCatalogo, ICreableCatalogo<CategoriaProfesional>
 {
     private CategoriaProfesional() { }
     private CategoriaProfesional(Guid org, string n, string? d, DateTimeOffset a) : base(org, n, d, a) { }
     public static CategoriaProfesional Crear(Guid org, string n, string? d, DateTimeOffset a) => new(org, n, d, a);
+
+    /// <summary>Rango al que pertenece la categoría (médicos, enfermería, celadores). null = sin asignar.</summary>
+    public GrupoProfesional? Grupo { get; private set; }
+
+    public void EstablecerGrupo(GrupoProfesional? grupo)
+    {
+        if (grupo is { } g && !Enum.IsDefined(g)) throw new ExcepcionDominio("El grupo profesional no es válido.");
+        Grupo = grupo;
+    }
 }
 
 /// <summary>Competencia o habilitación (p. ej. «Anestesia pediátrica», «Ecografía»).</summary>

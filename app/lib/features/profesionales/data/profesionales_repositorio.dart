@@ -43,6 +43,8 @@ class ProfesionalDto {
     this.observaciones,
     this.diasVacacionesAnio = 22,
     this.documento,
+    this.regimen,
+    this.salarioBrutoMensual,
   });
 
   factory ProfesionalDto.fromJson(Map<String, dynamic> json) => _$ProfesionalDtoFromJson(json);
@@ -74,6 +76,12 @@ class ProfesionalDto {
 
   /// DNI/NIE: solo lo devuelve el servidor al administrador general.
   final String? documento;
+
+  /// Autonomo (cuenta propia) o Contratado (cuenta ajena); null = sin clasificar.
+  final String? regimen;
+
+  /// Bruto mensual de un contratado: solo lo devuelve el servidor al administrador general.
+  final double? salarioBrutoMensual;
 
   String get nombreCompleto => '$nombre $apellidos';
 }

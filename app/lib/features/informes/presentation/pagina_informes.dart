@@ -63,7 +63,7 @@ class _EstadoPaginaInformes extends ConsumerState<PaginaInformes> {
     final costes = ref.watch(authProvider).perfil?.tieneRol(Rol.administradorSociedad) ?? false;
 
     return DefaultTabController(
-      length: costes ? 4 : 3,
+      length: costes ? 5 : 3,
       child: Column(children: [
         Container(
           width: double.infinity,
@@ -97,6 +97,7 @@ class _EstadoPaginaInformes extends ConsumerState<PaginaInformes> {
           Tab(text: t.informesTabRegistro),
           Tab(text: t.informesTabCobertura),
           if (costes) Tab(text: t.informesTabCostes),
+          if (costes) Tab(text: t.informesTabRetribuciones),
         ]),
         Expanded(
           child: TabBarView(children: [
@@ -104,6 +105,7 @@ class _EstadoPaginaInformes extends ConsumerState<PaginaInformes> {
             _RegistroHoras(filtro: _filtro, puedeEditar: gestion),
             _TablaCobertura(filtro: _filtro, puedeExportar: gestion),
             if (costes) _TablaCostes(filtro: _filtro),
+            if (costes) _TablaRetribuciones(filtro: _filtro),
           ]),
         ),
       ]),
@@ -269,6 +271,150 @@ class _TablaCostes extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(t.informesCostesNota, style: Theme.of(context).textTheme.bodySmall),
             ]),
+    );
+  }
+}
+
+/// Profesionales por régimen (autónomos, contratados, sin clasificar) y, dentro de cada uno, por rango (médicos, enfermeras, celadores).
+/// Los autónomos con el importe de sus turnos y los contratados con su salario. Solo lo ve el administrador general.
+class _TablaRetribuciones extends ConsumerWidget {
+  const _TablaRetribuciones({required this.filtro});
+  final FiltroInforme filtro;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final datos = ref.watch(informeRetribucionesProvider(filtro));
+    return EstadoAsincrono(
+      valor: datos,
+      alReintentar: () => ref.invalidate(informeRetribucionesProvider),
+      constructor: (i) => i.bloques.isEmpty
+          ? EstadoVacio(mensaje: t.sinDatosPeriodo)
+          : ListView(padding: const EdgeInsets.all(12), children: [
+              Text(t.informesRetribucionesNota, style: Theme.of(context).textTheme.bodySmall),
+              for (final b in i.bloques) _BloqueRetribucion(bloque: b),
+              const SizedBox(height: 20),
+              _ResumenRetribuciones(total: i.total),
+            ]),
+    );
+  }
+}
+
+class _BloqueRetribucion extends StatelessWidget {
+  const _BloqueRetribucion({required this.bloque});
+  final BloqueRetribucionDto bloque;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final tema = Theme.of(context).textTheme;
+    final titulo = switch (bloque.regimen) {
+      'Autonomo' => t.retribBloqueAutonomos,
+      'Contratado' => t.retribBloqueContratados,
+      _ => t.retribBloqueSinClasificar,
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 24),
+      Row(children: [
+        Expanded(child: Text('$titulo · ${bloque.totales.profesionales}', style: tema.titleLarge)),
+        if (bloque.regimen != null) Text(_euros(bloque.totales.total), style: tema.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      ]),
+      if (bloque.regimen == null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.retribSinClasificarAyuda, style: tema.bodySmall)),
+      for (final g in bloque.grupos) ...[
+        const SizedBox(height: 12),
+        Text('${_nombreGrupo(t, g.grupo)} (${g.filas.length})', style: tema.titleSmall),
+        const SizedBox(height: 4),
+        _TablaGrupoRetribucion(regimen: bloque.regimen, grupo: g),
+      ],
+    ]);
+  }
+}
+
+String _nombreGrupo(AppLocalizations t, String? grupo) => switch (grupo) {
+      'Medico' => t.rangoMedico,
+      'Enfermeria' => t.rangoEnfermeria,
+      'Celador' => t.rangoCelador,
+      _ => t.retribGrupoOtros,
+    };
+
+class _TablaGrupoRetribucion extends StatelessWidget {
+  const _TablaGrupoRetribucion({required this.regimen, required this.grupo});
+  final String? regimen;
+  final GrupoRetribucionDto grupo;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final autonomo = regimen == 'Autonomo';
+    final contratado = regimen == 'Contratado';
+    const negrita = TextStyle(fontWeight: FontWeight.bold);
+    String euros(double? v) => v == null ? '—' : _euros(v);
+
+    final columnas = [
+      DataColumn(label: Text(t.campoProfesional)),
+      DataColumn(label: Text(t.campoCategoria)),
+      DataColumn(label: Text(t.colTurnos), numeric: true),
+      DataColumn(label: Text(t.colHoras), numeric: true),
+      if (autonomo) DataColumn(label: Text(t.colImporteTurnos), numeric: true),
+      if (contratado) DataColumn(label: Text(t.colSalarioMensual), numeric: true),
+      if (autonomo || contratado) DataColumn(label: Text(t.colTurnosExtraImporte), numeric: true),
+      if (autonomo || contratado) DataColumn(label: Text(t.colCosteTotal), numeric: true),
+      if (autonomo) DataColumn(label: Text(t.colSinTarifa), numeric: true),
+    ];
+    final filas = [
+      for (final f in grupo.filas)
+        DataRow(cells: [
+          DataCell(Text(f.profesional)),
+          DataCell(Text(f.categoria)),
+          DataCell(Text('${f.turnos}')),
+          DataCell(Text(formatearMinutos(f.minutos))),
+          if (autonomo) DataCell(Text(euros(f.importeTurnos))),
+          if (contratado) DataCell(Text(euros(f.salarioMensual))),
+          if (autonomo || contratado) DataCell(Text(euros(f.importeTurnosExtra))),
+          if (autonomo || contratado) DataCell(Text(euros(f.total), style: const TextStyle(fontWeight: FontWeight.w600))),
+          if (autonomo) DataCell(Text(f.sinTarifa == 0 ? '—' : '${f.sinTarifa}')),
+        ]),
+      // Totales del grupo
+      DataRow(cells: [
+        DataCell(Text(t.colTotal, style: negrita)),
+        const DataCell(Text('')),
+        DataCell(Text('${grupo.totales.turnos}', style: negrita)),
+        DataCell(Text(formatearMinutos(grupo.totales.minutos), style: negrita)),
+        if (autonomo) DataCell(Text(_euros(grupo.totales.importeTurnos), style: negrita)),
+        if (contratado) DataCell(Text(_euros(grupo.totales.salarios), style: negrita)),
+        if (autonomo || contratado) DataCell(Text(_euros(grupo.totales.importeTurnosExtra), style: negrita)),
+        if (autonomo || contratado) DataCell(Text(_euros(grupo.totales.total), style: negrita)),
+        if (autonomo) DataCell(Text(grupo.totales.sinTarifa == 0 ? '—' : '${grupo.totales.sinTarifa}', style: negrita)),
+      ]),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Card(margin: EdgeInsets.zero, child: DataTable(columns: columnas, rows: filas)),
+    );
+  }
+}
+
+class _ResumenRetribuciones extends StatelessWidget {
+  const _ResumenRetribuciones({required this.total});
+  final TotalesRetribucionDto total;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final tema = Theme.of(context);
+    final aviso = TextStyle(color: tema.colorScheme.error);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${t.retribTotalGeneral} · ${total.profesionales} ${t.colProfesionales.toLowerCase()}', style: tema.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(_euros(total.total), style: tema.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          if (total.sinSalario > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t.retribAvisoSinSalario(total.sinSalario), style: aviso)),
+          if (total.sinTarifa > 0) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.retribAvisoSinTarifa(total.sinTarifa), style: aviso)),
+        ]),
+      ),
     );
   }
 }

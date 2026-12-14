@@ -1,3 +1,4 @@
+using MedicalHub.Domain.Catalogos;
 using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Planificacion;
 using MedicalHub.Domain.Profesionales;
@@ -5,8 +6,10 @@ using MedicalHub.Domain.Profesionales;
 namespace MedicalHub.Application.Planificacion;
 
 // ── Catálogos ──
-public sealed record CatalogoDto(Guid Id, string Nombre, string? Descripcion, bool Activa);
-public sealed record SolicitudCatalogo(string Nombre, string? Descripcion);
+/// <param name="Grupo">Solo en las categorías profesionales: médicos, enfermería o celadores.</param>
+public sealed record CatalogoDto(Guid Id, string Nombre, string? Descripcion, bool Activa, GrupoProfesional? Grupo = null);
+/// <param name="Grupo">Solo se usa en las categorías profesionales; null deja la categoría sin grupo.</param>
+public sealed record SolicitudCatalogo(string Nombre, string? Descripcion, GrupoProfesional? Grupo = null);
 
 // ── Centros ──
 public sealed record CentroDto(Guid Id, string Nombre, TipoCentro Tipo, string? Direccion, string ZonaHoraria, bool Activo,
@@ -43,12 +46,14 @@ public sealed record ProfesionalDto(Guid Id, Guid? UsuarioId, string Nombre, str
     string? NumeroColegiado, Guid CategoriaId, IReadOnlyList<Guid> EspecialidadesIds,
     IReadOnlyList<CompetenciaProfesionalDto> Competencias, IReadOnlyList<Guid> ServiciosIds, bool Activo,
     DateOnly? FechaIncorporacion = null, SituacionProfesional Situacion = SituacionProfesional.Activo, string? TipoContrato = null,
-    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int DiasVacacionesAnio = 22, string? Documento = null);
+    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int DiasVacacionesAnio = 22, string? Documento = null,
+    RegimenProfesional? Regimen = null, decimal? SalarioBrutoMensual = null);
 public sealed record SolicitudProfesional(Guid? UsuarioId, string Nombre, string Apellidos, string? Email, string? Telefono,
     string? NumeroColegiado, Guid CategoriaId, IReadOnlyList<Guid>? EspecialidadesIds,
     IReadOnlyList<CompetenciaProfesionalDto>? Competencias, IReadOnlyList<Guid>? ServiciosIds,
     DateOnly? FechaIncorporacion = null, SituacionProfesional? Situacion = null, string? TipoContrato = null,
-    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int? DiasVacacionesAnio = null, string? Documento = null);
+    decimal? JornadaHorasSemana = null, int? HorasObjetivoMes = null, string? Preferencias = null, string? Observaciones = null, int? DiasVacacionesAnio = null, string? Documento = null,
+    RegimenProfesional? Regimen = null, decimal? SalarioBrutoMensual = null);
 /// <summary>Una fila de la carga inicial de personal (p. ej. copiada desde Excel). La categoría se indica por su nombre.</summary>
 public sealed record FilaImportacionProfesional(string? Nombre, string? Apellidos, string? Email, string? Telefono, string? NumeroColegiado, string? Categoria, DateOnly? FechaIncorporacion);
 public sealed record SolicitudImportacionProfesionales(IReadOnlyList<FilaImportacionProfesional> Filas);

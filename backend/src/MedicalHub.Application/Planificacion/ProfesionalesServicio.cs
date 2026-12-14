@@ -26,8 +26,9 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
     public async Task<ProfesionalDto> ObtenerAsync(Guid id, CancellationToken ct)
         => SinDocumento(ADto(await BuscarAsync(id, ct), ocultarContacto: contexto.EsAlcanceRestringido()));
 
-    /// <summary>El DNI/NIE solo lo ve el administrador general.</summary>
-    private ProfesionalDto SinDocumento(ProfesionalDto d) => contexto.TieneRol(Rol.AdministradorSociedad) ? d : d with { Documento = null };
+    /// <summary>El DNI/NIE y el salario solo los ve el administrador general.</summary>
+    private ProfesionalDto SinDocumento(ProfesionalDto d)
+        => contexto.TieneRol(Rol.AdministradorSociedad) ? d : d with { Documento = null, SalarioBrutoMensual = null };
 
     /// <summary>El profesional consulta su propia ficha.</summary>
     public async Task<ProfesionalDto> MiPerfilAsync(CancellationToken ct)
@@ -36,7 +37,7 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
         var uid = contexto.UsuarioId ?? throw new ExcepcionNoAutenticado("No autenticado.");
         var p = await db.Profesionales.FirstOrDefaultAsync(x => x.UsuarioId == uid, ct)
             ?? throw new ExcepcionNoEncontrado("Su usuario no está vinculado a ninguna ficha profesional.");
-        return ADto(p, false);
+        return ADto(p, false) with { SalarioBrutoMensual = null };
     }
 
     public async Task<ProfesionalDto> CrearAsync(SolicitudProfesional s, CancellationToken ct)
@@ -159,6 +160,10 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
             s.HorasObjetivoMes, s.Preferencias, s.Observaciones);
         if (s.DiasVacacionesAnio is { } dv) p.EstablecerDiasVacaciones(dv);
         if (s.Documento is not null) p.EstablecerDocumento(s.Documento);
+        // Primero el régimen: el salario solo se admite en contratados, y pasar a autónomo lo borra.
+        // Si la petición trae régimen, su salario manda (null lo borra); si no lo trae, solo se toca el salario cuando se indica uno.
+        if (s.Regimen is { } regimen) p.EstablecerRegimen(regimen);
+        if (s.Regimen is not null || s.SalarioBrutoMensual is not null) p.EstablecerSalario(s.SalarioBrutoMensual);
         p.VincularUsuario(s.UsuarioId);
         p.EstablecerEspecialidades(s.EspecialidadesIds ?? []);
         p.EstablecerCompetencias((s.Competencias ?? []).Select(c => (c.CompetenciaId, c.VigenteHasta)));
@@ -172,5 +177,5 @@ public sealed class ProfesionalesServicio(IAppDbContext db, IContextoActual cont
         p.Especialidades.Select(e => e.EspecialidadId).ToList(),
         p.Competencias.Select(c => new CompetenciaProfesionalDto(c.CompetenciaId, c.VigenteHasta)).ToList(),
         p.ServiciosAutorizados.Select(x => x.ServicioId).ToList(),
-        p.Activo, p.FechaIncorporacion, p.Situacion, p.TipoContrato, p.JornadaHorasSemana, p.HorasObjetivoMes, p.Preferencias, p.Observaciones, p.DiasVacacionesAnio, p.Documento);
+        p.Activo, p.FechaIncorporacion, p.Situacion, p.TipoContrato, p.JornadaHorasSemana, p.HorasObjetivoMes, p.Preferencias, p.Observaciones, p.DiasVacacionesAnio, p.Documento, p.Regimen, p.SalarioBrutoMensual);
 }

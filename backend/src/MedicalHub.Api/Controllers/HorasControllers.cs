@@ -105,6 +105,15 @@ public sealed class InformesController(InformesServicio servicio) : ControllerBa
         return File(a.Contenido, a.TipoContenido, a.NombreArchivo);
     }
 
+    /// <summary>
+    /// Profesionales por régimen (autónomos primero, luego contratados) y grupo (médicos, enfermeras, celadores). Los autónomos con el importe de sus
+    /// turnos y los contratados con su salario. Solo el administrador general.
+    /// </summary>
+    [HttpGet("retribuciones")]
+    [Authorize(Politicas.AdministradorSociedad)]
+    public async Task<ActionResult<InformeRetribucionesDto>> Retribuciones([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, CancellationToken ct)
+        => await servicio.RetribucionesAsync(desde, hasta, ct);
+
     /// <summary>Coste por especialidad (turnos asignados a su tarifa + turnos extra aprobados). Los costes solo los ve el administrador general.</summary>
     [HttpGet("costes")]
     [Authorize(Politicas.AdministradorSociedad)]

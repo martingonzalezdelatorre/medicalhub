@@ -17,6 +17,54 @@ Map<String, dynamic> _filaCostes(String servicio, String centro, int profesional
       'minutos': minutos, 'costeTurnos': turnos, 'costeTurnosExtra': extras, 'sinTarifa': sinTarifa, 'costeTotal': turnos + extras, 'costePorHora': porHora,
     };
 
+Map<String, dynamic> _filaRetrib(String nombre, String categoria, int turnos, int minutos, {double? turnosImp, double? extras, double? salario, int sinTarifa = 0, double? total}) => {
+      'profesionalId': 'id-$nombre', 'profesional': nombre, 'categoria': categoria, 'turnos': turnos, 'minutos': minutos,
+      'importeTurnos': turnosImp, 'importeTurnosExtra': extras, 'salarioMensual': salario, 'sinTarifa': sinTarifa, 'total': total,
+    };
+
+Map<String, dynamic> _totRetrib(int profesionales, int turnos, int minutos, double turnosImp, double extras, double salarios, double total, {int sinTarifa = 0, int sinSalario = 0}) => {
+      'profesionales': profesionales, 'turnos': turnos, 'minutos': minutos, 'importeTurnos': turnosImp, 'importeTurnosExtra': extras, 'salarios': salarios,
+      'sinTarifa': sinTarifa, 'sinSalario': sinSalario, 'total': total,
+    };
+
+Map<String, dynamic> _grupoRetrib(String? grupo, String nombre, List<Map<String, dynamic>> filas, Map<String, dynamic> totales) =>
+    {'grupo': grupo, 'nombre': nombre, 'filas': filas, 'totales': totales};
+
+/// Autónomos (médicos Ana y Bea, enfermera Rosa), contratados (médicos Luis con salario y Hugo sin él) y una médica sin clasificar.
+Map<String, dynamic> _informeRetribuciones() => {
+      'desde': '2026-10-01', 'hasta': '2026-10-31',
+      'bloques': [
+        {
+          'regimen': 'Autonomo', 'nombre': 'Autónomos', 'totales': _totRetrib(3, 4, 1620, 1050.02, 80, 0, 1130.02, sinTarifa: 1),
+          'grupos': [
+            _grupoRetrib('Medico', 'Médicos', [
+              _filaRetrib('Ana Pons', 'Adjunto', 2, 840, turnosImp: 600.02, extras: 80, total: 680.02),
+              _filaRetrib('Bea Ríos', 'Adjunto', 1, 420, turnosImp: 300, extras: 0, total: 300),
+            ], _totRetrib(2, 3, 1260, 900.02, 80, 0, 980.02)),
+            _grupoRetrib('Enfermeria', 'Enfermeras', [
+              _filaRetrib('Rosa Gil', 'Enfermera', 1, 360, turnosImp: 150, extras: 0, sinTarifa: 1, total: 150),
+            ], _totRetrib(1, 1, 360, 150, 0, 0, 150, sinTarifa: 1)),
+          ],
+        },
+        {
+          'regimen': 'Contratado', 'nombre': 'Contratados', 'totales': _totRetrib(2, 1, 420, 0, 0, 2500.5, 2500.5, sinSalario: 1),
+          'grupos': [
+            _grupoRetrib('Medico', 'Médicos', [
+              _filaRetrib('Luis Mora', 'Adjunto', 1, 420, extras: 0, salario: 2500.5, total: 2500.5),
+              _filaRetrib('Hugo Sanz', 'Adjunto', 0, 0, extras: 0),
+            ], _totRetrib(2, 1, 420, 0, 0, 2500.5, 2500.5, sinSalario: 1)),
+          ],
+        },
+        {
+          'regimen': null, 'nombre': 'Sin clasificar', 'totales': _totRetrib(1, 1, 480, 0, 0, 0, 0),
+          'grupos': [
+            _grupoRetrib('Medico', 'Médicos', [_filaRetrib('Sara Vera', 'Adjunto', 1, 480)], _totRetrib(1, 1, 480, 0, 0, 0, 0)),
+          ],
+        },
+      ],
+      'total': _totRetrib(6, 6, 2520, 1050.02, 80, 2500.5, 3630.52, sinTarifa: 1, sinSalario: 1),
+    };
+
 Map<String, dynamic> _linea({bool registrada = false}) => {
       'asignacionId': 'a1', 'profesionalId': 'p1', 'profesional': 'Marta Gil', 'fecha': '2026-10-05', 'turno': 'Noche 22:00–08:00', 'servicio': 'Quirófano',
       'centro': 'Hospital Norte', 'esGuardia': false, 'inicioUtc': '2026-10-05T20:00:00+00:00', 'finUtc': '2026-10-06T06:00:00+00:00', 'planificadasMin': 600,
@@ -93,6 +141,8 @@ class _Servidor {
           // Un profesional trabaja en los dos servicios: 2 + 1 filas, pero 2 en el total
           'total': _filaCostes('Total', '', 2, 1410, 900.02, 80, 1, 41.70),
         });
+      case ('GET', '/api/informes/retribuciones'):
+        return json(_informeRetribuciones());
       case ('GET', '/api/informes/costes.csv'):
         return ResponseBody.fromBytes([0xEF, 0xBB, 0xBF, 0x41], 200, headers: {Headers.contentTypeHeader: ['text/csv']});
       case ('GET', '/api/horas'):
@@ -234,7 +284,62 @@ void main() {
         await abrir(t, s);
         expect(find.descendant(of: find.byType(TabBar), matching: find.text('Costes')), findsNothing, reason: rol);
         expect(s.peticiones.any((p) => p.path.startsWith('/api/informes/costes')), isFalse, reason: rol);
+        expect(find.descendant(of: find.byType(TabBar), matching: find.text('Retribuciones')), findsNothing, reason: rol);
+        expect(s.peticiones.any((p) => p.path.startsWith('/api/informes/retribuciones')), isFalse, reason: rol);
       }
+    });
+
+    testWidgets('las retribuciones salen con los autónomos primero y después los contratados, y en cada bloque médicos, enfermeras y celadores', (t) async {
+      await t.binding.setSurfaceSize(const Size(1400, 3000)); // alto: la lista es perezosa y hay que construirla entera para medir posiciones
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final s = _Servidor();
+      await abrir(t, s);
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Retribuciones')));
+      await t.pumpAndSettle();
+
+      // Orden de los títulos de bloque y de grupo, de arriba abajo
+      const titulos = ['Autónomos · 3', 'Médicos (2)', 'Enfermeras (1)', 'Contratados · 2', 'Sin clasificar · 1', 'Médicos (1)'];
+      final encontrados = <(double, String)>[];
+      for (final e in find.byType(Text).evaluate()) {
+        final texto = (e.widget as Text).data;
+        if (texto != null && titulos.contains(texto)) encontrados.add((t.getTopLeft(find.byWidget(e.widget)).dy, texto));
+      }
+      encontrados.sort((a, b) => a.$1.compareTo(b.$1));
+      expect(encontrados.map((e) => e.$2).toList(),
+          ['Autónomos · 3', 'Médicos (2)', 'Enfermeras (1)', 'Contratados · 2', 'Médicos (2)', 'Sin clasificar · 1', 'Médicos (1)']);
+
+      expect(s.peticiones.firstWhere((p) => p.path == '/api/informes/retribuciones').queryParameters['desde'], matches(RegExp(r'^\d{4}-\d{2}-01$')));
+    });
+
+    testWidgets('los autónomos se muestran con el importe de sus turnos y los contratados con su salario mensual', (t) async {
+      await t.binding.setSurfaceSize(const Size(1400, 3000));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await abrir(t, _Servidor());
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Retribuciones')));
+      await t.pumpAndSettle();
+
+      expect(find.text('Importe turnos'), findsNWidgets(2));            // una tabla por grupo de autónomos
+      expect(find.text('Salario bruto mensual'), findsOneWidget);       // solo los contratados
+      expect(find.textContaining('600,02'), findsWidgets);               // turnos de Ana
+      expect(find.textContaining('680,02'), findsOneWidget);             // total de Ana: turnos + extras
+      expect(find.textContaining('500,50'), findsWidgets);               // salario de Luis (con o sin separador de millares)
+      expect(find.text('14 h'), findsOneWidget);                         // 840 min de Ana
+      expect(find.textContaining('630,52'), findsOneWidget);             // total general
+    });
+
+    testWidgets('avisa de los contratados sin salario, de los turnos sin tarifa y de los profesionales sin clasificar', (t) async {
+      await t.binding.setSurfaceSize(const Size(1400, 3000));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await abrir(t, _Servidor());
+      await t.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Retribuciones')));
+      await t.pumpAndSettle();
+
+      expect(find.text('1 contratado sin salario informado'), findsOneWidget);
+      expect(find.text('1 turno sin tarifa (cuenta 0 €)'), findsOneWidget);
+      expect(find.textContaining('no tienen régimen'), findsOneWidget);
+      expect(find.text('Sara Vera'), findsOneWidget);
+      expect(find.text('Hugo Sanz'), findsOneWidget);                    // un contratado sin salario sigue apareciendo
+      expect(find.textContaining('no depende del filtro de servicio'), findsOneWidget);
     });
 
     testWidgets('el gestor registra horas desde el registro y la API recibe instantes UTC', (t) async {

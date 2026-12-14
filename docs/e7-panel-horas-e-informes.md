@@ -37,22 +37,40 @@ Coste = **tarifa por turno** de cada asignación no cancelada (según su tipo de
 - **Sin tarifa:** un turno cuyo tipo y perfil no tienen tarifa, o un turno extra de un perfil sin precio por hora, cuenta 0 € y se contabiliza en «Sin tarifa» para que no pase inadvertido.
 - Columnas: centro, servicio, profesionales (distintos), horas, coste de turnos, coste de turnos extra, total, coste por hora y sin tarifa. Como en el CSV de cobertura, «Total» va en la columna Servicio.
 
+### Retribuciones por profesional (`GET api/informes/retribuciones`)
+Informe **solo en pantalla** (sin CSV ni PDF por ahora), para el **administrador general** (el resto recibe 403). Filtro: periodo (máximo 366 días); no depende del servicio ni del centro.
+
+Agrupa a los profesionales primero por **régimen** y dentro de cada uno por **rango**, en este orden fijo:
+1. **Autónomos** (cuenta propia) y **Contratados** (contrato de trabajo, cuenta ajena), y al final **Sin clasificar** (los profesionales anteriores a este campo, hasta que se les asigne régimen en la ficha).
+2. En cada bloque: **Médicos**, **Enfermeras**, **Celadores** y **Otros** (perfiles sin rango). Dentro de un rango, por apellidos.
+
+- **Autónomos:** cobran por turnos. Importe = tarifa por turno de cada asignación no cancelada del periodo (tipo de turno × perfil) + turnos extra aprobados a su precio por hora. Un turno sin tarifa cuenta 0 € y se avisa en «Sin tarifa».
+- **Contratados:** cobran un **salario bruto mensual**, tal como figura en la ficha y **sin prorratear** al periodo. Sus turnos se cuentan (turnos y horas) pero **no se valoran**, y no necesitan tarifa. Los turnos extra aprobados se valoran igualmente a su precio por hora y se suman a su total.
+- **Sin base de retribución:** un contratado sin salario informado o un profesional sin clasificar tiene el total vacío (no 0 €), para que un total parcial no se confunda con lo que cobra. El informe cuenta «contratados sin salario» como aviso.
+- Entran los profesionales activos y los inactivos con actividad en el periodo; un autónomo o contratado sin turnos aparece igualmente.
+- Cada grupo lleva su fila de totales, cada bloque su total y al final hay un total general con los avisos.
+
+Datos nuevos (migración `RegimenSalarioYGrupo`, 3 columnas nulables, sin pérdida de datos):
+- `Profesional.Regimen` (`Autonomo` / `Contratado`, nulo = sin clasificar) y `Profesional.SalarioBrutoMensual` (0–1.000.000 €). El salario solo lo tiene un contratado: pasar a autónomo lo borra y enviarlo para un autónomo o sin régimen da 422. **Solo el administrador general ve el salario**, como las tarifas y el DNI/NIE: a los demás roles la API se lo devuelve vacío. Al guardar la ficha, si la petición trae el régimen, su salario manda (vacío lo borra); si no trae régimen, solo se toca el salario cuando se indica uno. Una vez clasificado no se puede volver a «sin clasificar».
+- `CategoriaProfesional.Grupo` (`Medico` / `Enfermeria` / `Celador`, nulo = sin asignar), editable en Catálogos → Perfiles. Los profesionales heredan el rango de su perfil. Al actualizar un perfil el rango se sustituye por el que llegue, por lo que la app lo reenvía siempre.
+
 Filtros: periodo (máximo 366 días), servicio y centro (y profesional en horas). Lectura: administración, coordinación y responsable de centro (con su alcance). **Exportación CSV** (`…/horas.csv`, `…/cobertura.csv`) solo para administración y coordinación: UTF-8 con BOM, separador `;`, horas con coma decimal, protección contra inyección de fórmulas y evento de seguridad `ExportacionDatos` en cada descarga.
 
 Cada profesional consulta sus propias horas (`GET api/mis-horas`), visibles en «Mi disponibilidad».
 
 ## API
-`GET api/dashboard` · `GET api/horas` · `GET api/mis-horas` · `PUT api/asignaciones/{id}/horas` · `POST api/asignaciones/{id}/horas/ajustes` · `GET api/informes/horas[.csv]` · `GET api/informes/cobertura[.csv]`
+`GET api/dashboard` · `GET api/horas` · `GET api/mis-horas` · `PUT api/asignaciones/{id}/horas` · `POST api/asignaciones/{id}/horas/ajustes` · `GET api/informes/horas[.csv]` · `GET api/informes/cobertura[.csv]` · `GET api/informes/costes[.csv]` · `GET api/informes/retribuciones`
 
 ## Interfaz (Flutter)
 - *Inicio*: tarjetas de cobertura, pendientes (enlazan a su pantalla) y turnos sin cubrir; para el profesional, próximos turnos y horas del mes.
-- *Informes* (administración, coordinación y responsable): pestañas Horas, Registro de horas (registrar y ajustar) y Cobertura, con selector de periodo y servicio y botón de CSV para los gestores.
+- *Informes* (administración, coordinación y responsable): pestañas Horas, Registro de horas (registrar y ajustar) y Cobertura, con selector de periodo y servicio y botón de CSV para los gestores. El administrador general ve además Costes y Retribuciones. La ficha del profesional (Régimen y salario bruto mensual) y Catálogos → Perfiles (Rango profesional) alimentan este último informe.
 
 ## Pruebas
 Backend: dominio 94, aplicación 35, integración 168 (cálculo en hora local, registro y ajustes con rastro, validaciones, permisos por rol, aislamiento entre sociedades, CSV con BOM, cobertura y panel por rol). Flutter: 78 tests, de los que fallan 4 de login por un cambio ajeno (fondo animado) descrito en el resumen de E6.
 
 ## Limitaciones conocidas
-- Sin exportación a Excel nativo ni PDF (el CSV abre en Excel); el diseño permite añadir otros formatos sobre los mismos informes.
+- Sin exportación a Excel nativo ni PDF (el CSV abre en Excel); el diseño permite añadir otros formatos sobre los mismos informes. El informe de retribuciones es solo en pantalla: su exportación a PDF queda pendiente (exige una dependencia nueva en la app o generarlo en el servidor).
+- Retribuciones: el salario de un contratado se muestra mensual y sin prorratear; un periodo de varios meses no lo multiplica. No se calculan retenciones, Seguridad Social ni pluses de convenio.
 - Las horas nocturnas no distinguen festivos ni categorías horarias configurables.
 - El profesional no registra sus propias horas: lo hace la coordinación.
 - La verificación en navegador con datos de demostración de las pantallas de E7 queda pendiente.

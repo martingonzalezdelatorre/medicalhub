@@ -5,6 +5,9 @@ namespace MedicalHub.Domain.Profesionales;
 
 public enum SituacionProfesional { Activo = 1, DeBaja = 2, Excedencia = 3 }
 
+/// <summary>Autónomo = cuenta propia (cobra por turnos); contratado = contrato de trabajo, por cuenta ajena (cobra un salario).</summary>
+public enum RegimenProfesional { Autonomo = 1, Contratado = 2 }
+
 public sealed class ProfesionalEspecialidad
 {
     private ProfesionalEspecialidad() { }
@@ -65,6 +68,11 @@ public sealed class Profesional : EntidadDeOrganizacion, IAuditable
     public string? Documento { get; private set; }
     /// <summary>Días de vacaciones que le corresponden por año natural.</summary>
     public int DiasVacacionesAnio { get; private set; } = 22;
+    /// <summary>Autónomo o contratado. null = sin clasificar (los profesionales anteriores a este campo).</summary>
+    public RegimenProfesional? Regimen { get; private set; }
+    public const decimal SalarioMaximo = 1_000_000m;
+    /// <summary>Salario bruto mensual en euros. Solo lo tienen los contratados; dato reservado al administrador general.</summary>
+    public decimal? SalarioBrutoMensual { get; private set; }
     public DateTimeOffset FechaCreacion { get; private set; }
 
     public IReadOnlyCollection<ProfesionalEspecialidad> Especialidades => _especialidades;
@@ -123,6 +131,23 @@ public sealed class Profesional : EntidadDeOrganizacion, IAuditable
         var numero = int.Parse((d[0] switch { 'X' => "0", 'Y' => "1", 'Z' => "2", _ => d[0].ToString() }) + d[1..8]);
         if (letras[numero % 23] != d[8]) throw new ExcepcionDominio("La letra del DNI o NIE no es correcta.");
         Documento = d;
+    }
+
+    /// <summary>Cambiar a autónomo borra el salario: quien cobra por cuenta propia no tiene salario.</summary>
+    public void EstablecerRegimen(RegimenProfesional regimen)
+    {
+        if (!Enum.IsDefined(regimen)) throw new ExcepcionDominio("El régimen del profesional no es válido.");
+        Regimen = regimen;
+        if (regimen == RegimenProfesional.Autonomo) SalarioBrutoMensual = null;
+    }
+
+    /// <summary>null quita el salario. Un importe solo se admite si el profesional es contratado.</summary>
+    public void EstablecerSalario(decimal? salarioBrutoMensual)
+    {
+        if (salarioBrutoMensual is not { } salario) { SalarioBrutoMensual = null; return; }
+        if (Regimen != RegimenProfesional.Contratado) throw new ExcepcionDominio("Solo un profesional contratado puede tener salario.");
+        if (salario is < 0 or > SalarioMaximo) throw new ExcepcionDominio($"El salario debe estar entre 0 y {SalarioMaximo:N0} euros.");
+        SalarioBrutoMensual = decimal.Round(salario, 2);
     }
 
     public void EstablecerDiasVacaciones(int dias)

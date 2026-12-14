@@ -8,7 +8,7 @@ namespace MedicalHub.Infrastructure.Persistencia.Configuraciones;
 
 internal abstract class CatalogoConfiguracion<T>(string tabla) : IEntityTypeConfiguration<T> where T : EntidadCatalogo
 {
-    public void Configure(EntityTypeBuilder<T> b)
+    public virtual void Configure(EntityTypeBuilder<T> b)
     {
         b.ToTable(tabla);
         b.HasKey(x => x.Id);
@@ -20,7 +20,14 @@ internal abstract class CatalogoConfiguracion<T>(string tabla) : IEntityTypeConf
 }
 
 internal sealed class EspecialidadConfiguracion() : CatalogoConfiguracion<Especialidad>("Especialidades");
-internal sealed class CategoriaProfesionalConfiguracion() : CatalogoConfiguracion<CategoriaProfesional>("CategoriasProfesionales");
+internal sealed class CategoriaProfesionalConfiguracion() : CatalogoConfiguracion<CategoriaProfesional>("CategoriasProfesionales")
+{
+    public override void Configure(EntityTypeBuilder<CategoriaProfesional> b)
+    {
+        base.Configure(b);
+        b.Property(x => x.Grupo).HasConversion<string>().HasMaxLength(20);
+    }
+}
 internal sealed class CompetenciaConfiguracion() : CatalogoConfiguracion<Competencia>("Competencias");
 
 internal sealed class CentroConfiguracion : IEntityTypeConfiguration<Centro>
@@ -150,6 +157,8 @@ internal sealed class ProfesionalConfiguracion :IEntityTypeConfiguration<Profesi
         b.Property(x => x.Preferencias).HasMaxLength(1000);
         b.Property(x => x.Observaciones).HasMaxLength(2000);
         b.Property(x => x.Documento).HasMaxLength(12);
+        b.Property(x => x.Regimen).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.SalarioBrutoMensual).HasPrecision(12, 2);
         b.HasOne<CategoriaProfesional>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.OrganizacionId, x.NumeroColegiado }).IsUnique().HasFilter("[NumeroColegiado] IS NOT NULL");
         b.HasIndex(x => x.UsuarioId).IsUnique().HasFilter("[UsuarioId] IS NOT NULL");

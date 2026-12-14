@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Text;
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Planificacion;
+using MedicalHub.Domain.Catalogos;
 using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Horas;
 using MedicalHub.Domain.Planificacion;
+using MedicalHub.Domain.Profesionales;
 using MedicalHub.Domain.Seguridad;
 using Microsoft.EntityFrameworkCore;
 
@@ -166,6 +168,88 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
     }
 
     private static string Euros(decimal importe) => importe.ToString("0.00", Es);
+
+    // ───────────── Retribuciones por profesional ─────────────
+
+    /// <summary>
+    /// Profesionales agrupados primero por régimen (autónomos, contratados y, al final, sin clasificar) y dentro de cada uno por grupo profesional
+    /// (médicos, enfermeras, celadores y otros). Entran los profesionales activos y los que tuvieron actividad en el periodo.
+    /// </summary>
+    public async Task<InformeRetribucionesDto> RetribucionesAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
+    {
+        contexto.ExigirOrganizacion();
+        HorasServicio.ValidarRango(desde, hasta);
+        var ids = AlcancePlanificacion.Servicios(db, contexto).Select(s => s.Id);
+        var asignadas = await (from a in db.Asignaciones.AsNoTracking()
+                               where a.Estado != EstadoAsignacion.Cancelada
+                               join t in db.Turnos on a.TurnoId equals t.Id
+                               where t.Fecha >= desde && t.Fecha <= hasta && ids.Contains(t.ServicioId)
+                               select new { a.ProfesionalId, t.TipoTurnoId, a.InicioUtc, a.FinUtc }).ToListAsync(ct);
+        var extras = await ExtrasAprobadosAsync(new FiltroHoras(desde, hasta), ct);
+
+        var conActividad = asignadas.Select(a => a.ProfesionalId).Concat(extras.Select(x => x.ProfesionalId)).Distinct().ToList();
+        var profesionales = await db.Profesionales.AsNoTracking().Where(p => p.Activo || conActividad.Contains(p.Id))
+            .Select(p => new { p.Id, p.Nombre, p.Apellidos, p.CategoriaId, p.Regimen, p.SalarioBrutoMensual }).ToListAsync(ct);
+        var categorias = await db.CategoriasProfesionales.AsNoTracking().ToDictionaryAsync(c => c.Id, c => (c.Nombre, c.Grupo), ct);
+        var tarifasTurno = await db.TarifasTurno.AsNoTracking().ToDictionaryAsync(t => (t.TipoTurnoId, t.CategoriaProfesionalId), t => t.Importe, ct);
+        var tarifasHora = await db.TarifasHora.AsNoTracking().ToDictionaryAsync(t => t.CategoriaProfesionalId, t => t.ImportePorHora, ct);
+        var asignadasPor = asignadas.ToLookup(a => a.ProfesionalId);
+        var extrasPor = extras.ToLookup(x => x.ProfesionalId, x => x.Minutos);
+
+        var filas = profesionales.Select(p =>
+        {
+            var turnos = asignadasPor[p.Id].ToList();
+            var minutos = turnos.Sum(a => CalculadoraHoras.MinutosTotales(a.InicioUtc, a.FinUtc)) + extrasPor[p.Id].Sum();
+            var autonomo = p.Regimen == RegimenProfesional.Autonomo;
+            var contratado = p.Regimen == RegimenProfesional.Contratado;
+            var sinTarifa = 0;
+
+            // Los contratados no cobran por turno: sus turnos no se valoran ni necesitan tarifa
+            decimal? importeTurnos = null;
+            if (autonomo)
+            {
+                importeTurnos = 0;
+                foreach (var a in turnos)
+                    if (tarifasTurno.TryGetValue((a.TipoTurnoId, p.CategoriaId), out var importe)) importeTurnos += importe;
+                    else sinTarifa++;
+            }
+            decimal? importeExtras = null;
+            if (autonomo || contratado)
+            {
+                importeExtras = 0;
+                foreach (var m in extrasPor[p.Id])
+                    if (tarifasHora.TryGetValue(p.CategoriaId, out var porHora)) importeExtras += decimal.Round(porHora * m / 60m, 2);
+                    else sinTarifa++;
+            }
+            var (categoria, grupo) = categorias.GetValueOrDefault(p.CategoriaId, ("—", null));
+            return (p.Apellidos, p.Nombre, p.Regimen, Grupo: grupo, Fila: new FilaRetribucionDto(p.Id, $"{p.Nombre} {p.Apellidos}".Trim(), categoria, turnos.Count,
+                minutos, importeTurnos, importeExtras, contratado ? p.SalarioBrutoMensual : null, sinTarifa));
+        }).ToList();
+
+        static TotalesRetribucionDto Totales(IReadOnlyCollection<FilaRetribucionDto> f, bool contratados) => new(f.Count, f.Sum(x => x.Turnos), f.Sum(x => x.Minutos),
+            f.Sum(x => x.ImporteTurnos ?? 0), f.Sum(x => x.ImporteTurnosExtra ?? 0), f.Sum(x => x.SalarioMensual ?? 0), f.Sum(x => x.SinTarifa),
+            contratados ? f.Count(x => x.SalarioMensual is null) : 0);
+
+        // Autónomos primero, después contratados y al final los que aún no están clasificados
+        var bloques = new List<BloqueRetribucionDto>();
+        foreach (var (regimen, nombre) in new (RegimenProfesional?, string)[]
+                 { (RegimenProfesional.Autonomo, "Autónomos"), (RegimenProfesional.Contratado, "Contratados"), (null, "Sin clasificar") })
+        {
+            var delBloque = filas.Where(f => f.Regimen == regimen).ToList();
+            if (delBloque.Count == 0) continue;
+            var grupos = new List<GrupoRetribucionDto>();
+            foreach (var (grupo, etiqueta) in new (GrupoProfesional?, string)[]
+                     { (GrupoProfesional.Medico, "Médicos"), (GrupoProfesional.Enfermeria, "Enfermeras"), (GrupoProfesional.Celador, "Celadores"), (null, "Otros") })
+            {
+                var delGrupo = delBloque.Where(f => f.Grupo == grupo).OrderBy(f => f.Apellidos).ThenBy(f => f.Nombre).Select(f => f.Fila).ToList();
+                if (delGrupo.Count > 0) grupos.Add(new GrupoRetribucionDto(grupo, etiqueta, delGrupo, Totales(delGrupo, regimen == RegimenProfesional.Contratado)));
+            }
+            var todas = delBloque.Select(f => f.Fila).ToList();
+            bloques.Add(new BloqueRetribucionDto(regimen, nombre, grupos, Totales(todas, regimen == RegimenProfesional.Contratado)));
+        }
+        return new InformeRetribucionesDto(desde, hasta, bloques, Totales(filas.Select(f => f.Fila).ToList(), true) with { SinSalario = bloques
+            .Where(b => b.Regimen == RegimenProfesional.Contratado).Sum(b => b.Totales.SinSalario) });
+    }
 
     // ───────────── Cobertura por servicio ─────────────
 

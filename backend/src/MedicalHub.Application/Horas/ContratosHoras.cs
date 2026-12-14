@@ -1,5 +1,7 @@
+using MedicalHub.Domain.Catalogos;
 using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Planificacion;
+using MedicalHub.Domain.Profesionales;
 
 namespace MedicalHub.Application.Horas;
 
@@ -51,6 +53,37 @@ public sealed record FilaInformeCostesDto(Guid ServicioId, string Servicio, stri
 }
 
 public sealed record InformeCostesDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<FilaInformeCostesDto> Filas, FilaInformeCostesDto Total);
+
+// ── Retribuciones por profesional ──
+/// <summary>
+/// Un profesional en el informe de retribuciones. Los autónomos cobran por turnos (<paramref name="ImporteTurnos"/>); los contratados, un salario
+/// (<paramref name="SalarioMensual"/>) y su <paramref name="ImporteTurnos"/> es null porque no cobran por turno. Los turnos extra aprobados se valoran
+/// a su precio por hora en ambos casos. Sin régimen asignado no se calcula ningún importe.
+/// </summary>
+/// <param name="SalarioMensual">Bruto mensual tal como figura en la ficha, sin prorratear al periodo. null en autónomos o si no se ha informado.</param>
+public sealed record FilaRetribucionDto(Guid ProfesionalId, string Profesional, string Categoria, int Turnos, int Minutos, decimal? ImporteTurnos,
+    decimal? ImporteTurnosExtra, decimal? SalarioMensual, int SinTarifa)
+{
+    /// <summary>
+    /// null si no hay base de retribución: un contratado sin salario o un profesional sin clasificar. Así un total parcial (solo turnos extra)
+    /// no se confunde con lo que realmente cobra; sus turnos extra siguen visibles en su propia columna.
+    /// </summary>
+    public decimal? Total => ImporteTurnos is null && SalarioMensual is null
+        ? null : (ImporteTurnos ?? 0) + (ImporteTurnosExtra ?? 0) + (SalarioMensual ?? 0);
+}
+
+public sealed record TotalesRetribucionDto(int Profesionales, int Turnos, int Minutos, decimal ImporteTurnos, decimal ImporteTurnosExtra, decimal Salarios,
+    int SinTarifa, int SinSalario)
+{
+    public decimal Total => ImporteTurnos + ImporteTurnosExtra + Salarios;
+}
+
+public sealed record GrupoRetribucionDto(GrupoProfesional? Grupo, string Nombre, IReadOnlyList<FilaRetribucionDto> Filas, TotalesRetribucionDto Totales);
+
+/// <param name="Regimen">null = profesionales sin clasificar como autónomos o contratados.</param>
+public sealed record BloqueRetribucionDto(RegimenProfesional? Regimen, string Nombre, IReadOnlyList<GrupoRetribucionDto> Grupos, TotalesRetribucionDto Totales);
+
+public sealed record InformeRetribucionesDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<BloqueRetribucionDto> Bloques, TotalesRetribucionDto Total);
 
 public sealed record FilaInformeCoberturaDto(Guid ServicioId, string Servicio, string Centro, int Plazas, int Cubiertas, int VacantesAbiertas)
 {

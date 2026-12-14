@@ -2544,3 +2544,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214161629_RegimenSalarioYGrupo'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [Regimen] nvarchar(20) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214161629_RegimenSalarioYGrupo'
+)
+BEGIN
+    ALTER TABLE [Profesionales] ADD [SalarioBrutoMensual] decimal(12,2) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214161629_RegimenSalarioYGrupo'
+)
+BEGIN
+    ALTER TABLE [CategoriasProfesionales] ADD [Grupo] nvarchar(20) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214161629_RegimenSalarioYGrupo'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261214161629_RegimenSalarioYGrupo', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

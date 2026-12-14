@@ -18,7 +18,7 @@ enum TipoCatalogo {
 
 @JsonSerializable(createToJson: false)
 class CatalogoDto {
-  const CatalogoDto({required this.id, required this.nombre, this.descripcion, required this.activa});
+  const CatalogoDto({required this.id, required this.nombre, this.descripcion, required this.activa, this.grupo});
 
   factory CatalogoDto.fromJson(Map<String, dynamic> json) => _$CatalogoDtoFromJson(json);
 
@@ -26,7 +26,13 @@ class CatalogoDto {
   final String nombre;
   final String? descripcion;
   final bool activa;
+
+  /// Solo en los perfiles profesionales: Medico, Enfermeria o Celador (null = sin asignar).
+  final String? grupo;
 }
+
+/// Rangos con los que se agrupan los perfiles en los informes de personal, en el orden en que se muestran.
+const rangosProfesionales = ['Medico', 'Enfermeria', 'Celador'];
 
 class CatalogosRepositorio {
   CatalogosRepositorio(this._dio);
@@ -37,11 +43,12 @@ class CatalogosRepositorio {
         return [for (final j in r.data!) CatalogoDto.fromJson(j as Map<String, dynamic>)];
       });
 
-  Future<void> crear(TipoCatalogo tipo, String nombre, String? descripcion) =>
-      protegerApi(() => _dio.post<void>('/api/${tipo.ruta}', data: {'nombre': nombre, 'descripcion': descripcion}));
+  /// [grupo] solo se envía en los perfiles profesionales. Al actualizar sustituye al anterior, así que hay que pasar siempre el actual.
+  Future<void> crear(TipoCatalogo tipo, String nombre, String? descripcion, {String? grupo}) => protegerApi(() => _dio.post<void>('/api/${tipo.ruta}',
+      data: {'nombre': nombre, 'descripcion': descripcion, if (tipo == TipoCatalogo.categorias) 'grupo': grupo}));
 
-  Future<void> actualizar(TipoCatalogo tipo, String id, String nombre, String? descripcion) =>
-      protegerApi(() => _dio.put<void>('/api/${tipo.ruta}/$id', data: {'nombre': nombre, 'descripcion': descripcion}));
+  Future<void> actualizar(TipoCatalogo tipo, String id, String nombre, String? descripcion, {String? grupo}) => protegerApi(() => _dio.put<void>(
+      '/api/${tipo.ruta}/$id', data: {'nombre': nombre, 'descripcion': descripcion, if (tipo == TipoCatalogo.categorias) 'grupo': grupo}));
 
   Future<void> cambiarEstado(TipoCatalogo tipo, String id, {required bool activa}) =>
       protegerApi(() => _dio.post<void>('/api/${tipo.ruta}/$id/${activa ? 'activar' : 'desactivar'}'));

@@ -1638,4 +1638,98 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cambioPasoAplicado => 'Aplicado';
+
+  @override
+  String get informesTabRetribuciones => 'Retribuciones';
+
+  @override
+  String get informesRetribucionesNota =>
+      'Los autónomos (cuenta propia) cobran por turnos: se suma la tarifa de cada turno del periodo. Los contratados (cuenta ajena) cobran su salario bruto mensual, tal como figura en la ficha y sin prorratear al periodo; sus turnos no se valoran. En ambos, los turnos extra aprobados se valoran a su precio por hora. Este informe no depende del filtro de servicio.';
+
+  @override
+  String get retribBloqueAutonomos => 'Autónomos';
+
+  @override
+  String get retribBloqueContratados => 'Contratados';
+
+  @override
+  String get retribBloqueSinClasificar => 'Sin clasificar';
+
+  @override
+  String get retribSinClasificarAyuda =>
+      'Estos profesionales no tienen régimen. Indique si son autónomos o contratados en su ficha para ver su retribución.';
+
+  @override
+  String get retribGrupoOtros => 'Otros';
+
+  @override
+  String get colImporteTurnos => 'Importe turnos';
+
+  @override
+  String get colSalarioMensual => 'Salario bruto mensual';
+
+  @override
+  String get colTurnosExtraImporte => 'Turnos extra';
+
+  @override
+  String get retribTotalGeneral => 'Total general';
+
+  @override
+  String retribAvisoSinSalario(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n contratados sin salario informado',
+      one: '1 contratado sin salario informado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retribAvisoSinTarifa(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n turnos sin tarifa (cuentan 0 €)',
+      one: '1 turno sin tarifa (cuenta 0 €)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get campoRegimen => 'Régimen';
+
+  @override
+  String get regimenAutonomo => 'Autónomo (cuenta propia)';
+
+  @override
+  String get regimenContratado => 'Contratado (cuenta ajena)';
+
+  @override
+  String get regimenSinClasificar => 'Sin clasificar';
+
+  @override
+  String get campoSalarioMensual => 'Salario bruto mensual (€)';
+
+  @override
+  String get campoSalarioMensualAyuda => 'Solo lo ve el administrador general';
+
+  @override
+  String get campoRango => 'Rango profesional';
+
+  @override
+  String get campoRangoAyuda =>
+      'Agrupa los perfiles en los informes de personal';
+
+  @override
+  String get rangoSinAsignar => 'Sin asignar';
+
+  @override
+  String get rangoMedico => 'Médicos';
+
+  @override
+  String get rangoEnfermeria => 'Enfermeras';
+
+  @override
+  String get rangoCelador => 'Celadores';
 }

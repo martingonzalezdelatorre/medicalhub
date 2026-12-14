@@ -336,6 +336,96 @@ class InformeCostesDto {
   final FilaInformeCostesDto total;
 }
 
+// ── Retribuciones ──
+/// Un profesional en el informe de retribuciones (solo lo ve el administrador general). Los autónomos cobran por turnos ([importeTurnos]);
+/// los contratados, un salario ([salarioMensual]) y sus turnos no se valoran. [total] es null si no hay base de retribución.
+@JsonSerializable(createToJson: false)
+class FilaRetribucionDto {
+  const FilaRetribucionDto({
+    required this.profesionalId,
+    required this.profesional,
+    required this.categoria,
+    required this.turnos,
+    required this.minutos,
+    this.importeTurnos,
+    this.importeTurnosExtra,
+    this.salarioMensual,
+    required this.sinTarifa,
+    this.total,
+  });
+  factory FilaRetribucionDto.fromJson(Map<String, dynamic> json) => _$FilaRetribucionDtoFromJson(json);
+
+  final String profesionalId;
+  final String profesional;
+  final String categoria;
+  final int turnos;
+  final int minutos;
+  final double? importeTurnos;
+  final double? importeTurnosExtra;
+  final double? salarioMensual;
+  final int sinTarifa;
+  final double? total;
+}
+
+@JsonSerializable(createToJson: false)
+class TotalesRetribucionDto {
+  const TotalesRetribucionDto({
+    required this.profesionales,
+    required this.turnos,
+    required this.minutos,
+    required this.importeTurnos,
+    required this.importeTurnosExtra,
+    required this.salarios,
+    required this.sinTarifa,
+    required this.sinSalario,
+    required this.total,
+  });
+  factory TotalesRetribucionDto.fromJson(Map<String, dynamic> json) => _$TotalesRetribucionDtoFromJson(json);
+
+  final int profesionales;
+  final int turnos;
+  final int minutos;
+  final double importeTurnos;
+  final double importeTurnosExtra;
+  final double salarios;
+  final int sinTarifa;
+  final int sinSalario;
+  final double total;
+}
+
+/// Médicos, enfermeras, celadores u otros dentro de un bloque de régimen. [grupo] es Medico, Enfermeria, Celador o null (otros).
+@JsonSerializable(createToJson: false)
+class GrupoRetribucionDto {
+  const GrupoRetribucionDto({this.grupo, required this.nombre, required this.filas, required this.totales});
+  factory GrupoRetribucionDto.fromJson(Map<String, dynamic> json) => _$GrupoRetribucionDtoFromJson(json);
+
+  final String? grupo;
+  final String nombre;
+  final List<FilaRetribucionDto> filas;
+  final TotalesRetribucionDto totales;
+}
+
+/// Autónomos, contratados o sin clasificar. [regimen] es Autonomo, Contratado o null (sin clasificar).
+@JsonSerializable(createToJson: false)
+class BloqueRetribucionDto {
+  const BloqueRetribucionDto({this.regimen, required this.nombre, required this.grupos, required this.totales});
+  factory BloqueRetribucionDto.fromJson(Map<String, dynamic> json) => _$BloqueRetribucionDtoFromJson(json);
+
+  final String? regimen;
+  final String nombre;
+  final List<GrupoRetribucionDto> grupos;
+  final TotalesRetribucionDto totales;
+}
+
+@JsonSerializable(createToJson: false)
+class InformeRetribucionesDto {
+  const InformeRetribucionesDto({required this.bloques, required this.total});
+  factory InformeRetribucionesDto.fromJson(Map<String, dynamic> json) => _$InformeRetribucionesDtoFromJson(json);
+
+  final List<BloqueRetribucionDto> bloques;
+  final TotalesRetribucionDto total;
+}
+
 /// Periodo y filtros de los informes.
 class FiltroInforme {
   const FiltroInforme({required this.desde, required this.hasta, this.servicioId, this.centroId});
@@ -374,6 +464,10 @@ class InformesRepositorio {
   Future<InformeCostesDto> informeCostes(FiltroInforme f) =>
       protegerApi(() async => InformeCostesDto.fromJson((await _dio.get<Map<String, dynamic>>('/api/informes/costes', queryParameters: f.consulta)).data!));
 
+  /// Solo depende del periodo: el servicio o el centro no acotan este informe.
+  Future<InformeRetribucionesDto> informeRetribuciones(FiltroInforme f) => protegerApi(() async => InformeRetribucionesDto.fromJson(
+      (await _dio.get<Map<String, dynamic>>('/api/informes/retribuciones', queryParameters: {'desde': fechaParaApi(f.desde), 'hasta': fechaParaApi(f.hasta)})).data!));
+
   Future<List<LineaHorasDto>> lineas(FiltroInforme f) => protegerApi(() async => _lista(await _dio.get<List<dynamic>>('/api/horas', queryParameters: f.consulta)));
 
   Future<List<LineaHorasDto>> mias(DateTime desde, DateTime hasta) => protegerApi(() async =>
@@ -400,7 +494,9 @@ final informeHorasProvider = FutureProvider.autoDispose.family<InformeHorasDto, 
 final informeCoberturaProvider =
     FutureProvider.autoDispose.family<InformeCoberturaDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeCobertura(f));
 final informeCostesProvider = FutureProvider.autoDispose.family<InformeCostesDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeCostes(f));
-final lineasHorasProvider = FutureProvider.autoDispose.family<List<LineaHorasDto>, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).lineas(f));
+final informeRetribucionesProvider =
+    FutureProvider.autoDispose.family<InformeRetribucionesDto, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).informeRetribuciones(f));
+final lineasHorasProvider =FutureProvider.autoDispose.family<List<LineaHorasDto>, FiltroInforme>((ref, f) => ref.watch(informesRepositorioProvider).lineas(f));
 final misHorasProvider = FutureProvider.autoDispose<List<LineaHorasDto>>((ref) {
   final hoy = DateTime.now();
   return ref.watch(informesRepositorioProvider).mias(hoy.subtract(const Duration(days: 30)), hoy);

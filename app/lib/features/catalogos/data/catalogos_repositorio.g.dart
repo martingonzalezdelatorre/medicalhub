@@ -11,4 +11,5 @@ CatalogoDto _$CatalogoDtoFromJson(Map<String, dynamic> json) => CatalogoDto(
   nombre: json['nombre'] as String,
   descripcion: json['descripcion'] as String?,
   activa: json['activa'] as bool,
+  grupo: json['grupo'] as String?,
 );

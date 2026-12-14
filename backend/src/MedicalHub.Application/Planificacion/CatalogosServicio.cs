@@ -24,6 +24,7 @@ public sealed class CatalogosServicio(IAppDbContext db, IContextoActual contexto
         await ComprobarDuplicadoAsync<T>(s.Nombre, null, ct);
 
         var entidad = T.Crear(org, s.Nombre, s.Descripcion, reloj.GetUtcNow());
+        if (entidad is CategoriaProfesional categoria) categoria.EstablecerGrupo(s.Grupo);
         db.Set<T>().Add(entidad);
         await db.SaveChangesAsync(ct);
         return ADto(entidad);
@@ -35,6 +36,7 @@ public sealed class CatalogosServicio(IAppDbContext db, IContextoActual contexto
         var entidad = await BuscarAsync<T>(id, ct);
         await ComprobarDuplicadoAsync<T>(s.Nombre, id, ct);
         entidad.Actualizar(s.Nombre, s.Descripcion);
+        if (entidad is CategoriaProfesional categoria) categoria.EstablecerGrupo(s.Grupo);
         await db.SaveChangesAsync(ct);
         return ADto(entidad);
     }
@@ -56,5 +58,5 @@ public sealed class CatalogosServicio(IAppDbContext db, IContextoActual contexto
             throw new ExcepcionConflicto("Ya existe un elemento con ese nombre.");
     }
 
-    private static CatalogoDto ADto(EntidadCatalogo c) => new(c.Id, c.Nombre, c.Descripcion, c.Activa);
+    private static CatalogoDto ADto(EntidadCatalogo c) => new(c.Id, c.Nombre, c.Descripcion, c.Activa, (c as CategoriaProfesional)?.Grupo);
 }

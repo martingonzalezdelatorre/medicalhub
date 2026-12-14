@@ -3054,6 +3054,156 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Aplicado'**
   String get cambioPasoAplicado;
+
+  /// No description provided for @informesTabRetribuciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Retribuciones'**
+  String get informesTabRetribuciones;
+
+  /// No description provided for @informesRetribucionesNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Los autónomos (cuenta propia) cobran por turnos: se suma la tarifa de cada turno del periodo. Los contratados (cuenta ajena) cobran su salario bruto mensual, tal como figura en la ficha y sin prorratear al periodo; sus turnos no se valoran. En ambos, los turnos extra aprobados se valoran a su precio por hora. Este informe no depende del filtro de servicio.'**
+  String get informesRetribucionesNota;
+
+  /// No description provided for @retribBloqueAutonomos.
+  ///
+  /// In es, this message translates to:
+  /// **'Autónomos'**
+  String get retribBloqueAutonomos;
+
+  /// No description provided for @retribBloqueContratados.
+  ///
+  /// In es, this message translates to:
+  /// **'Contratados'**
+  String get retribBloqueContratados;
+
+  /// No description provided for @retribBloqueSinClasificar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin clasificar'**
+  String get retribBloqueSinClasificar;
+
+  /// No description provided for @retribSinClasificarAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Estos profesionales no tienen régimen. Indique si son autónomos o contratados en su ficha para ver su retribución.'**
+  String get retribSinClasificarAyuda;
+
+  /// No description provided for @retribGrupoOtros.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros'**
+  String get retribGrupoOtros;
+
+  /// No description provided for @colImporteTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Importe turnos'**
+  String get colImporteTurnos;
+
+  /// No description provided for @colSalarioMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Salario bruto mensual'**
+  String get colSalarioMensual;
+
+  /// No description provided for @colTurnosExtraImporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos extra'**
+  String get colTurnosExtraImporte;
+
+  /// No description provided for @retribTotalGeneral.
+  ///
+  /// In es, this message translates to:
+  /// **'Total general'**
+  String get retribTotalGeneral;
+
+  /// No description provided for @retribAvisoSinSalario.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 contratado sin salario informado} other{{n} contratados sin salario informado}}'**
+  String retribAvisoSinSalario(int n);
+
+  /// No description provided for @retribAvisoSinTarifa.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 turno sin tarifa (cuenta 0 €)} other{{n} turnos sin tarifa (cuentan 0 €)}}'**
+  String retribAvisoSinTarifa(int n);
+
+  /// No description provided for @campoRegimen.
+  ///
+  /// In es, this message translates to:
+  /// **'Régimen'**
+  String get campoRegimen;
+
+  /// No description provided for @regimenAutonomo.
+  ///
+  /// In es, this message translates to:
+  /// **'Autónomo (cuenta propia)'**
+  String get regimenAutonomo;
+
+  /// No description provided for @regimenContratado.
+  ///
+  /// In es, this message translates to:
+  /// **'Contratado (cuenta ajena)'**
+  String get regimenContratado;
+
+  /// No description provided for @regimenSinClasificar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin clasificar'**
+  String get regimenSinClasificar;
+
+  /// No description provided for @campoSalarioMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Salario bruto mensual (€)'**
+  String get campoSalarioMensual;
+
+  /// No description provided for @campoSalarioMensualAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo lo ve el administrador general'**
+  String get campoSalarioMensualAyuda;
+
+  /// No description provided for @campoRango.
+  ///
+  /// In es, this message translates to:
+  /// **'Rango profesional'**
+  String get campoRango;
+
+  /// No description provided for @campoRangoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrupa los perfiles en los informes de personal'**
+  String get campoRangoAyuda;
+
+  /// No description provided for @rangoSinAsignar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin asignar'**
+  String get rangoSinAsignar;
+
+  /// No description provided for @rangoMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Médicos'**
+  String get rangoMedico;
+
+  /// No description provided for @rangoEnfermeria.
+  ///
+  /// In es, this message translates to:
+  /// **'Enfermeras'**
+  String get rangoEnfermeria;
+
+  /// No description provided for @rangoCelador.
+  ///
+  /// In es, this message translates to:
+  /// **'Celadores'**
+  String get rangoCelador;
 }
 
 class _AppLocalizationsDelegate

@@ -227,3 +227,65 @@ InformeCostesDto _$InformeCostesDtoFromJson(Map<String, dynamic> json) =>
         json['total'] as Map<String, dynamic>,
       ),
     );
+
+FilaRetribucionDto _$FilaRetribucionDtoFromJson(Map<String, dynamic> json) =>
+    FilaRetribucionDto(
+      profesionalId: json['profesionalId'] as String,
+      profesional: json['profesional'] as String,
+      categoria: json['categoria'] as String,
+      turnos: (json['turnos'] as num).toInt(),
+      minutos: (json['minutos'] as num).toInt(),
+      importeTurnos: (json['importeTurnos'] as num?)?.toDouble(),
+      importeTurnosExtra: (json['importeTurnosExtra'] as num?)?.toDouble(),
+      salarioMensual: (json['salarioMensual'] as num?)?.toDouble(),
+      sinTarifa: (json['sinTarifa'] as num).toInt(),
+      total: (json['total'] as num?)?.toDouble(),
+    );
+
+TotalesRetribucionDto _$TotalesRetribucionDtoFromJson(
+  Map<String, dynamic> json,
+) => TotalesRetribucionDto(
+  profesionales: (json['profesionales'] as num).toInt(),
+  turnos: (json['turnos'] as num).toInt(),
+  minutos: (json['minutos'] as num).toInt(),
+  importeTurnos: (json['importeTurnos'] as num).toDouble(),
+  importeTurnosExtra: (json['importeTurnosExtra'] as num).toDouble(),
+  salarios: (json['salarios'] as num).toDouble(),
+  sinTarifa: (json['sinTarifa'] as num).toInt(),
+  sinSalario: (json['sinSalario'] as num).toInt(),
+  total: (json['total'] as num).toDouble(),
+);
+
+GrupoRetribucionDto _$GrupoRetribucionDtoFromJson(Map<String, dynamic> json) =>
+    GrupoRetribucionDto(
+      grupo: json['grupo'] as String?,
+      nombre: json['nombre'] as String,
+      filas: (json['filas'] as List<dynamic>)
+          .map((e) => FilaRetribucionDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      totales: TotalesRetribucionDto.fromJson(
+        json['totales'] as Map<String, dynamic>,
+      ),
+    );
+
+BloqueRetribucionDto _$BloqueRetribucionDtoFromJson(
+  Map<String, dynamic> json,
+) => BloqueRetribucionDto(
+  regimen: json['regimen'] as String?,
+  nombre: json['nombre'] as String,
+  grupos: (json['grupos'] as List<dynamic>)
+      .map((e) => GrupoRetribucionDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  totales: TotalesRetribucionDto.fromJson(
+    json['totales'] as Map<String, dynamic>,
+  ),
+);
+
+InformeRetribucionesDto _$InformeRetribucionesDtoFromJson(
+  Map<String, dynamic> json,
+) => InformeRetribucionesDto(
+  bloques: (json['bloques'] as List<dynamic>)
+      .map((e) => BloqueRetribucionDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  total: TotalesRetribucionDto.fromJson(json['total'] as Map<String, dynamic>),
+);
