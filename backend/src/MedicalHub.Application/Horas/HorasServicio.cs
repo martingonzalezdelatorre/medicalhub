@@ -92,7 +92,7 @@ public sealed class HorasServicio(IAppDbContext db, IContextoActual contexto, Ti
                 join c in db.Centros on s.CentroId equals c.Id
                 join tt in db.TiposTurno on t.TipoTurnoId equals tt.Id
                 join p in db.Profesionales on a.ProfesionalId equals p.Id
-                select new { a.Id, a.ProfesionalId, Prof = p.Nombre + " " + p.Apellidos, t.Fecha, a.InicioUtc, a.FinUtc, Tipo = tt.Nombre, tt.EsGuardia,
+                select new { a.Id, a.ProfesionalId, Prof = p.Nombre + " " + p.Apellidos, t.Fecha, a.InicioUtc, a.FinUtc, Tipo = tt.Nombre, tt.EsGuardia, tt.Naturaleza,
                              Servicio = s.Nombre, ServicioId = s.Id, Centro = c.Nombre, CentroId = c.Id, c.ZonaHoraria };
         if (f.ProfesionalId is { } pid) q = q.Where(x => x.ProfesionalId == pid);
         if (f.ServicioId is { } sid) q = q.Where(x => x.ServicioId == sid);
@@ -121,7 +121,7 @@ public sealed class HorasServicio(IAppDbContext db, IContextoActual contexto, Ti
                 r?.Id, r?.InicioRealUtc, r?.FinRealUtc, r?.Minutos,
                 r is null ? null : CalculadoraHoras.MinutosNocturnos(x.ZonaHoraria, r.InicioRealUtc, r.FinRealUtc),
                 minAjustes, r is null ? null : r.Minutos + minAjustes,
-                suyos.Select(j => new AjusteHorasDto(j.Minutos, j.Motivo, usuarios.GetValueOrDefault(j.UsuarioId, "—"), j.Fecha)).ToList());
+                suyos.Select(j => new AjusteHorasDto(j.Minutos, j.Motivo, usuarios.GetValueOrDefault(j.UsuarioId, "—"), j.Fecha)).ToList(), x.Naturaleza);
         }).ToList();
     }
 }

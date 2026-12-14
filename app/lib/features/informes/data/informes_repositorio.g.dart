@@ -155,6 +155,18 @@ FilaInformeHorasDto _$FilaInformeHorasDtoFromJson(Map<String, dynamic> json) =>
       nocturnasRealMin: (json['nocturnasRealMin'] as num).toInt(),
       ajustesMin: (json['ajustesMin'] as num).toInt(),
       efectivasMin: (json['efectivasMin'] as num).toInt(),
+      ordinariasPlanMin: (json['ordinariasPlanMin'] as num?)?.toInt() ?? 0,
+      guardiasPlanMin: (json['guardiasPlanMin'] as num?)?.toInt() ?? 0,
+      extraordinariasPlanMin:
+          (json['extraordinariasPlanMin'] as num?)?.toInt() ?? 0,
+      turnosExtra: (json['turnosExtra'] as num?)?.toInt() ?? 0,
+      turnosExtraMin: (json['turnosExtraMin'] as num?)?.toInt() ?? 0,
+      ordinariasEfectivasMin:
+          (json['ordinariasEfectivasMin'] as num?)?.toInt() ?? 0,
+      guardiasEfectivasMin:
+          (json['guardiasEfectivasMin'] as num?)?.toInt() ?? 0,
+      extraordinariasEfectivasMin:
+          (json['extraordinariasEfectivasMin'] as num?)?.toInt() ?? 0,
     );
 
 InformeHorasDto _$InformeHorasDtoFromJson(Map<String, dynamic> json) =>

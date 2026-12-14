@@ -1034,6 +1034,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get colTotal => 'Total';
 
   @override
+  String get informesDesgloseTitulo => 'Ordinarias, guardias y extraordinarias';
+
+  @override
+  String get informesDesgloseNota =>
+      '«Plan.» son las horas de los turnos asignados y «efect.» las horas registradas más ajustes. Las extraordinarias efectivas incluyen los turnos extra aprobados, que son horas ya trabajadas y no planificadas; los pendientes o rechazados no cuentan.';
+
+  @override
+  String get colOrdinariasPlan => 'Ordinarias plan.';
+
+  @override
+  String get colGuardiasPlan => 'Guardias plan.';
+
+  @override
+  String get colExtraordinariasPlan => 'Extraord. plan.';
+
+  @override
+  String get colOrdinariasEfec => 'Ordinarias efect.';
+
+  @override
+  String get colGuardiasEfec => 'Guardias efect.';
+
+  @override
+  String get colExtraordinariasEfec => 'Extraord. efect.';
+
+  @override
+  String get colTurnosExtraAprobados => 'Turnos extra aprobados';
+
+  @override
   String get colPlazas => 'Plazas';
 
   @override

@@ -73,6 +73,130 @@ public class HorasInformesTests(FabricaApi fabrica)
         Assert.Equal(570, fila.GetProperty("efectivasMin").GetInt32());
     }
 
+    // ── Ordinarias, guardias y extraordinarias ──
+
+    private async Task<Guid> TipoAsync(Escenario e, string nombre, string inicio, string fin, bool esGuardia = false, string? naturaleza = null)
+        => (await Planif.LeerAsync<IdDto>(await e.C.PostAsJsonAsync($"/api/servicios/{e.Servicio}/tipos-turno",
+            new { nombre, horaInicio = inicio, horaFin = fin, esGuardia, naturaleza }), HttpStatusCode.Created)).Id;
+
+    [Fact]
+    public async Task El_informe_separa_horas_ordinarias_guardias_y_extraordinarias_segun_la_naturaleza_del_turno()
+    {
+        var e = await Escenario.CrearAsync(fabrica);
+        var refuerzo = await TipoAsync(e, "Refuerzo", "16:00", "20:00", naturaleza: "Extraordinario");
+        var guardiaLoc = await TipoAsync(e, "Guardia heredada", "08:00", "15:00", esGuardia: true);                       // sin naturaleza: cuenta como guardia
+        var guardiaPres = await TipoAsync(e, "Guardia presencia", "08:00", "20:00", naturaleza: "GuardiaPresencia");
+        var req = await e.C.PutAsJsonAsync($"/api/servicios/{e.Servicio}/requisitos", new
+        {
+            requisitos = new object[]
+            {
+                new { tipoTurnoId = e.Manana, numeroProfesionales = 2, categoriaProfesionalId = (Guid?)null },
+                new { tipoTurnoId = e.Noche, numeroProfesionales = 1, categoriaProfesionalId = (Guid?)e.Adjunto },
+                new { tipoTurnoId = refuerzo, numeroProfesionales = 1, categoriaProfesionalId = (Guid?)null },
+                new { tipoTurnoId = guardiaLoc, numeroProfesionales = 1, categoriaProfesionalId = (Guid?)null },
+                new { tipoTurnoId = guardiaPres, numeroProfesionales = 1, categoriaProfesionalId = (Guid?)null }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, req.StatusCode);
+        await e.GenerarTurnosAsync("2026-10-05", "2026-10-11");
+        var (prof, _, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Marta");
+
+        var noche = await e.AsignarOkAsync(await e.NecesidadAsync(Lunes, e.Noche), prof);                         // ordinaria 10 h
+        await e.AsignarOkAsync(await e.NecesidadAsync(Martes, e.Manana), prof);                                   // ordinaria 7 h
+        var extra = await e.AsignarOkAsync(await e.NecesidadAsync("2026-10-07", refuerzo), prof);                 // extraordinaria 4 h
+        var guardia = await e.AsignarOkAsync(await e.NecesidadAsync("2026-10-08", guardiaLoc), prof);             // guardia 7 h
+        await e.AsignarOkAsync(await e.NecesidadAsync("2026-10-09", guardiaPres), prof);                          // guardia 12 h
+
+        // Horario de verano en Madrid: hora local − 2 h = UTC
+        Assert.Equal(HttpStatusCode.OK, (await e.C.PutAsJsonAsync($"/api/asignaciones/{noche}/horas", new { inicioUtc = "2026-10-05T20:00:00Z", finUtc = "2026-10-06T06:30:00Z" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await e.C.PutAsJsonAsync($"/api/asignaciones/{extra}/horas", new { inicioUtc = "2026-10-07T14:00:00Z", finUtc = "2026-10-07T18:30:00Z" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await e.C.PutAsJsonAsync($"/api/asignaciones/{guardia}/horas", new { inicioUtc = "2026-10-08T06:00:00Z", finUtc = "2026-10-08T13:00:00Z" })).StatusCode);
+
+        var informe = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?{Periodo()}", AyudaSesion.Json);
+        var fila = Assert.Single(informe.GetProperty("filas").EnumerateArray());
+        Assert.Equal(5, fila.GetProperty("turnos").GetInt32());
+        Assert.Equal(2, fila.GetProperty("guardias").GetInt32());
+        Assert.Equal(1020 + 240 + 420 + 720, fila.GetProperty("planificadasMin").GetInt32());
+        Assert.Equal(1020, fila.GetProperty("ordinariasPlanMin").GetInt32());
+        Assert.Equal(420 + 720, fila.GetProperty("guardiasPlanMin").GetInt32());
+        Assert.Equal(240, fila.GetProperty("extraordinariasPlanMin").GetInt32());
+        Assert.Equal(630, fila.GetProperty("ordinariasEfectivasMin").GetInt32());
+        Assert.Equal(420, fila.GetProperty("guardiasEfectivasMin").GetInt32());
+        Assert.Equal(270, fila.GetProperty("extraordinariasEfectivasMin").GetInt32());
+        Assert.Equal(630 + 420 + 270, fila.GetProperty("efectivasMin").GetInt32());
+        Assert.Equal(0, fila.GetProperty("turnosExtra").GetInt32());
+
+        // El total coincide con la única fila
+        var total = informe.GetProperty("total");
+        Assert.Equal(1020, total.GetProperty("ordinariasPlanMin").GetInt32());
+        Assert.Equal(270, total.GetProperty("extraordinariasEfectivasMin").GetInt32());
+    }
+
+    [Fact]
+    public async Task Los_turnos_extra_aprobados_suman_como_extraordinarias_y_los_pendientes_o_rechazados_no()
+    {
+        var e = await Escenario.CrearAsync(fabrica);
+        string Dia(int atras) => $"{DateTime.UtcNow.AddDays(-atras):yyyy-MM-dd}";
+        await e.GenerarTurnosAsync(Dia(10), Dia(4));
+        var (prof, cliente, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Marta");
+        await e.AsignarOkAsync(await e.NecesidadAsync(Dia(8), e.Manana), prof);                                   // ordinaria planificada 7 h
+        var (solo, clienteSolo, _, _) = await e.ProfesionalConUsuarioAsync(nombre: "Zoe");                         // solo turnos extra, sin planificación
+
+        async Task<Guid> Solicitar(HttpClient c, string fecha, string inicio, string fin)
+            => (await Planif.LeerAsync<JsonElement>(await c.PostAsJsonAsync("/api/turnos-extra", new { fecha, inicio, fin, motivo = "Me quedé" }))).GetProperty("id").GetGuid();
+        var aprobado1 = await Solicitar(cliente, Dia(2), "15:00", "19:00");                                        // 4 h
+        var aprobado2 = await Solicitar(cliente, Dia(3), "10:00", "11:00");                                        // 1 h
+        var pendiente = await Solicitar(cliente, Dia(1), "10:00", "12:00");                                        // 2 h, sin resolver
+        var rechazado = await Solicitar(cliente, Dia(5), "10:00", "13:00");                                        // 3 h
+        var deZoe = await Solicitar(clienteSolo, Dia(2), "08:00", "10:00");                                        // 2 h
+        foreach (var id in new[] { aprobado1, aprobado2, deZoe })
+            Assert.Equal(HttpStatusCode.OK, (await e.C.PostAsync($"/api/turnos-extra/{id}/aprobar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await e.C.PostAsJsonAsync($"/api/turnos-extra/{rechazado}/rechazar", new { motivo = "No autorizado por coordinación" })).StatusCode);
+        Assert.NotEqual(Guid.Empty, pendiente);
+
+        var q = $"desde={Dia(10)}&hasta={Dia(0)}";
+        var informe = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?{q}", AyudaSesion.Json);
+        var filas = informe.GetProperty("filas").EnumerateArray().ToDictionary(f => f.GetProperty("profesionalId").GetGuid());
+        Assert.Equal(2, filas.Count);                                                                               // «Zoe» aparece aunque no tenga turnos planificados
+
+        var marta = filas[prof];
+        Assert.Equal(420, marta.GetProperty("ordinariasPlanMin").GetInt32());
+        Assert.Equal(2, marta.GetProperty("turnosExtra").GetInt32());
+        Assert.Equal(300, marta.GetProperty("turnosExtraMin").GetInt32());
+        Assert.Equal(300, marta.GetProperty("extraordinariasEfectivasMin").GetInt32());
+        Assert.Equal(0, marta.GetProperty("extraordinariasPlanMin").GetInt32());                                    // lo extra no estaba planificado
+        Assert.Equal(0, marta.GetProperty("efectivasMin").GetInt32());                                              // sin horas registradas de turnos planificados
+
+        var zoe = filas[solo];
+        Assert.Equal("Zoe", zoe.GetProperty("profesional").GetString()!.Split(' ')[0]);
+        Assert.Equal(0, zoe.GetProperty("turnos").GetInt32());
+        Assert.Equal(1, zoe.GetProperty("turnosExtra").GetInt32());
+        Assert.Equal(120, zoe.GetProperty("extraordinariasEfectivasMin").GetInt32());
+
+        var total = informe.GetProperty("total");
+        Assert.Equal(3, total.GetProperty("turnosExtra").GetInt32());
+        Assert.Equal(420, total.GetProperty("turnosExtraMin").GetInt32());
+        Assert.Equal(420, total.GetProperty("extraordinariasEfectivasMin").GetInt32());
+
+        // Los filtros de periodo y de centro/profesional también acotan los turnos extra
+        var soloUnDia = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?desde={Dia(2)}&hasta={Dia(2)}", AyudaSesion.Json);
+        Assert.Equal(2, soloUnDia.GetProperty("total").GetProperty("turnosExtra").GetInt32());                      // 4 h de Marta y 2 h de Zoe
+        var otroCentro = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?{q}&centroId={Guid.NewGuid()}", AyudaSesion.Json);
+        Assert.Empty(otroCentro.GetProperty("filas").EnumerateArray());
+        var deMarta = await e.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?{q}&profesionalId={prof}", AyudaSesion.Json);
+        Assert.Single(deMarta.GetProperty("filas").EnumerateArray());
+        Assert.Equal(2, deMarta.GetProperty("total").GetProperty("turnosExtra").GetInt32());
+
+        // Otra sociedad no ve nada de esto
+        var otra = await Escenario.CrearAsync(fabrica);
+        Assert.Empty((await otra.C.GetFromJsonAsync<JsonElement>($"/api/informes/horas?{q}", AyudaSesion.Json)).GetProperty("filas").EnumerateArray());
+
+        // El CSV lleva las columnas nuevas, al final para no romper hojas ya montadas
+        var csv = Encoding.UTF8.GetString(await (await e.C.GetAsync($"/api/informes/horas.csv?{q}")).Content.ReadAsByteArrayAsync());
+        Assert.Contains("Ordinarias planificadas;Guardias planificadas;Extraordinarias planificadas;Turnos extra aprobados;Horas turnos extra", csv);
+        Assert.Contains("Marta", csv);
+    }
+
     [Fact]
     public async Task Las_horas_se_validan_y_no_se_registran_turnos_futuros_ni_ajustes_sin_registro()
     {

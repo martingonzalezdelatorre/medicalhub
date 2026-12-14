@@ -1963,6 +1963,60 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get colTotal;
 
+  /// No description provided for @informesDesgloseTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordinarias, guardias y extraordinarias'**
+  String get informesDesgloseTitulo;
+
+  /// No description provided for @informesDesgloseNota.
+  ///
+  /// In es, this message translates to:
+  /// **'«Plan.» son las horas de los turnos asignados y «efect.» las horas registradas más ajustes. Las extraordinarias efectivas incluyen los turnos extra aprobados, que son horas ya trabajadas y no planificadas; los pendientes o rechazados no cuentan.'**
+  String get informesDesgloseNota;
+
+  /// No description provided for @colOrdinariasPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordinarias plan.'**
+  String get colOrdinariasPlan;
+
+  /// No description provided for @colGuardiasPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardias plan.'**
+  String get colGuardiasPlan;
+
+  /// No description provided for @colExtraordinariasPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Extraord. plan.'**
+  String get colExtraordinariasPlan;
+
+  /// No description provided for @colOrdinariasEfec.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordinarias efect.'**
+  String get colOrdinariasEfec;
+
+  /// No description provided for @colGuardiasEfec.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardias efect.'**
+  String get colGuardiasEfec;
+
+  /// No description provided for @colExtraordinariasEfec.
+  ///
+  /// In es, this message translates to:
+  /// **'Extraord. efect.'**
+  String get colExtraordinariasEfec;
+
+  /// No description provided for @colTurnosExtraAprobados.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos extra aprobados'**
+  String get colTurnosExtraAprobados;
+
   /// No description provided for @colPlazas.
   ///
   /// In es, this message translates to:

@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using MedicalHub.Application.Comun;
 using MedicalHub.Application.Planificacion;
+using MedicalHub.Domain.Estructura;
+using MedicalHub.Domain.Horas;
 using MedicalHub.Domain.Planificacion;
 using MedicalHub.Domain.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -20,17 +22,50 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
         contexto.ExigirOrganizacion();
         HorasServicio.ValidarRango(f.Desde, f.Hasta);
         var lineas = await horas.LineasAsync(f, null, ct);
-        var filas = lineas.GroupBy(l => (l.ProfesionalId, l.Profesional)).Select(g => Fila(g.Key.ProfesionalId, g.Key.Profesional, g)).OrderBy(x => x.Profesional).ToList();
-        return new InformeHorasDto(f.Desde, f.Hasta, filas, Fila(Guid.Empty, "Total", lineas));
+        var extras = await ExtrasAprobadosAsync(f, ct);
+
+        // Un profesional aparece si tiene turnos asignados o turnos extra aprobados en el periodo.
+        var nombres = lineas.GroupBy(l => l.ProfesionalId).ToDictionary(g => g.Key, g => g.First().Profesional);
+        var sinNombre = extras.Select(x => x.ProfesionalId).Distinct().Where(id => !nombres.ContainsKey(id)).ToList();
+        if (sinNombre.Count > 0)
+            foreach (var p in await db.Profesionales.Where(p => sinNombre.Contains(p.Id)).Select(p => new { p.Id, Nombre = p.Nombre + " " + p.Apellidos }).ToListAsync(ct))
+                nombres[p.Id] = p.Nombre;
+
+        var lineasPor = lineas.ToLookup(l => l.ProfesionalId);
+        var extrasPor = extras.ToLookup(x => x.ProfesionalId, x => x.Minutos);
+        var filas = nombres.Select(n => Fila(n.Key, n.Value, lineasPor[n.Key], extrasPor[n.Key])).OrderBy(x => x.Profesional).ToList();
+        return new InformeHorasDto(f.Desde, f.Hasta, filas, Fila(Guid.Empty, "Total", lineas, extras.Select(x => x.Minutos)));
     }
 
-    private static FilaInformeHorasDto Fila(Guid id, string nombre, IEnumerable<LineaHorasDto> lineas)
+    /// <summary>Guardia si el tipo de turno lo marca o su naturaleza es de guardia; extraordinaria si su naturaleza lo es; el resto, ordinaria.</summary>
+    public static ClaseHoras Clasificar(LineaHorasDto l) => l.EsGuardia || l.Naturaleza is NaturalezaTurno.GuardiaPresencia or NaturalezaTurno.GuardiaLocalizada
+        ? ClaseHoras.Guardia
+        : l.Naturaleza == NaturalezaTurno.Extraordinario ? ClaseHoras.Extraordinaria : ClaseHoras.Ordinaria;
+
+    /// <summary>Turnos extra aprobados del periodo (por día local de inicio) dentro del alcance del usuario y de los filtros.</summary>
+    private async Task<List<(Guid ProfesionalId, int Minutos)>> ExtrasAprobadosAsync(FiltroHoras f, CancellationToken ct)
+    {
+        var servicios = AlcancePlanificacion.Servicios(db, contexto);
+        if (f.ServicioId is { } sid) servicios = servicios.Where(s => s.Id == sid);
+        if (f.CentroId is { } cid) servicios = servicios.Where(s => s.CentroId == cid);
+        var ids = servicios.Select(s => s.Id);
+        var q = db.TurnosExtra.AsNoTracking().Where(t => t.Estado == EstadoTurnoExtra.Aprobado && t.Fecha >= f.Desde && t.Fecha <= f.Hasta && ids.Contains(t.ServicioId));
+        if (f.ProfesionalId is { } pid) q = q.Where(t => t.ProfesionalId == pid);
+        return (await q.ToListAsync(ct)).Select(t => (t.ProfesionalId, t.Minutos)).ToList();
+    }
+
+    private static FilaInformeHorasDto Fila(Guid id, string nombre, IEnumerable<LineaHorasDto> lineas, IEnumerable<int> minutosExtra)
     {
         var l = lineas.ToList();
+        var extra = minutosExtra.ToList();
         var registradas = l.Where(x => x.RegistroId is not null).ToList();
+        int Plan(ClaseHoras c) => l.Where(x => Clasificar(x) == c).Sum(x => x.PlanificadasMin);
+        int Efectivas(ClaseHoras c) => registradas.Where(x => Clasificar(x) == c).Sum(x => x.EfectivasMin ?? 0);
         return new FilaInformeHorasDto(id, nombre, l.Count, l.Count(x => x.EsGuardia), l.Sum(x => x.PlanificadasMin), l.Sum(x => x.NocturnasPlanMin),
             registradas.Count, registradas.Sum(x => x.RealesMin ?? 0), registradas.Sum(x => x.NocturnasRealMin ?? 0), registradas.Sum(x => x.AjustesMin),
-            registradas.Sum(x => x.EfectivasMin ?? 0));
+            registradas.Sum(x => x.EfectivasMin ?? 0),
+            Plan(ClaseHoras.Ordinaria), Plan(ClaseHoras.Guardia), Plan(ClaseHoras.Extraordinaria), extra.Count, extra.Sum(),
+            Efectivas(ClaseHoras.Ordinaria), Efectivas(ClaseHoras.Guardia), Efectivas(ClaseHoras.Extraordinaria) + extra.Sum());
     }
 
     public async Task<ArchivoExportado> HorasCsvAsync(FiltroHoras f, CancellationToken ct)
@@ -38,12 +73,14 @@ public sealed class InformesServicio(IAppDbContext db, IContextoActual contexto,
         var informe = await HorasAsync(f, ct);
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(';', "Profesional", "Turnos", "Guardias", "Horas planificadas", "Nocturnas planificadas", "Turnos con registro", "Horas registradas",
-            "Nocturnas registradas", "Ajustes (h)", "Horas efectivas"));
+            "Nocturnas registradas", "Ajustes (h)", "Horas efectivas", "Ordinarias planificadas", "Guardias planificadas", "Extraordinarias planificadas",
+            "Turnos extra aprobados", "Horas turnos extra", "Ordinarias efectivas", "Guardias efectivas", "Extraordinarias efectivas (incl. turnos extra)"));
         foreach (var x in informe.Filas.Append(informe.Total))
             sb.AppendLine(string.Join(';', new[]
             {
                 x.Profesional, x.Turnos.ToString(Es), x.Guardias.ToString(Es), H(x.PlanificadasMin), H(x.NocturnasPlanMin), x.TurnosRegistrados.ToString(Es),
-                H(x.RealesMin), H(x.NocturnasRealMin), H(x.AjustesMin), H(x.EfectivasMin)
+                H(x.RealesMin), H(x.NocturnasRealMin), H(x.AjustesMin), H(x.EfectivasMin), H(x.OrdinariasPlanMin), H(x.GuardiasPlanMin), H(x.ExtraordinariasPlanMin),
+                x.TurnosExtra.ToString(Es), H(x.TurnosExtraMin), H(x.OrdinariasEfectivasMin), H(x.GuardiasEfectivasMin), H(x.ExtraordinariasEfectivasMin)
             }.Select(CeldaCsv)));
         return await ExportarAsync($"informe-horas-{f.Desde:yyyyMMdd}-{f.Hasta:yyyyMMdd}.csv", sb, "horas", f.Desde, f.Hasta, ct);
     }

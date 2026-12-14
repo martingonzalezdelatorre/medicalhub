@@ -210,6 +210,14 @@ class FilaInformeHorasDto {
     required this.nocturnasRealMin,
     required this.ajustesMin,
     required this.efectivasMin,
+    this.ordinariasPlanMin = 0,
+    this.guardiasPlanMin = 0,
+    this.extraordinariasPlanMin = 0,
+    this.turnosExtra = 0,
+    this.turnosExtraMin = 0,
+    this.ordinariasEfectivasMin = 0,
+    this.guardiasEfectivasMin = 0,
+    this.extraordinariasEfectivasMin = 0,
   });
   factory FilaInformeHorasDto.fromJson(Map<String, dynamic> json) => _$FilaInformeHorasDtoFromJson(json);
 
@@ -224,6 +232,28 @@ class FilaInformeHorasDto {
   final int nocturnasRealMin;
   final int ajustesMin;
   final int efectivasMin;
+
+  /// Desglose por clase. «Plan» = turnos asignados; «efectivas» = horas registradas más ajustes. Las extraordinarias efectivas incluyen
+  /// los turnos extra aprobados ([turnosExtra], [turnosExtraMin]), que son horas ya trabajadas y no planificadas.
+  @JsonKey(defaultValue: 0)
+  final int ordinariasPlanMin;
+  @JsonKey(defaultValue: 0)
+  final int guardiasPlanMin;
+  @JsonKey(defaultValue: 0)
+  final int extraordinariasPlanMin;
+  @JsonKey(defaultValue: 0)
+  final int turnosExtra;
+  @JsonKey(defaultValue: 0)
+  final int turnosExtraMin;
+  @JsonKey(defaultValue: 0)
+  final int ordinariasEfectivasMin;
+  @JsonKey(defaultValue: 0)
+  final int guardiasEfectivasMin;
+  @JsonKey(defaultValue: 0)
+  final int extraordinariasEfectivasMin;
+
+  /// Hay horas efectivas que mostrar: turnos con registro o turnos extra aprobados.
+  bool get tieneEfectivas => turnosRegistrados > 0 || turnosExtra > 0;
 }
 
 @JsonSerializable(createToJson: false)

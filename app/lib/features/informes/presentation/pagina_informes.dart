@@ -168,6 +168,39 @@ class _TablaHoras extends ConsumerWidget {
                   ],
                 )),
               ),
+              const SizedBox(height: 20),
+              Text(t.informesDesgloseTitulo, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(t.informesDesgloseNota, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Card(margin: EdgeInsets.zero, child: DataTable(
+                  columns: [
+                    DataColumn(label: Text(t.campoProfesional)),
+                    DataColumn(label: Text(t.colOrdinariasPlan), numeric: true),
+                    DataColumn(label: Text(t.colGuardiasPlan), numeric: true),
+                    DataColumn(label: Text(t.colExtraordinariasPlan), numeric: true),
+                    DataColumn(label: Text(t.colOrdinariasEfec), numeric: true),
+                    DataColumn(label: Text(t.colGuardiasEfec), numeric: true),
+                    DataColumn(label: Text(t.colExtraordinariasEfec), numeric: true),
+                    DataColumn(label: Text(t.colTurnosExtraAprobados), numeric: true),
+                  ],
+                  rows: [
+                    for (final f in [...i.filas, i.total])
+                      DataRow(cells: [
+                        DataCell(Text(f == i.total ? t.colTotal : f.profesional, style: f == i.total ? const TextStyle(fontWeight: FontWeight.bold) : null)),
+                        DataCell(Text(formatearMinutos(f.ordinariasPlanMin))),
+                        DataCell(Text(formatearMinutos(f.guardiasPlanMin))),
+                        DataCell(Text(formatearMinutos(f.extraordinariasPlanMin))),
+                        DataCell(Text(f.tieneEfectivas ? formatearMinutos(f.ordinariasEfectivasMin) : '—')),
+                        DataCell(Text(f.tieneEfectivas ? formatearMinutos(f.guardiasEfectivasMin) : '—')),
+                        DataCell(Text(f.tieneEfectivas ? formatearMinutos(f.extraordinariasEfectivasMin) : '—')),
+                        DataCell(Text(f.turnosExtra == 0 ? '—' : '${f.turnosExtra} (${formatearMinutos(f.turnosExtraMin)})')),
+                      ]),
+                  ],
+                )),
+              ),
             ]),
     );
   }

@@ -7,6 +7,9 @@ import 'ayudas_prueba.dart';
 Map<String, dynamic> _fila(String nombre, {int turnos = 2, int plan = 1020, int noc = 480, int reg = 1, int reales = 630, int ajustes = -30, int efectivas = 600}) => {
       'profesionalId': 'p1', 'profesional': nombre, 'turnos': turnos, 'guardias': 0, 'planificadasMin': plan, 'nocturnasPlanMin': noc, 'turnosRegistrados': reg,
       'realesMin': reales, 'nocturnasRealMin': 480, 'ajustesMin': ajustes, 'efectivasMin': efectivas,
+      // Desglose por clase de horas (valores distintos entre sí para poder identificar cada celda)
+      'ordinariasPlanMin': 2400, 'guardiasPlanMin': 600, 'extraordinariasPlanMin': 150,
+      'ordinariasEfectivasMin': 1500, 'guardiasEfectivasMin': 180, 'extraordinariasEfectivasMin': 330, 'turnosExtra': 2, 'turnosExtraMin': 270,
     };
 
 Map<String, dynamic> _linea({bool registrada = false}) => {
@@ -149,14 +152,31 @@ void main() {
     testWidgets('el informe de horas muestra planificadas, registradas, ajustes y total, y envía el periodo', (t) async {
       final s = _Servidor();
       await abrir(t, s);
-      expect(find.text('Marta Gil'), findsOneWidget);
+      expect(find.text('Marta Gil'), findsNWidgets(2));  // en la tabla de horas y en la de desglose
       expect(find.text('17 h'), findsWidgets);          // planificadas 1020 min
       expect(find.text('8 h'), findsWidgets);           // nocturnas 480 min
       expect(find.text('10 h'), findsWidgets);          // efectivas 600 min
-      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('Total'), findsNWidgets(2));
       final peticion = s.peticiones.firstWhere((p) => p.path == '/api/informes/horas');
       expect(peticion.queryParameters['desde'], matches(RegExp(r'^\d{4}-\d{2}-01$')));
       expect(peticion.queryParameters.containsKey('servicioId'), isFalse);
+    });
+
+    testWidgets('el informe de horas desglosa ordinarias, guardias y extraordinarias (incluidos los turnos extra aprobados)', (t) async {
+      await t.binding.setSurfaceSize(const Size(1600, 1200));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await abrir(t, _Servidor());
+      expect(find.text('Ordinarias, guardias y extraordinarias'), findsOneWidget);
+      for (final columna in ['Ordinarias plan.', 'Guardias plan.', 'Extraord. plan.', 'Ordinarias efect.', 'Guardias efect.', 'Extraord. efect.', 'Turnos extra aprobados']) {
+        expect(find.text(columna), findsOneWidget);
+      }
+      // Fila de Marta y fila de total (mismos valores en el servidor falso): cada importe aparece una vez por fila
+      expect(find.text('40 h'), findsNWidgets(2));           // ordinarias planificadas 2400 min
+      expect(find.text('2 h 30 min'), findsNWidgets(2));     // extraordinarias planificadas 150 min
+      expect(find.text('25 h'), findsNWidgets(2));           // ordinarias efectivas 1500 min
+      expect(find.text('3 h'), findsNWidgets(2));            // guardias efectivas 180 min
+      expect(find.text('5 h 30 min'), findsNWidgets(2));     // extraordinarias efectivas 330 min = 60 de turnos + 270 de turnos extra
+      expect(find.text('2 (4 h 30 min)'), findsNWidgets(2)); // turnos extra aprobados y sus horas
     });
 
     testWidgets('el informe de cobertura muestra el porcentaje con coma decimal', (t) async {

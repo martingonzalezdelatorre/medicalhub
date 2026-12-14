@@ -18,9 +18,14 @@ Si el panel no puede cargarse, la pantalla de inicio sigue mostrando el perfil.
 ## Informes
 | Informe | Contenido |
 |---|---|
-| Horas (`api/informes/horas`) | Por profesional: turnos, guardias, planificadas, nocturnas, registradas, ajustes, efectivas y totales. |
+| Horas (`api/informes/horas`) | Por profesional: turnos, guardias, planificadas, nocturnas, registradas, ajustes, efectivas y totales, más el desglose ordinarias / guardias / extraordinarias (ver abajo). |
 | Cobertura (`api/informes/cobertura`) | Por servicio: plazas, cubiertas, libres, % de cobertura, vacantes abiertas y excepciones del periodo. |
 | Registro (`api/horas`) | Asignación a asignación, para registrar y ajustar horas. |
+
+### Desglose ordinarias, guardias y extraordinarias
+Cada asignación cuenta en una sola clase, según el tipo de turno: **guardia** (marcado como guardia o de naturaleza guardia de presencia/localizada), **extraordinaria** (naturaleza «extraordinario») u **ordinaria** (el resto). Se informa en dos bases: *planificadas* (duración del turno asignado) y *efectivas* (registradas + ajustes, solo turnos con registro).
+
+Los **turnos extra aprobados** (los que añade el profesional o genera su fichaje) suman como extraordinarias efectivas, porque son horas ya trabajadas y no planificadas; los pendientes y rechazados no cuentan. Se filtran por periodo (día local de inicio), servicio, centro y profesional, con el alcance del usuario. Un profesional con solo turnos extra aparece en el informe. `efectivasMin` sigue contando solo turnos planificados, de modo que ordinarias + guardias + extraordinarias efectivas = `efectivasMin` + `turnosExtraMin`. Los campos nuevos (`ordinariasPlanMin`, `guardiasPlanMin`, `extraordinariasPlanMin`, `turnosExtra`, `turnosExtraMin`, `ordinariasEfectivasMin`, `guardiasEfectivasMin`, `extraordinariasEfectivasMin`) se añaden al final del JSON y del CSV para no romper hojas ya montadas.
 
 Filtros: periodo (máximo 366 días), servicio y centro (y profesional en horas). Lectura: administración, coordinación y responsable de centro (con su alcance). **Exportación CSV** (`…/horas.csv`, `…/cobertura.csv`) solo para administración y coordinación: UTF-8 con BOM, separador `;`, horas con coma decimal, protección contra inyección de fórmulas y evento de seguridad `ExportacionDatos` en cada descarga.
 

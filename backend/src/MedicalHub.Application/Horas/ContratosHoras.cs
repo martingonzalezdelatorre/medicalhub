@@ -1,3 +1,4 @@
+using MedicalHub.Domain.Estructura;
 using MedicalHub.Domain.Planificacion;
 
 namespace MedicalHub.Application.Horas;
@@ -7,7 +8,11 @@ public sealed record AjusteHorasDto(int Minutos, string Motivo, string Usuario, 
 /// <summary>Una asignación con sus horas planificadas y, si existe, registradas. Los minutos evitan errores de redondeo.</summary>
 public sealed record LineaHorasDto(Guid AsignacionId, Guid ProfesionalId, string Profesional, DateOnly Fecha, string Turno, string Servicio, string Centro,
     bool EsGuardia, DateTimeOffset InicioUtc, DateTimeOffset FinUtc, int PlanificadasMin, int NocturnasPlanMin, Guid? RegistroId, DateTimeOffset? InicioRealUtc,
-    DateTimeOffset? FinRealUtc, int? RealesMin, int? NocturnasRealMin, int AjustesMin, int? EfectivasMin, IReadOnlyList<AjusteHorasDto> Ajustes);
+    DateTimeOffset? FinRealUtc, int? RealesMin, int? NocturnasRealMin, int AjustesMin, int? EfectivasMin, IReadOnlyList<AjusteHorasDto> Ajustes,
+    NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario);
+
+/// <summary>Clase de horas a efectos del informe: cada asignación cuenta en una sola.</summary>
+public enum ClaseHoras { Ordinaria = 1, Guardia = 2, Extraordinaria = 3 }
 
 public sealed record SolicitudRegistroHoras(DateTimeOffset InicioUtc, DateTimeOffset FinUtc);
 
@@ -16,8 +21,16 @@ public sealed record SolicitudAjusteHoras(int Minutos, string Motivo);
 public sealed record FiltroHoras(DateOnly Desde, DateOnly Hasta, Guid? ProfesionalId = null, Guid? ServicioId = null, Guid? CentroId = null);
 
 // ── Informes ──
+/// <remarks>
+/// Desglose por clase de horas. «Plan» = horas planificadas de los turnos asignados; «Efectivas» = horas registradas más ajustes (solo turnos con registro).
+/// Extraordinarias = turnos de naturaleza extraordinaria + turnos extra aprobados; estos últimos son horas ya trabajadas, así que solo
+/// suman en las efectivas. Las guardias (presencia y localizada) van aparte. TurnosExtra/TurnosExtraMin ya están incluidos en ExtraordinariasEfectivasMin
+/// y no en EfectivasMin, que solo cuenta turnos planificados.
+/// </remarks>
 public sealed record FilaInformeHorasDto(Guid ProfesionalId, string Profesional, int Turnos, int Guardias, int PlanificadasMin, int NocturnasPlanMin,
-    int TurnosRegistrados, int RealesMin, int NocturnasRealMin, int AjustesMin, int EfectivasMin);
+    int TurnosRegistrados, int RealesMin, int NocturnasRealMin, int AjustesMin, int EfectivasMin,
+    int OrdinariasPlanMin = 0, int GuardiasPlanMin = 0, int ExtraordinariasPlanMin = 0, int TurnosExtra = 0, int TurnosExtraMin = 0,
+    int OrdinariasEfectivasMin = 0, int GuardiasEfectivasMin = 0, int ExtraordinariasEfectivasMin = 0);
 
 public sealed record InformeHorasDto(DateOnly Desde, DateOnly Hasta, IReadOnlyList<FilaInformeHorasDto> Filas, FilaInformeHorasDto Total);
 
