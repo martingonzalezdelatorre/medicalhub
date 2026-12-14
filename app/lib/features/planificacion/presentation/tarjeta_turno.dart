@@ -145,6 +145,8 @@ class TarjetaTurno extends StatelessWidget {
             const SizedBox(height: 4),
             Text(franjaTurno(turno), style: tema.textTheme.bodySmall),
             Text(turno.servicio, style: tema.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (turno.especialidadYPuesto case final texto?)
+              Text(texto, style: tema.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
             if (turno.sinCubrir && turno.plazasTotales > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -199,7 +201,7 @@ class TarjetaTurno extends StatelessWidget {
             Row(children: [
               Icon(Icons.place_outlined, size: 15, color: cs.onSurfaceVariant),
               const SizedBox(width: 4),
-              Expanded(child: Text('${turno.servicio} · ${turno.centro}', style: tema.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text('${turno.especialidadYPuesto == null ? '' : '${turno.especialidadYPuesto} · '}${turno.servicio} · ${turno.centro}', style: tema.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
             ]),
             if (turno.plazasTotales > 0) ...[
               const SizedBox(height: 10),

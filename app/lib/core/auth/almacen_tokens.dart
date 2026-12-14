@@ -12,7 +12,8 @@ class AlmacenTokensSeguro implements AlmacenTokens {
   const AlmacenTokensSeguro();
 
   static const _clave = 'medicalhub.refresco';
-  static const _almacen = FlutterSecureStorage();
+  // En macOS se usa el llavero clásico: el de protección de datos exige firmar la app con un equipo de Apple.
+  static const _almacen = FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
 
   @override
   Future<String?> leer() async {

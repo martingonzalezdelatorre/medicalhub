@@ -68,6 +68,7 @@ class TipoTurnoDto {
     this.descansoMinutos = 0,
     this.diasSemana = 127,
     this.duracionComputableHoras = 0,
+    this.esUrgencia = false,
   });
 
   factory TipoTurnoDto.fromJson(Map<String, dynamic> json) => _$TipoTurnoDtoFromJson(json);
@@ -93,6 +94,7 @@ class TipoTurnoDto {
   /// Bit 0 = lunes … bit 6 = domingo.
   final int diasSemana;
   final double duracionComputableHoras;
+  final bool esUrgencia;
 
   String get franja => '${horaInicio.substring(0, 5)}–${horaFin.substring(0, 5)}';
 }

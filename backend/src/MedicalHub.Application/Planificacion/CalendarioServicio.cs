@@ -92,11 +92,16 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
         var centros = await db.Centros.Where(c => centroIds.Contains(c.Id)).Select(c => new { c.Id, c.Nombre, c.ZonaHoraria }).ToDictionaryAsync(c => c.Id, ct);
         var tipos = await db.TiposTurno.Where(t => tipoIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
 
+        var puestoIds = turnos.Where(t => t.PuestoId != null).Select(t => t.PuestoId!.Value).Distinct().ToList();
+        var puestos = await db.Puestos.Where(p => puestoIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        var especialidades = await db.Especialidades.ToDictionaryAsync(e => e.Id, e => e.Nombre, ct);
+
         return turnos.Select(t =>
         {
             var servicio = servicios[t.ServicioId];
             var centro = centros[servicio.CentroId];
             var tipo = tipos[t.TipoTurnoId];
+            var puesto = t.PuestoId is { } pid ? puestos.GetValueOrDefault(pid) : null;
             var necesidadesTurno = necesidades.Where(n => n.TurnoId == t.Id).OrderBy(n => n.CategoriaProfesionalId == null ? 0 : 1).ToList();
 
             var necesidadesDto = necesidadesTurno.Select(n => new NecesidadDto(
@@ -116,7 +121,9 @@ public sealed class CalendarioServicio(IAppDbContext db, IContextoActual context
                 DateOnly.FromDateTime(finLocal) > t.Fecha, t.DuracionHoras,
                 servicio.CentroId, centro.Nombre, centro.ZonaHoraria, t.ServicioId, servicio.Nombre,
                 t.TipoTurnoId, tipo.Nombre, tipo.EsGuardia,
-                necesidadesDto, necesidadesTurno.Sum(n => n.NumeroPlazas), cubiertas, excedidas, tipo.Color, tipo.Naturaleza);
+                necesidadesDto, necesidadesTurno.Sum(n => n.NumeroPlazas), cubiertas, excedidas, tipo.Color, tipo.Naturaleza,
+                t.PuestoId, puesto?.Nombre, puesto?.Tipo,
+                t.EspecialidadId, t.EspecialidadId is { } eid ? especialidades.GetValueOrDefault(eid) : null, tipo.EsUrgencia);
         }).ToList();
     }
 }

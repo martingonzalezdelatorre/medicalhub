@@ -789,5 +789,37 @@
   "cambiosHistorial": "Historial",
   "cambioPasoCompanero": "Compañero",
   "cambioPasoPlanificacion": "Planificación",
-  "cambioPasoAplicado": "Aplicado"
+  "cambioPasoAplicado": "Aplicado",
+  "menuPlanilla": "Planilla",
+  "turnoDeUrgencia": "Turno de urgencia",
+  "planillaSemana": "Semana",
+  "planillaSemanaTipo": "Semana tipo",
+  "planillaPuestos": "Quirófanos y consultas",
+  "planillaGenerar": "Rellenar desde la semana tipo",
+  "planillaGenerado": "Turnos creados: {creados}. Omitidos porque ya existían o no se podían crear: {omitidos}.",
+  "@planillaGenerado": {
+    "placeholders": {
+      "creados": {
+        "type": "int"
+      },
+      "omitidos": {
+        "type": "int"
+      }
+    }
+  },
+  "planillaQuirofano": "Quirófano",
+  "planillaConsulta": "Consulta",
+  "planillaSala": "Quirófano o consulta",
+  "planillaEspecialidad": "Especialidad",
+  "planillaSinSala": "Sin sala",
+  "planillaSinEspecialidad": "Sin especialidad",
+  "planillaUrgencia": "Urgencia",
+  "planillaAnadir": "Añadir a la planilla",
+  "planillaNuevoPuesto": "Nuevo quirófano o consulta",
+  "planillaTipoPuesto": "Tipo",
+  "planillaSinServicios": "Todavía no hay servicios. Créelos en Centros.",
+  "planillaSinFranjas": "Este servicio no tiene tipos de turno. Créelos en la ficha del servicio.",
+  "planillaAyudaSemanaTipo": "Lo que ponga aquí se repite cada semana. Los turnos ya creados no cambian.",
+  "planillaSemanaAnterior": "Semana anterior",
+  "planillaSemanaSiguiente": "Semana siguiente"
 }

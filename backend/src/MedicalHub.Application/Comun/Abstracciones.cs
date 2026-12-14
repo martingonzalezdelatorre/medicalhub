@@ -32,6 +32,8 @@ public interface IAppDbContext
     DbSet<TarifaHora> TarifasHora { get; }
     DbSet<Profesional> Profesionales { get; }
     DbSet<Turno> Turnos { get; }
+    DbSet<Puesto> Puestos { get; }
+    DbSet<LineaPlanilla> LineasPlanilla { get; }
     DbSet<NecesidadCobertura> Necesidades { get; }
     DbSet<Asignacion> Asignaciones { get; }
     DbSet<Ausencia> Ausencias { get; }

@@ -77,7 +77,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2946,6 +2949,138 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Aplicado'**
   String get cambioPasoAplicado;
+
+  /// No description provided for @menuPlanilla.
+  ///
+  /// In es, this message translates to:
+  /// **'Planilla'**
+  String get menuPlanilla;
+
+  /// No description provided for @turnoDeUrgencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno de urgencia'**
+  String get turnoDeUrgencia;
+
+  /// No description provided for @planillaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana'**
+  String get planillaSemana;
+
+  /// No description provided for @planillaSemanaTipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana tipo'**
+  String get planillaSemanaTipo;
+
+  /// No description provided for @planillaPuestos.
+  ///
+  /// In es, this message translates to:
+  /// **'Quirófanos y consultas'**
+  String get planillaPuestos;
+
+  /// No description provided for @planillaGenerar.
+  ///
+  /// In es, this message translates to:
+  /// **'Rellenar desde la semana tipo'**
+  String get planillaGenerar;
+
+  /// No description provided for @planillaGenerado.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos creados: {creados}. Omitidos porque ya existían o no se podían crear: {omitidos}.'**
+  String planillaGenerado(int creados, int omitidos);
+
+  /// No description provided for @planillaQuirofano.
+  ///
+  /// In es, this message translates to:
+  /// **'Quirófano'**
+  String get planillaQuirofano;
+
+  /// No description provided for @planillaConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta'**
+  String get planillaConsulta;
+
+  /// No description provided for @planillaSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Quirófano o consulta'**
+  String get planillaSala;
+
+  /// No description provided for @planillaEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Especialidad'**
+  String get planillaEspecialidad;
+
+  /// No description provided for @planillaSinSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin sala'**
+  String get planillaSinSala;
+
+  /// No description provided for @planillaSinEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin especialidad'**
+  String get planillaSinEspecialidad;
+
+  /// No description provided for @planillaUrgencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Urgencia'**
+  String get planillaUrgencia;
+
+  /// No description provided for @planillaAnadir.
+  ///
+  /// In es, this message translates to:
+  /// **'Añadir a la planilla'**
+  String get planillaAnadir;
+
+  /// No description provided for @planillaNuevoPuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo quirófano o consulta'**
+  String get planillaNuevoPuesto;
+
+  /// No description provided for @planillaTipoPuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get planillaTipoPuesto;
+
+  /// No description provided for @planillaSinServicios.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay servicios. Créelos en Centros.'**
+  String get planillaSinServicios;
+
+  /// No description provided for @planillaSinFranjas.
+  ///
+  /// In es, this message translates to:
+  /// **'Este servicio no tiene tipos de turno. Créelos en la ficha del servicio.'**
+  String get planillaSinFranjas;
+
+  /// No description provided for @planillaAyudaSemanaTipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que ponga aquí se repite cada semana. Los turnos ya creados no cambian.'**
+  String get planillaAyudaSemanaTipo;
+
+  /// No description provided for @planillaSemanaAnterior.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana anterior'**
+  String get planillaSemanaAnterior;
+
+  /// No description provided for @planillaSemanaSiguiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana siguiente'**
+  String get planillaSemanaSiguiente;
 }
 
 class _AppLocalizationsDelegate

@@ -1582,4 +1582,75 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cambioPasoAplicado => 'Aplicado';
+
+  @override
+  String get menuPlanilla => 'Planilla';
+
+  @override
+  String get turnoDeUrgencia => 'Turno de urgencia';
+
+  @override
+  String get planillaSemana => 'Semana';
+
+  @override
+  String get planillaSemanaTipo => 'Semana tipo';
+
+  @override
+  String get planillaPuestos => 'Quirófanos y consultas';
+
+  @override
+  String get planillaGenerar => 'Rellenar desde la semana tipo';
+
+  @override
+  String planillaGenerado(int creados, int omitidos) {
+    return 'Turnos creados: $creados. Omitidos porque ya existían o no se podían crear: $omitidos.';
+  }
+
+  @override
+  String get planillaQuirofano => 'Quirófano';
+
+  @override
+  String get planillaConsulta => 'Consulta';
+
+  @override
+  String get planillaSala => 'Quirófano o consulta';
+
+  @override
+  String get planillaEspecialidad => 'Especialidad';
+
+  @override
+  String get planillaSinSala => 'Sin sala';
+
+  @override
+  String get planillaSinEspecialidad => 'Sin especialidad';
+
+  @override
+  String get planillaUrgencia => 'Urgencia';
+
+  @override
+  String get planillaAnadir => 'Añadir a la planilla';
+
+  @override
+  String get planillaNuevoPuesto => 'Nuevo quirófano o consulta';
+
+  @override
+  String get planillaTipoPuesto => 'Tipo';
+
+  @override
+  String get planillaSinServicios =>
+      'Todavía no hay servicios. Créelos en Centros.';
+
+  @override
+  String get planillaSinFranjas =>
+      'Este servicio no tiene tipos de turno. Créelos en la ficha del servicio.';
+
+  @override
+  String get planillaAyudaSemanaTipo =>
+      'Lo que ponga aquí se repite cada semana. Los turnos ya creados no cambian.';
+
+  @override
+  String get planillaSemanaAnterior => 'Semana anterior';
+
+  @override
+  String get planillaSemanaSiguiente => 'Semana siguiente';
 }

@@ -362,6 +362,44 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("Centros", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Estructura.Puesto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("OrganizacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ServicioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("VersionFila")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServicioId", "Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Puestos", (string)null);
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Estructura.RequisitoCobertura", b =>
                 {
                     b.Property<Guid>("Id")
@@ -529,6 +567,9 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("int");
 
                     b.Property<bool>("EsGuardia")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EsUrgencia")
                         .HasColumnType("bit");
 
                     b.Property<TimeOnly>("HoraFin")
@@ -1233,6 +1274,48 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.ToTable("Incidencias", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Planificacion.LineaPlanilla", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DiaSemana")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("EspecialidadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("OrganizacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PuestoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ServicioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TipoTurnoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("VersionFila")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EspecialidadId");
+
+                    b.HasIndex("PuestoId");
+
+                    b.HasIndex("TipoTurnoId");
+
+                    b.HasIndex("ServicioId", "DiaSemana");
+
+                    b.ToTable("LineasPlanilla", (string)null);
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.NecesidadCobertura", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1339,6 +1422,9 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("EspecialidadId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
 
@@ -1349,6 +1435,9 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid?>("OrganizacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PuestoId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ServicioId")
@@ -1365,11 +1454,17 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EspecialidadId");
+
                     b.HasIndex("TipoTurnoId");
 
                     b.HasIndex("OrganizacionId", "Fecha");
 
                     b.HasIndex("ServicioId", "InicioUtc");
+
+                    b.HasIndex("PuestoId", "Fecha", "TipoTurnoId")
+                        .IsUnique()
+                        .HasFilter("[PuestoId] IS NOT NULL");
 
                     b.HasIndex("ServicioId", "TipoTurnoId", "Fecha");
 
@@ -1698,6 +1793,15 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Responsables");
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Estructura.Puesto", b =>
+                {
+                    b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Estructura.RequisitoCobertura", b =>
                 {
                     b.HasOne("MedicalHub.Domain.Catalogos.CategoriaProfesional", null)
@@ -1981,6 +2085,31 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("MedicalHub.Domain.Planificacion.LineaPlanilla", b =>
+                {
+                    b.HasOne("MedicalHub.Domain.Catalogos.Especialidad", null)
+                        .WithMany()
+                        .HasForeignKey("EspecialidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MedicalHub.Domain.Estructura.Puesto", null)
+                        .WithMany()
+                        .HasForeignKey("PuestoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MedicalHub.Domain.Estructura.TipoTurno", null)
+                        .WithMany()
+                        .HasForeignKey("TipoTurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.NecesidadCobertura", b =>
                 {
                     b.HasOne("MedicalHub.Domain.Catalogos.CategoriaProfesional", null)
@@ -2017,6 +2146,16 @@ namespace MedicalHub.Infrastructure.Persistencia.Migraciones
 
             modelBuilder.Entity("MedicalHub.Domain.Planificacion.Turno", b =>
                 {
+                    b.HasOne("MedicalHub.Domain.Catalogos.Especialidad", null)
+                        .WithMany()
+                        .HasForeignKey("EspecialidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MedicalHub.Domain.Estructura.Puesto", null)
+                        .WithMany()
+                        .HasForeignKey("PuestoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MedicalHub.Domain.Estructura.Servicio", null)
                         .WithMany()
                         .HasForeignKey("ServicioId")

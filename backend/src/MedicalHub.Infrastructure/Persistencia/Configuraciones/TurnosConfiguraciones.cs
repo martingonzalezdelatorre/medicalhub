@@ -20,6 +20,10 @@ internal sealed class TurnoConfiguracion : IEntityTypeConfiguration<Turno>
         b.HasIndex(x => new { x.ServicioId, x.TipoTurnoId, x.Fecha });
         b.HasIndex(x => new { x.ServicioId, x.InicioUtc });
         b.HasIndex(x => new { x.OrganizacionId, x.Fecha });
+        b.HasOne<Puesto>().WithMany().HasForeignKey(x => x.PuestoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Especialidad>().WithMany().HasForeignKey(x => x.EspecialidadId).OnDelete(DeleteBehavior.Restrict);
+        // Respaldo: una sala no tiene dos turnos del mismo tipo el mismo día.
+        b.HasIndex(x => new { x.PuestoId, x.Fecha, x.TipoTurnoId }).IsUnique().HasFilter("[PuestoId] IS NOT NULL");
     }
 }
 
@@ -53,5 +57,34 @@ internal sealed class AsignacionConfiguracion : IEntityTypeConfiguration<Asignac
         b.HasIndex(x => new { x.NecesidadId, x.ProfesionalId }).IsUnique().HasFilter("[Estado] <> 'Cancelada'");
         b.HasIndex(x => new { x.ProfesionalId, x.InicioUtc, x.FinUtc });
         b.HasIndex(x => x.TurnoId);
+    }
+}
+
+internal sealed class PuestoConfiguracion : IEntityTypeConfiguration<Puesto>
+{
+    public void Configure(EntityTypeBuilder<Puesto> b)
+    {
+        b.ToTable("Puestos");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+        b.HasOne<Servicio>().WithMany().HasForeignKey(x => x.ServicioId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.ServicioId, x.Nombre }).IsUnique();
+    }
+}
+
+internal sealed class LineaPlanillaConfiguracion : IEntityTypeConfiguration<LineaPlanilla>
+{
+    public void Configure(EntityTypeBuilder<LineaPlanilla> b)
+    {
+        b.ToTable("LineasPlanilla");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.HasOne<Servicio>().WithMany().HasForeignKey(x => x.ServicioId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<TipoTurno>().WithMany().HasForeignKey(x => x.TipoTurnoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Especialidad>().WithMany().HasForeignKey(x => x.EspecialidadId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Puesto>().WithMany().HasForeignKey(x => x.PuestoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.ServicioId, x.DiaSemana });
     }
 }

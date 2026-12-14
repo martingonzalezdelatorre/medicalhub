@@ -22,6 +22,7 @@ public static class DependenciasAplicacion
         servicios.AddScoped<ProfesionalesServicio>();
         servicios.AddScoped<CalendarioServicio>();
         servicios.AddScoped<TurnosServicio>();
+        servicios.AddScoped<PlanillaServicio>();
         servicios.AddScoped<AsignacionesServicio>();
         servicios.AddScoped<AusenciasServicio>();
         servicios.AddScoped<DisponibilidadServicio>();

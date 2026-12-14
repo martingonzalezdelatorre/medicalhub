@@ -2544,3 +2544,152 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    ALTER TABLE [Turnos] ADD [EspecialidadId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    ALTER TABLE [Turnos] ADD [PuestoId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    ALTER TABLE [TiposTurno] ADD [EsUrgencia] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE TABLE [Puestos] (
+        [Id] uniqueidentifier NOT NULL,
+        [ServicioId] uniqueidentifier NOT NULL,
+        [Nombre] nvarchar(100) NOT NULL,
+        [Tipo] nvarchar(20) NOT NULL,
+        [Activo] bit NOT NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_Puestos] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Puestos_Servicios_ServicioId] FOREIGN KEY ([ServicioId]) REFERENCES [Servicios] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE TABLE [LineasPlanilla] (
+        [Id] uniqueidentifier NOT NULL,
+        [ServicioId] uniqueidentifier NOT NULL,
+        [DiaSemana] int NOT NULL,
+        [TipoTurnoId] uniqueidentifier NOT NULL,
+        [EspecialidadId] uniqueidentifier NULL,
+        [PuestoId] uniqueidentifier NULL,
+        [VersionFila] rowversion NOT NULL,
+        [OrganizacionId] uniqueidentifier NULL,
+        CONSTRAINT [PK_LineasPlanilla] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_LineasPlanilla_Especialidades_EspecialidadId] FOREIGN KEY ([EspecialidadId]) REFERENCES [Especialidades] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LineasPlanilla_Puestos_PuestoId] FOREIGN KEY ([PuestoId]) REFERENCES [Puestos] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LineasPlanilla_Servicios_ServicioId] FOREIGN KEY ([ServicioId]) REFERENCES [Servicios] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LineasPlanilla_TiposTurno_TipoTurnoId] FOREIGN KEY ([TipoTurnoId]) REFERENCES [TiposTurno] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE INDEX [IX_Turnos_EspecialidadId] ON [Turnos] ([EspecialidadId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Turnos_PuestoId_Fecha_TipoTurnoId] ON [Turnos] ([PuestoId], [Fecha], [TipoTurnoId]) WHERE [PuestoId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE INDEX [IX_LineasPlanilla_EspecialidadId] ON [LineasPlanilla] ([EspecialidadId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE INDEX [IX_LineasPlanilla_PuestoId] ON [LineasPlanilla] ([PuestoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE INDEX [IX_LineasPlanilla_ServicioId_DiaSemana] ON [LineasPlanilla] ([ServicioId], [DiaSemana]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE INDEX [IX_LineasPlanilla_TipoTurnoId] ON [LineasPlanilla] ([TipoTurnoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Puestos_ServicioId_Nombre] ON [Puestos] ([ServicioId], [Nombre]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    ALTER TABLE [Turnos] ADD CONSTRAINT [FK_Turnos_Especialidades_EspecialidadId] FOREIGN KEY ([EspecialidadId]) REFERENCES [Especialidades] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    ALTER TABLE [Turnos] ADD CONSTRAINT [FK_Turnos_Puestos_PuestoId] FOREIGN KEY ([PuestoId]) REFERENCES [Puestos] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212123615_Planillas'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212123615_Planillas', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

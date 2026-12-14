@@ -28,6 +28,7 @@ import '../../features/cambios_turno/presentation/pagina_cambios_turno.dart';
 import '../../features/incidencias/presentation/pagina_incidencias.dart';
 import '../../features/ausencias/presentation/pagina_solicitar_ausencia.dart';
 import '../../features/planificacion/presentation/pagina_planificacion.dart';
+import '../../features/planilla/presentation/pagina_planilla.dart';
 import '../../features/profesionales/presentation/pagina_profesionales.dart';
 import '../../shared/widgets/shell_navegacion.dart';
 import '../auth/auth_controlador.dart';
@@ -53,7 +54,7 @@ String? redireccionar(EstadoAuth auth, String ubicacion) {
   if (en('/catalogos') && !(admin || rrhh)) return '/';
   if (ubicacion == '/profesionales/nuevo' && !admin) return '/';
   if ((en('/centros') || en('/servicios')) && !(lectura || rrhh)) return '/';
-  if ((en('/profesionales') || en('/planificacion') || en('/informes')) && !lectura) return '/';
+  if ((en('/profesionales') || en('/planificacion') || en('/planilla') || en('/informes')) && !lectura) return '/';
   if (en('/ausencias') && !(admin || perfil.tieneRol(Rol.coordinadorMedico))) return '/';
   if (en('/mi-disponibilidad') && !perfil.puedeDeclararDisponibilidad) return '/';
   if (en('/incidencias') && !(admin || perfil.tieneRol(Rol.coordinadorMedico) || perfil.tieneRol(Rol.profesionalSanitario))) return '/';
@@ -96,6 +97,7 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
                 key: ValueKey(e.uri.toString()),
                 fechaInicial: e.uri.queryParameters['fecha'] == null ? null : fechaDeApi(e.uri.queryParameters['fecha']!),
               )),
+          GoRoute(path: '/planilla', builder: (_, _) => const PaginaPlanilla()),
           GoRoute(path: '/mi-planificacion', builder: (_, _) => const PaginaPlanificacion(propia: true)),
           GoRoute(
             path: '/mi-disponibilidad',

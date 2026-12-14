@@ -16,16 +16,28 @@ public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto)
         var tipo = await db.TiposTurno.FirstOrDefaultAsync(t => t.Id == s.TipoTurnoId && t.ServicioId == servicio.Id && t.Activo, ct)
             ?? throw new ExcepcionValidacion(new Dictionary<string, string[]> { [nameof(s.TipoTurnoId)] = ["El tipo de turno no existe, está inactivo o no pertenece al servicio."] });
 
-        // Un turno (servicio + tipo + día) solo puede existir una vez.
-        if (await db.Turnos.AnyAsync(t => t.ServicioId == servicio.Id && t.TipoTurnoId == tipo.Id && t.Fecha == s.Fecha, ct))
+        var v = new Validador();
+        v.Cuando(s.PuestoId is { } p && !await db.Puestos.AnyAsync(x => x.Id == p && x.ServicioId == servicio.Id && x.Activo, ct),
+            nameof(s.PuestoId), "El quirófano o consulta no existe, está inactivo o no pertenece al servicio.");
+        if (s.EspecialidadId is { } e)
+            await db.Especialidades.ExigirExistentesAsync([e], nameof(s.EspecialidadId), v, ct);
+        v.LanzarSiHayErrores();
+
+        var turno = NuevoTurno(org, servicio.Id, tipo, s.Fecha, await ZonaDelServicioAsync(servicio.Id, ct), s.PuestoId, s.EspecialidadId);
+
+        // Sin sala, un turno (servicio + tipo + día + especialidad) solo puede existir una vez.
+        if (await db.Turnos.AnyAsync(t => t.ServicioId == servicio.Id && t.TipoTurnoId == tipo.Id && t.Fecha == s.Fecha
+                && t.PuestoId == s.PuestoId && (s.PuestoId != null || t.EspecialidadId == s.EspecialidadId), ct))
             throw new ExcepcionConflicto($"Ya existe el turno «{tipo.Nombre}» del {s.Fecha:dd/MM/yyyy} en este servicio.");
+        // Una sala no puede estar ocupada por dos turnos a la vez.
+        if (s.PuestoId != null && await db.Turnos.AnyAsync(t => t.PuestoId == s.PuestoId && t.InicioUtc < turno.FinUtc && turno.InicioUtc < t.FinUtc, ct))
+            throw new ExcepcionConflicto("El quirófano o consulta ya está ocupado en ese horario.");
 
         var lineas = s.Necesidades is { Count: > 0 } ? s.Necesidades
             : (await db.RequisitosCobertura.Where(r => r.TipoTurnoId == tipo.Id).ToListAsync(ct))
                 .Select(r => new LineaNecesidad(r.NumeroProfesionales, r.CategoriaProfesionalId)).ToList();
         await ValidarLineasAsync(lineas, ct);
 
-        var turno = NuevoTurno(org, servicio.Id, tipo, s.Fecha, await ZonaDelServicioAsync(servicio.Id, ct));
         db.Turnos.Add(turno);
         foreach (var l in lineas) db.Necesidades.Add(new NecesidadCobertura(org, turno.Id, l.NumeroPlazas, l.CategoriaProfesionalId));
         await db.SaveChangesAsync(ct);
@@ -77,10 +89,11 @@ public sealed class TurnosServicio(IAppDbContext db, IContextoActual contexto)
 
     // ── Compartidos ──
 
-    public static Turno NuevoTurno(Guid org, Guid servicioId, Domain.Estructura.TipoTurno tipo, DateOnly fecha, string zona)
+    public static Turno NuevoTurno(Guid org, Guid servicioId, Domain.Estructura.TipoTurno tipo, DateOnly fecha, string zona,
+        Guid? puestoId = null, Guid? especialidadId = null)
     {
         var (inicio, fin) = CalculadoraHorario.Resolver(zona, fecha, tipo.HoraInicio, tipo.HoraFin);
-        return new Turno(org, servicioId, tipo.Id, fecha, inicio, fin);
+        return new Turno(org, servicioId, tipo.Id, fecha, inicio, fin, puestoId, especialidadId);
     }
 
     public async Task<string> ZonaDelServicioAsync(Guid servicioId, CancellationToken ct)
