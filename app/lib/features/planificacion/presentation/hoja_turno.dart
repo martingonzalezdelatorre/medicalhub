@@ -51,6 +51,7 @@ class HojaTurno extends ConsumerWidget {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${formatearFecha(turno.fecha)} · ${turno.servicio} · ${turno.centro}'),
+            if (turno.especialidadYPuesto case final texto?) Text(texto, style: Theme.of(context).textTheme.titleSmall),
             Text(t.duracionHoras(turno.duracionHoras.toStringAsFixed(turno.duracionHoras % 1 == 0 ? 0 : 1)) +
                 (turno.cruzaMedianoche ? ' · ${t.cruzaMedianoche}' : '')),
             for (final n in turno.necesidades) ...[

@@ -290,6 +290,7 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
   late TimeOfDay _fin = widget.existente == null ? const TimeOfDay(hour: 15, minute: 0) : desdeHoraApi(widget.existente!.horaFin);
   late String _naturaleza = widget.existente?.naturaleza ?? 'Ordinario';
   late String? _color = widget.existente?.color;
+  late bool _urgencia = widget.existente?.esUrgencia ?? false;
   late final _descanso = TextEditingController(text: (widget.existente?.descansoMinutos ?? 0).toString());
   late int _dias = widget.existente?.diasSemana ?? 127;
   static const _colores = ['#0B6E8A', '#2E7D32', '#E08A00', '#7C5CE0', '#C62828', '#546E7A'];
@@ -322,6 +323,7 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
         'color': _color,
         'descansoMinutos': int.tryParse(_descanso.text.trim()) ?? 0,
         'diasSemana': _dias,
+        'esUrgencia': _urgencia,
       });
       if (mounted) Navigator.pop(context, true);
     } on FalloApi catch (f) {
@@ -369,6 +371,12 @@ class _EstadoDialogoTipoTurno extends ConsumerState<_DialogoTipoTurno> {
                 DropdownMenuItem(value: 'GuardiaLocalizada', child: Text(t.naturalezaGuardiaLocalizada)),
               ],
               onChanged: (v) => setState(() => _naturaleza = v ?? 'Ordinario'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.turnoDeUrgencia),
+              value: _urgencia,
+              onChanged: (v) => setState(() => _urgencia = v),
             ),
             TextFormField(
                 controller: _descanso, decoration: InputDecoration(labelText: t.campoDescansoMinutos), keyboardType: TextInputType.number),

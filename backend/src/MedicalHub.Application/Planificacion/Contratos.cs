@@ -21,7 +21,7 @@ public sealed record SolicitudResponsables(IReadOnlyList<Guid> UsuariosIds);
 // ── Servicios ──
 public sealed record TipoTurnoDto(Guid Id, string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia, bool Activo,
     bool CruzaMedianoche, double DuracionHoras, NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario, string? Color = null,
-    int DescansoMinutos = 0, int DiasSemana = 127, double DuracionComputableHoras = 0);
+    int DescansoMinutos = 0, int DiasSemana = 127, double DuracionComputableHoras = 0, bool EsUrgencia = false);
 public sealed record RequisitoDto(Guid Id, Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);
 public sealed record ServicioDto(Guid Id, Guid CentroId, string CentroNombre, string Nombre, string? Descripcion,
     Guid? CoordinadorUsuarioId, bool Activo,
@@ -30,7 +30,7 @@ public sealed record ServicioDto(Guid Id, Guid CentroId, string CentroNombre, st
 public sealed record SolicitudServicio(Guid CentroId, string Nombre, string? Descripcion, Guid? CoordinadorUsuarioId,
     IReadOnlyList<Guid>? CategoriasAdmitidasIds, IReadOnlyList<Guid>? CompetenciasRequeridasIds);
 public sealed record SolicitudTipoTurno(string Nombre, TimeOnly HoraInicio, TimeOnly HoraFin, bool EsGuardia,
-    NaturalezaTurno? Naturaleza = null, string? Color = null, int DescansoMinutos = 0, int DiasSemana = 127);
+    NaturalezaTurno? Naturaleza = null, string? Color = null, int DescansoMinutos = 0, int DiasSemana = 127, bool? EsUrgencia = null);
 public sealed record LineaRequisito(Guid TipoTurnoId, int NumeroProfesionales, Guid? CategoriaProfesionalId);
 public sealed record SolicitudRequisitos(IReadOnlyList<LineaRequisito> Requisitos);
 public sealed record ElegibilidadDto(Guid ProfesionalId, string NombreCompleto, bool Elegible, IReadOnlyList<string> Motivos);

@@ -33,6 +33,9 @@ class _EstadoPaginaMisTurnos extends ConsumerState<PaginaMisTurnos> {
   _Vista _vista = _Vista.mes;
   DateTime _ancla = _soloFecha(DateTime.now());
 
+  /// Día pulsado en el calendario mensual; sin él, el detalle es el del mes completo.
+  DateTime? _seleccion;
+
   /// Periodo seleccionado (el resumen se calcula sobre él).
   (DateTime, DateTime) get _periodo => switch (_vista) {
     _Vista.dia => (_ancla, _ancla),
@@ -55,6 +58,7 @@ class _EstadoPaginaMisTurnos extends ConsumerState<PaginaMisTurnos> {
   }
 
   void _mover(int sentido) => setState(() {
+    _seleccion = null;
     _ancla = switch (_vista) {
       _Vista.dia => _ancla.add(Duration(days: sentido)),
       _Vista.semana => _ancla.add(Duration(days: 7 * sentido)),
@@ -103,7 +107,10 @@ class _EstadoPaginaMisTurnos extends ConsumerState<PaginaMisTurnos> {
           vista: _vista,
           alCambiarVista: (v) => setState(() => _vista = v),
           alMover: _mover,
-          alHoy: () => setState(() => _ancla = _soloFecha(DateTime.now())),
+          alHoy: () => setState(() {
+            _ancla = _soloFecha(DateTime.now());
+            _seleccion = null;
+          }),
           alAnadir: _anadirTurno,
         ),
         Expanded(
@@ -118,17 +125,29 @@ class _EstadoPaginaMisTurnos extends ConsumerState<PaginaMisTurnos> {
                         !t.fecha.isAfter(periodo.$2),
                   )
                   .toList();
-              // Todo el contenido se desplaza junto (calendario y, al final, el resumen): en móvil no cabe en una pantalla.
+              final esMes = _vista == _Vista.mes;
+              final dia = esMes ? _seleccion : null;
+              final detalle = dia == null
+                  ? delPeriodo
+                  : lista.where((t) => t.fecha == dia).toList();
+              final titulo = dia == null
+                  ? _titulo
+                  : toBeginningOfSentenceCase(
+                      DateFormat('EEEE d MMMM yyyy', 'es_ES').format(dia),
+                    );
+              // Todo el contenido se desplaza junto (calendario, resumen y turnos): en móvil no cabe en una pantalla.
               return ListView(
                 children: [
-                  if (_vista == _Vista.mes)
+                  if (esMes)
                     _VistaMes(
                       ancla: _ancla,
+                      seleccion: dia,
                       rango: rango,
                       turnos: lista,
+                      // Volver a pulsar el día seleccionado muestra de nuevo el mes completo.
                       alPulsarDia: (d) => setState(() {
+                        _seleccion = d == _seleccion ? null : d;
                         _ancla = d;
-                        _vista = _Vista.dia;
                       }),
                     )
                   else
@@ -139,9 +158,26 @@ class _EstadoPaginaMisTurnos extends ConsumerState<PaginaMisTurnos> {
                       mostrarVacios: _vista == _Vista.dia,
                     ),
                   _Resumen(
-                    titulo: _titulo,
-                    resumen: ResumenTurnos.de(delPeriodo),
+                    titulo: titulo,
+                    resumen: ResumenTurnos.de(detalle),
                   ),
+                  if (esMes) ...[
+                    // Turnos del día seleccionado o, sin selección, de todo el mes (hechos y pendientes).
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        dia == null ? 'Turnos del mes' : 'Turnos del día',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    _ListaDias(
+                      desde: dia ?? periodo.$1,
+                      hasta: dia ?? periodo.$2,
+                      turnos: detalle,
+                      mostrarVacios: dia != null,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ],
               );
             },
@@ -368,12 +404,14 @@ class _Leyenda extends StatelessWidget {
 class _VistaMes extends StatelessWidget {
   const _VistaMes({
     required this.ancla,
+    required this.seleccion,
     required this.rango,
     required this.turnos,
     required this.alPulsarDia,
   });
 
   final DateTime ancla;
+  final DateTime? seleccion;
   final (DateTime, DateTime) rango;
   final List<TurnoHecho> turnos;
   final ValueChanged<DateTime> alPulsarDia;
@@ -453,7 +491,9 @@ class _VistaMes extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: dia == hoy ? cs.primaryContainer.withAlpha(90) : null,
-          border: Border.all(color: cs.outlineVariant.withAlpha(120)),
+          border: dia == seleccion
+              ? Border.all(color: cs.primary, width: 2)
+              : Border.all(color: cs.outlineVariant.withAlpha(120)),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Column(

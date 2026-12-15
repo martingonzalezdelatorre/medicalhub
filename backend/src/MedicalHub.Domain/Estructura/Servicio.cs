@@ -83,6 +83,8 @@ public sealed class TipoTurno : EntidadDeOrganizacion, IAuditable
     public TimeOnly HoraInicio { get; private set; }
     public TimeOnly HoraFin { get; private set; }
     public bool EsGuardia { get; private set; }
+    /// <summary>Turno de atención urgente: se destaca en la planilla.</summary>
+    public bool EsUrgencia { get; private set; }
     public NaturalezaTurno Naturaleza { get; private set; } = NaturalezaTurno.Ordinario;
     /// <summary>Color de presentación en el calendario (#RRGGBB).</summary>
     public string? Color { get; private set; }
@@ -135,6 +137,8 @@ public sealed class TipoTurno : EntidadDeOrganizacion, IAuditable
         HoraFin = fin;
         EsGuardia = esGuardia;
     }
+
+    public void MarcarUrgencia(bool esUrgencia) => EsUrgencia = esUrgencia;
 
     public void Activar() => Activo = true;
     public void Desactivar() => Activo = false;

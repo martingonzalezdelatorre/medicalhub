@@ -58,4 +58,26 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('Mis turnos: pulsar un día mantiene el calendario y muestra sus turnos bajo el resumen', (t) async {
+    await _montar(t, const Size(1200, 2000));
+    final hoy = DateTime.now();
+    // La celda de hoy es la que contiene las marcas de sus dos turnos.
+    final celda = find.ancestor(of: find.byType(Tooltip).last, matching: find.byType(InkWell)).first;
+    expect(find.text('Turnos del mes'), findsOneWidget);
+    expect(find.textContaining('08:00 – 15:00'), findsOneWidget); // listado sin pulsar ningún día
+
+    await t.tap(celda);
+    await t.pumpAndSettle();
+    expect(find.text('Planificado hecho'), findsOneWidget); // la leyenda: el calendario sigue visible
+    expect(find.text('Turnos del día'), findsOneWidget);
+    expect(find.textContaining('Resumen · '), findsOneWidget);
+    expect(find.textContaining(' ${hoy.day} '), findsWidgets);
+    expect(t.getTopLeft(find.textContaining('08:00 – 15:00')).dy, greaterThan(t.getTopLeft(find.textContaining('Resumen · ')).dy));
+
+    await t.tap(celda);
+    await t.pumpAndSettle();
+    expect(find.text('Turnos del día'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }

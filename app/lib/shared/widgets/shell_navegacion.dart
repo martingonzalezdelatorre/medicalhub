@@ -40,6 +40,7 @@ class ShellNavegacion extends ConsumerWidget {
       if (gestion || perfil.tieneRol(Rol.profesionalSanitario)) _Destino('/incidencias', Icons.report_problem_outlined, t.menuIncidencias),
       if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/turnos-extra', Icons.more_time_outlined, t.menuTurnosExtra),
       if (admin || rrhh || perfil.tieneRol(Rol.responsableHospital)) _Destino('/fichajes-personal', Icons.share_location_outlined, 'Control horario'),
+      if (lectura) _Destino('/planilla', Icons.grid_view_outlined, t.menuPlanilla),
       if (perfil.puedeDeclararDisponibilidad) _Destino('/mi-disponibilidad', Icons.beach_access_outlined, t.menuMiDisponibilidad),
       if (lectura) _Destino('/profesionales', Icons.badge_outlined, t.menuProfesionales),
       if (lectura || rrhh) _Destino('/centros', Icons.local_hospital_outlined, t.menuCentros),

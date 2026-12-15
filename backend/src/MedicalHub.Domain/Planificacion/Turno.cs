@@ -12,12 +12,16 @@ public sealed class Turno : EntidadDeOrganizacion, IAuditable
     public DateTimeOffset InicioUtc { get; private set; }
     public DateTimeOffset FinUtc { get; private set; }
 
+    /// <summary>Quirófano o consulta que ocupa (null si no tiene sala, p. ej. urgencias).</summary>
+    public Guid? PuestoId { get; private set; }
+    public Guid? EspecialidadId { get; private set; }
+
     public double DuracionHoras => (FinUtc - InicioUtc).TotalHours;
 
     private Turno() { }
 
     public Turno(Guid organizacionId, Guid servicioId, Guid tipoTurnoId, DateOnly fecha,
-        DateTimeOffset inicioUtc, DateTimeOffset finUtc) : base(organizacionId)
+        DateTimeOffset inicioUtc, DateTimeOffset finUtc, Guid? puestoId = null, Guid? especialidadId = null) : base(organizacionId)
     {
         if (finUtc <= inicioUtc) throw new ExcepcionDominio("El fin del turno debe ser posterior al inicio.");
         ServicioId = servicioId;
@@ -25,6 +29,8 @@ public sealed class Turno : EntidadDeOrganizacion, IAuditable
         Fecha = fecha;
         InicioUtc = inicioUtc;
         FinUtc = finUtc;
+        PuestoId = puestoId;
+        EspecialidadId = especialidadId;
     }
 }
 

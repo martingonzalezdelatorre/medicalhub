@@ -44,6 +44,11 @@ TurnoDto _$TurnoDtoFromJson(Map<String, dynamic> json) => TurnoDto(
   plazasTotales: (json['plazasTotales'] as num).toInt(),
   plazasCubiertas: (json['plazasCubiertas'] as num).toInt(),
   plazasExcedidas: (json['plazasExcedidas'] as num?)?.toInt() ?? 0,
+  puestoId: json['puestoId'] as String?,
+  puesto: json['puesto'] as String?,
+  especialidadId: json['especialidadId'] as String?,
+  especialidad: json['especialidad'] as String?,
+  esUrgencia: json['esUrgencia'] as bool? ?? false,
 );
 
 ResultadoAsignacionDto _$ResultadoAsignacionDtoFromJson(

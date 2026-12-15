@@ -7,7 +7,18 @@ namespace MedicalHub.Application.Planificacion;
 // ── Turnos, necesidades y asignaciones ──
 public sealed record LineaNecesidad(int NumeroPlazas, Guid? CategoriaProfesionalId);
 /// <param name="Necesidades">Si va vacío, se toman los requisitos de cobertura del servicio para ese tipo de turno.</param>
-public sealed record SolicitudTurno(Guid ServicioId, DateOnly Fecha, Guid TipoTurnoId, IReadOnlyList<LineaNecesidad>? Necesidades);
+public sealed record SolicitudTurno(Guid ServicioId, DateOnly Fecha, Guid TipoTurnoId, IReadOnlyList<LineaNecesidad>? Necesidades,
+    Guid? PuestoId = null, Guid? EspecialidadId = null);
+
+// ── Planilla ──
+public sealed record PuestoDto(Guid Id, Guid ServicioId, string Nombre, TipoPuesto Tipo, bool Activo);
+public sealed record SolicitudPuesto(string Nombre, TipoPuesto Tipo);
+/// <param name="DiaSemana">1 = lunes … 7 = domingo.</param>
+public sealed record LineaPlanillaDto(int DiaSemana, Guid TipoTurnoId, Guid? EspecialidadId, Guid? PuestoId);
+public sealed record SolicitudPlanillaSemanal(IReadOnlyList<LineaPlanillaDto> Lineas);
+/// <param name="Desde">Cualquier día de la primera semana: se genera desde su lunes.</param>
+public sealed record SolicitudGenerarPlanilla(DateOnly Desde, int Semanas = 1);
+public sealed record ResultadoGeneracionDto(int Creados, int Omitidos);
 public sealed record SolicitudNecesidades(IReadOnlyList<LineaNecesidad> Necesidades);
 public sealed record SolicitudAsignacion(Guid ProfesionalId);
 
@@ -24,7 +35,9 @@ public sealed record TurnoDto(Guid Id, DateOnly Fecha,
     Guid CentroId, string Centro, string ZonaHoraria, Guid ServicioId, string Servicio,
     Guid TipoTurnoId, string TipoTurno, bool EsGuardia,
     IReadOnlyList<NecesidadDto> Necesidades, int PlazasTotales, int PlazasCubiertas, int PlazasExcedidas = 0,
-    string? Color = null, NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario)
+    string? Color = null, NaturalezaTurno Naturaleza = NaturalezaTurno.Ordinario,
+    Guid? PuestoId = null, string? Puesto = null, TipoPuesto? TipoPuesto = null,
+    Guid? EspecialidadId = null, string? Especialidad = null, bool EsUrgencia = false)
 {
     public bool SinCubrir => PlazasCubiertas < PlazasTotales;
 

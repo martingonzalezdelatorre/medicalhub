@@ -43,6 +43,7 @@ TipoTurnoDto _$TipoTurnoDtoFromJson(Map<String, dynamic> json) => TipoTurnoDto(
   diasSemana: (json['diasSemana'] as num?)?.toInt() ?? 127,
   duracionComputableHoras:
       (json['duracionComputableHoras'] as num?)?.toDouble() ?? 0,
+  esUrgencia: json['esUrgencia'] as bool? ?? false,
 );
 
 RequisitoDto _$RequisitoDtoFromJson(Map<String, dynamic> json) => RequisitoDto(

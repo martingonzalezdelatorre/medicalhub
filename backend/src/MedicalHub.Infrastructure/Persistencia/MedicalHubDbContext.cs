@@ -39,6 +39,8 @@ public sealed class MedicalHubDbContext(
     public DbSet<TarifaHora> TarifasHora => Set<TarifaHora>();
     public DbSet<Profesional> Profesionales => Set<Profesional>();
     public DbSet<Turno> Turnos => Set<Turno>();
+    public DbSet<Puesto> Puestos => Set<Puesto>();
+    public DbSet<LineaPlanilla> LineasPlanilla => Set<LineaPlanilla>();
     public DbSet<NecesidadCobertura> Necesidades => Set<NecesidadCobertura>();
     public DbSet<Asignacion> Asignaciones => Set<Asignacion>();
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();

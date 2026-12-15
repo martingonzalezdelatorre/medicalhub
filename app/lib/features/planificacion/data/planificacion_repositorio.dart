@@ -66,6 +66,11 @@ class TurnoDto {
     required this.plazasTotales,
     required this.plazasCubiertas,
     this.plazasExcedidas = 0,
+    this.puestoId,
+    this.puesto,
+    this.especialidadId,
+    this.especialidad,
+    this.esUrgencia = false,
   });
 
   factory TurnoDto.fromJson(Map<String, dynamic> json) => _$TurnoDtoFromJson(json);
@@ -87,11 +92,22 @@ class TurnoDto {
   final int plazasTotales;
   final int plazasCubiertas;
 
+  /// Quirófano o consulta (null si el turno no ocupa sala).
+  final String? puestoId;
+  final String? puesto;
+  final String? especialidadId;
+  final String? especialidad;
+  @JsonKey(defaultValue: false)
+  final bool esUrgencia;
+
   /// Asignados por encima de las plazas previstas (el turno está en rojo hasta que la administración lo resuelva).
   @JsonKey(defaultValue: 0)
   final int plazasExcedidas;
 
   bool get excedido => plazasExcedidas > 0;
+
+  /// «Traumatología · Quirófano 1», o null si el turno no tiene ninguna de las dos cosas.
+  String? get especialidadYPuesto => especialidad == null && puesto == null ? null : [?especialidad, ?puesto].join(' · ');
 
   /// Profesionales realmente asignados (puede superar las plazas).
   int get asignados => plazasCubiertas + plazasExcedidas;
@@ -183,8 +199,15 @@ class PlanificacionRepositorio {
       });
 
   /// Crea un turno de un servicio en una fecha (sus plazas salen de la configuración del servicio).
-  Future<void> crearTurno({required String servicioId, required DateTime fecha, required String tipoTurnoId}) => protegerApi(
-      () => _dio.post<void>('/api/turnos', data: {'servicioId': servicioId, 'fecha': fechaParaApi(fecha), 'tipoTurnoId': tipoTurnoId}));
+  Future<void> crearTurno(
+          {required String servicioId, required DateTime fecha, required String tipoTurnoId, String? puestoId, String? especialidadId}) =>
+      protegerApi(() => _dio.post<void>('/api/turnos', data: {
+            'servicioId': servicioId,
+            'fecha': fechaParaApi(fecha),
+            'tipoTurnoId': tipoTurnoId,
+            'puestoId': ?puestoId,
+            'especialidadId': ?especialidadId,
+          }));
 
   Future<void> eliminarTurno(String id) => protegerApi(() => _dio.delete<void>('/api/turnos/$id'));
 
